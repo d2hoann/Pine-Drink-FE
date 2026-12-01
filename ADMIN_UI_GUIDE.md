@@ -1,84 +1,24 @@
-# Pine Drink Admin UI Guide
+# Giao diện quản trị Pine Drink
 
-Tài liệu chuẩn format giao diện admin Pine Drink. Khi làm module mới hoặc chỉnh module cũ, ưu tiên dùng chuẩn này để tránh lệch UI.
+Áp dụng cho các màn hình trong `.admin-shell`. Bảng màu, cỡ chữ và khoảng cách dùng biến `--ui-*` từ `src/styles/_admin-tokens.scss`. Các lớp dùng chung nằm trong `src/styles/_admin-ui.scss`.
 
-## Hero typography chuẩn
+## Trang danh sách
 
-Dùng cho phần headline và mô tả đầu trang của các module admin: Category, Product, Topping Master, Product Variant, Product Topping Studio, Account...
+- Dùng `app-card` với `app-page-header` làm thanh tiêu đề nền trắng, chữ in hoa 18 px. Đặt liên kết phụ bên phải bằng thuộc tính `actions`.
+- Đặt thao tác chính, Làm mới và bộ lọc trong `[toolbar].ui-toolbar`. Dùng `.ui-field`, `.ui-input` và `app-combobox` cho bộ lọc. Giữ kiểu dữ liệu và binding của trường ngày.
+- Dùng `.ui-summary` cho các số đếm. Ghi rõ giới hạn của số liệu nếu chỉ đếm dữ liệu trên trang hiện tại. Giữ thẻ chỉ số chính của Dashboard.
+- Dùng `.ui-table` trong `.ui-table-wrap` để cuộn ngang trên màn nhỏ. Căn số sang phải bằng `.ui-td--numeric`. Dùng `app-status-badge` cho trạng thái chuẩn và `app-admin-pagination` ở cuối bảng.
+- Dùng `app-empty-state` cho kết quả rỗng, `role="status"` khi tải và `.ui-alert--error` cho lỗi.
 
-### HTML pattern
+## Nút và hộp thoại
 
-```html
-<h1>Danh mục gọn, menu dễ đọc, thao tác nhanh.</h1>
-<p>Quản lý ảnh đại diện, mô tả ngắn, thứ tự ưu tiên và trạng thái hiển thị cho từng nhóm đồ uống.</p>
-```
+- Dùng nhãn ngắn như Thêm, Sửa, Xóa, Làm mới, Lọc, Lưu, Hủy và Kết xuất. Nút chỉ có biểu tượng cần `aria-label` và `title`.
+- Dùng component nút native `button[appAdminAction]` cho thao tác admin, ví dụ `<button appAdminAction="save" type="submit">Lưu</button>`. Hàm `getAdminAction()` trong `shared/components/admin-action/admin-action.ts` tập trung nhãn mặc định, icon và màu cho từng loại thao tác.
+- Dùng `[iconOnly]="true"` cho nút chỉ có biểu tượng, `[rowAction]="true"` cho nút trong hàng có thao tác click. Truyền nhãn động bằng `[aria-label]`, trạng thái bằng `[disabled]` và callback nghiệp vụ bằng `(click)`.
+- Dùng `ui-modal` với tiêu đề, nội dung và chân hộp thoại. Đặt Hủy và Lưu ở bên phải. Giữ nguyên ràng buộc quyền, trạng thái vô hiệu hóa và hành vi đóng của biểu mẫu.
 
-### SCSS chuẩn
+## Kiểm tra trước khi bàn giao
 
-```scss
-.hero-copy h1,
-.master-hero h1,
-h1 {
-  margin: 0 0 8px;
-  max-width: 620px;
-  color: #064e3b;
-  font-size: 28px;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  font-weight: 900;
-}
-
-.hero-copy p,
-.master-hero p,
-p {
-  max-width: 620px;
-  margin: 0 0 20px;
-  color: #374151;
-  font-size: 14px;
-  line-height: 1.5;
-}
-```
-
-## Copywriting rule
-
-- Headline ngắn, 1 câu, có dấu chấm cuối câu.
-- Mô tả 1 câu, nói rõ đối tượng quản lý và thao tác chính.
-- Không dùng đoạn mô tả quá dài trong hero.
-- Không lặp cùng ý nhiều lần giữa module cha và module con.
-
-## Ví dụ copy đúng format
-
-### Category
-
-```html
-<h1>Danh mục gọn, menu dễ đọc, thao tác nhanh.</h1>
-<p>Quản lý ảnh đại diện, mô tả ngắn, thứ tự ưu tiên và trạng thái hiển thị cho từng nhóm đồ uống.</p>
-```
-
-### Product
-
-```html
-<h1>Sản phẩm gọn, giá rõ, menu dễ điều phối.</h1>
-<p>Quản lý trạng thái bán, danh mục, giá và thông tin hiển thị cho từng món Pine Drink trong một workspace trực quan.</p>
-```
-
-### Topping Master
-
-```html
-<h1>Kho topping</h1>
-<p>Quản lý topping gốc dùng để gắn vào sản phẩm.</p>
-```
-
-### Product Variant
-
-```html
-<h1>Biến thể rõ, giá cộng thêm chuẩn, menu linh hoạt.</h1>
-<p>Quản lý size, tên biến thể, mức giá cộng thêm và thứ tự hiển thị theo từng sản phẩm Pine Drink.</p>
-```
-
-### Product Topping Studio
-
-```html
-<h1>Topping theo món, mặc định rõ, số lượng dễ kiểm soát.</h1>
-<p>Chọn sản phẩm, lấy topping active từ kho master và cấu hình option bán kèm đúng chuẩn Pine Drink.</p>
-```
+- Kiểm tra ở 1.366 px, 1.920 px và 375 px. Với dữ liệu mẫu, hàng đầu của bảng phải xuất hiện trong màn hình đầu tiên ở 1.366 × 768.
+- Thử lọc, đặt lại, làm mới, phân trang, thao tác thêm/sửa và điều hướng bằng bàn phím. Thử các quyền hiện hành và thông báo lỗi ở những màn liên quan.
+- Chạy `tsc -p tsconfig.app.json --noEmit` và build development. Đối chiếu ID, nhãn trợ năng và các binding với bản trước.

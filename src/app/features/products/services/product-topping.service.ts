@@ -26,7 +26,10 @@ export class ProductToppingService {
       .set('sort', 'createdAt,desc');
 
     return this.http
-      .get<BaseResponse<PageResponse<ProductToppingSummary> | ProductToppingSummary[]>>(this.productToppingsUrl(productId), { params })
+      .get<BaseResponse<PageResponse<ProductToppingSummary> | ProductToppingSummary[]>>(this.productToppingsUrl(productId), {
+        params,
+        headers: { 'X-Skip-Loading': 'true' }
+      })
       .pipe(map((response) => this.normalizeSummaryPage(response.data, page, size)));
   }
 

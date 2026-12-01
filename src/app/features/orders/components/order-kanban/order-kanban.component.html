@@ -5,7 +5,7 @@
       <h3>{{ column.label }}</h3>
       <span class="count">{{ getOrdersByStatus(column.status).length }}</span>
     </header>
-    
+
     <div class="column-content">
       <div *ngFor="let order of getOrdersByStatus(column.status)" 
            class="kanban-card" 
@@ -15,7 +15,7 @@
           <span class="order-code">#{{ order.orderCode }}</span>
           <span class="time">{{ order.createdAt }}</span>
         </div>
-        
+
         <div class="customer-info">
           <span class="name">{{ order.customerName || 'Khách vãng lai' }}</span>
           <span class="type-tag">{{ order.type | businessLabel:'fulfillment' }}</span>
@@ -29,19 +29,12 @@
         <div class="card-footer">
           <app-payment-badge [status]="order.paymentStatus"></app-payment-badge>
           <div class="actions" (click)="$event.stopPropagation()">
-            <button *ngIf="order.status === 'PENDING'" class="btn-next" (click)="statusChange.emit({order: order, status: 'CONFIRMED'})">
-              Xác nhận
-            </button>
-            <button *ngIf="order.status === 'CONFIRMED'" class="btn-next" (click)="statusChange.emit({order: order, status: 'PREPARING'})">
-              Bắt đầu
-            </button>
-            <button *ngIf="order.status === 'PREPARING'" class="btn-next success" (click)="statusChange.emit({order: order, status: 'READY'})">
-              Đã chuẩn bị
-            </button>
+            <button appAdminAction="confirm" *ngIf="order.status === 'PENDING'" (click)="statusChange.emit({order: order, status: 'CONFIRMED'})">Xác nhận</button>
+            <button appAdminAction="confirm" *ngIf="order.status === 'CONFIRMED'" (click)="statusChange.emit({order: order, status: 'PREPARING'})">Bắt đầu</button>
+            <button appAdminAction="confirm" *ngIf="order.status === 'PREPARING'" (click)="statusChange.emit({order: order, status: 'READY'})">Đã chuẩn bị</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 </div>
-  

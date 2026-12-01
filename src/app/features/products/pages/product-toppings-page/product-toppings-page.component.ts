@@ -1,13 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 
 import { PageResponse } from '../../../../shared/models/page-response.model';
 import { Topping } from '../../../toppings/models/topping.model';
 import { ToppingService } from '../../../toppings/services/topping.service';
-import { ProductSummary } from '../../models/product.model';
+import { ProductPickerComponent } from '../../components/product-picker/product-picker.component';
 import { ProductToppingSummary } from '../../models/product-topping.model';
-import { ProductService } from '../../services/product.service';
 import { ProductToppingService } from '../../services/product-topping.service';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -17,7 +16,9 @@ import { ToastService } from '../../../../core/services/toast.service';
   templateUrl: './product-toppings-page.component.html',
   styleUrls: ['./product-toppings-page.component.scss']
 })
-export class ProductToppingsPageComponent implements OnInit {
+export class ProductToppingsPageComponent implements OnInit, OnDestroy {
+  @ViewChild(ProductPickerComponent) private productPicker!: ProductPickerComponent;
+
   pageSize = 12;
   readonly pageSizeOptions = [6, 12, 24, 48];
 
@@ -28,7 +29,6 @@ export class ProductToppingsPageComponent implements OnInit {
     status: ['ACTIVE' as ProductToppingSummary['status']]
   });
 
-  products: ProductSummary[] = [];
   toppings: Topping[] = [];
   selectedProductId = '';
   productToppings: ProductToppingSummary[] = [];
@@ -37,16 +37,16 @@ export class ProductToppingsPageComponent implements OnInit {
   loading = false;
   loadingDetail = false;
   saving = false;
-  productLoading = false;
   toppingLoading = false;
   drawerOpen = false;
   errorMessage = '';
   searchTerm = '';
   statusFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' = 'ALL';
 
+  private productToppingsRequest?: Subscription;
+
   constructor(
     private readonly formBuilder: FormBuilder,
-    private readonly productService: ProductService,
     private readonly toppingService: ToppingService,
     private readonly productToppingService: ProductToppingService,
     private readonly confirmDialog: ConfirmDialogService,
@@ -54,11 +54,11 @@ export class ProductToppingsPageComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadInitialData();
+    this.loadToppings();
   }
 
-  get selectedProduct(): ProductSummary | undefined {
-    return this.products.find((product) => product.id === this.selectedProductId);
+  ngOnDestroy(): void {
+    this.productToppingsRequest?.unsubscribe();
   }
 
   get assignedToppingIds(): Set<string> {
@@ -90,6 +90,8 @@ export class ProductToppingsPageComponent implements OnInit {
 
   onProductChange(productId: string): void {
     this.selectedProductId = productId;
+    this.productToppings = [];
+    this.pageData = this.createEmptyPage();
     this.closeDrawer();
     this.loadProductToppings(0);
   }
@@ -198,7 +200,12 @@ export class ProductToppingsPageComponent implements OnInit {
   }
 
   refresh(): void {
-    this.selectedProductId ? this.loadProductToppings(this.pageData.page) : this.loadInitialData();
+    if (this.selectedProductId) {
+      this.loadProductToppings(this.pageData.page);
+    } else {
+      this.productPicker.reload();
+      this.loadToppings();
+    }
   }
 
   changePage(page: number): void {
@@ -211,34 +218,11 @@ export class ProductToppingsPageComponent implements OnInit {
     this.loadProductToppings(0);
   }
 
-  trackProduct(_: number, product: ProductSummary): string { return product.id; }
   trackTopping(_: number, topping: Topping): string { return topping.id; }
   trackProductTopping(_: number, item: ProductToppingSummary): string { return item.id; }
 
   formatCurrency(value?: number): string {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value || 0);
-  }
-
-  private loadInitialData(): void {
-    this.loadProducts();
-    this.loadToppings();
-  }
-
-  private loadProducts(): void {
-    this.productLoading = true;
-    this.productService.getProductOptions()
-      .pipe(finalize(() => (this.productLoading = false)))
-      .subscribe({
-        next: (products) => {
-          this.products = products;
-          this.selectedProductId = this.selectedProductId || this.products[0]?.id || '';
-          if (this.selectedProductId) { this.loadProductToppings(0); }
-        },
-        error: () => {
-          this.products = [];
-          this.errorMessage = 'Không tải được danh sách sản phẩm.';
-        }
-      });
   }
 
   private loadToppings(): void {
@@ -255,6 +239,7 @@ export class ProductToppingsPageComponent implements OnInit {
   }
 
   private loadProductToppings(page = 0): void {
+    this.productToppingsRequest?.unsubscribe();
     if (!this.selectedProductId) {
       this.pageData = this.createEmptyPage(page);
       this.productToppings = [];
@@ -264,7 +249,7 @@ export class ProductToppingsPageComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.productToppingService.getProductToppings(this.selectedProductId, page, this.pageSize)
+    this.productToppingsRequest = this.productToppingService.getProductToppings(this.selectedProductId, page, this.pageSize)
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: (pageResponse) => {

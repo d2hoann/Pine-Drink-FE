@@ -1,9 +1,9 @@
-<section class="attendance-page">
+<section class="attendance-page" [class.settings-page]="page === 'settings'">
   <header class="workspace-header" [class.settings-header]="page === 'settings'">
-    <div class="page-heading">
+    <div class="page-heading ui-card__head">
       <div class="page-title">
-        <h1>{{ title }}</h1>
-        <p *ngIf="page === 'settings'" class="muted">Cấu hình áp dụng theo chi nhánh.</p>
+        <h1 class="ui-card__title">{{ title }}</h1>
+
         <div class="period" *ngIf="view && page !== 'settings'">
           <span class="status" [class.done]="view.period?.status === 'CLOSED'">
             {{ !view.period ? 'Chưa mở kỳ' : view.period.status === 'CLOSED' ? 'Đã chốt công' : 'Kỳ công đang mở' }}
@@ -11,12 +11,12 @@
           <small *ngIf="view.period?.closedAt as closedAt">
             {{ view.period?.closedBy }} · {{ (closedAt + 'Z') | date:'dd/MM/yyyy HH:mm' }}
           </small>
-          <button *ngIf="!view.period && page !== 'payroll' && canEditAttendance" type="button" class="primary"
+          <button appAdminAction="confirm" *ngIf="!view.period && page !== 'payroll' && canEditAttendance" type="button"
             [disabled]="busy" (click)="openPeriod()">Mở kỳ công</button>
         </div>
       </div>
       <div class="context" *ngIf="branches.length">
-        <label>{{ page === 'settings' ? 'Chi nhánh áp dụng' : 'Chi nhánh' }}
+        <label><span>{{ page === 'settings' ? 'Chi nhánh áp dụng' : 'Chi nhánh' }}</span>
           <app-combobox [(ngModel)]="branchId" (ngModelChange)="changeContext()" [disabled]="busy" label="Chi nhánh" placeholder="Chi nhánh">
             <ng-template comboOption *ngFor="let item of branches" [value]="item.id" label="{{ item.name }}" [keywords]="item.code"></ng-template>
           </app-combobox>
@@ -43,7 +43,7 @@
     </div>
   </section>
   <p *ngIf="branches.length && !month" class="empty">Chọn tháng để xem dữ liệu.</p>
-  <button *ngIf="error && !view && !busy" type="button" (click)="initialize()">Tải lại</button>
+  <button appAdminAction="retry" *ngIf="error && !view && !busy" type="button" (click)="initialize()">Tải lại</button>
 
   <ng-container *ngIf="view as data">
     <section *ngIf="page === 'attendance'" class="panel calendar-panel" aria-label="Bảng chấm công">
@@ -58,7 +58,7 @@
         <span *ngFor="let symbol of setup?.symbols" [hidden]="!symbol.active">
           <strong>{{ symbol.code }}</strong> {{ symbol.name }}
         </span>
-        <button type="button" [disabled]="busy" (click)="openSettings()">Danh mục ký hiệu</button>
+        <button appAdminAction="settings" type="button" [disabled]="busy" (click)="openSettings()">Danh mục ký hiệu</button>
       </div>
       <div class="toolbar calendar-toolbar">
         <div class="controls filters">
@@ -71,15 +71,11 @@
           <label>Ngày làm
             <input type="date" [(ngModel)]="dateFilter" (ngModelChange)="tablePage = 0" [min]="month + '-01'" [max]="monthEnd" />
           </label>
-          <button *ngIf="dateFilter || employeeFilter" type="button" (click)="clearFilters()">Xóa bộ lọc</button>
+          <button appAdminAction="reset" *ngIf="dateFilter || employeeFilter" type="button" (click)="clearFilters()" title="Xóa bộ lọc đang áp dụng">Xóa bộ lọc</button>
         </div>
         <div class="controls" *ngIf="canEditAttendance && period.status === 'OPEN'">
-          <button type="button" aria-haspopup="dialog" [disabled]="busy" (click)="openImport()">
-            <span class="material-symbols-outlined" aria-hidden="true">upload_file</span> Nhập Excel
-          </button>
-          <button type="button" class="primary" aria-haspopup="dialog" [disabled]="busy" (click)="newEntry()">
-            <span class="material-symbols-outlined" aria-hidden="true">add</span> Thêm ca
-          </button>
+          <button appAdminAction="import" type="button" aria-haspopup="dialog" [disabled]="busy" (click)="openImport()" title="Nhập Excel">Nhập Excel</button>
+          <button appAdminAction="add" type="button" aria-haspopup="dialog" [disabled]="busy" (click)="newEntry()" title="Thêm ca">Thêm ca</button>
         </div>
       </div>
 
@@ -122,7 +118,7 @@
                   <button *ngIf="canEditAttendance && period.status === 'OPEN'; else noDayEntry"
                     type="button" class="calendar-cell add-cell" aria-haspopup="dialog"
                     [attr.aria-label]="'Thêm ca cho ' + row.employee.name + ' ngày ' + day.number"
-                    [disabled]="busy" (click)="newEntry(row.employee.id, day.date)">+</button>
+                    [disabled]="busy" (click)="newEntry(row.employee.id, day.date)" [attr.title]="'Thêm ca cho ' + row.employee.name + ' ngày ' + day.number">+</button>
                   <ng-template #noDayEntry><span class="day-dash">—</span></ng-template>
                 </ng-template>
               </td>
@@ -137,18 +133,16 @@
         <p class="empty">{{ setup?.employees?.length ? 'Chưa có nhân viên hoặc ngày phù hợp với bộ lọc.' : 'Thêm nhân viên trong Thiết lập để ghi công.' }}</p>
       </ng-template>
 
-      <dialog #attendanceDialog class="work-dialog" [class.wide]="activePanel !== 'entry'"
+      <dialog #attendanceDialog class="ui-modal admin-form-modal work-dialog" [class.wide]="activePanel !== 'entry'"
         [class.session-editor]="activePanel === 'entry' && entryDraft?.mode === 'SESSION'"
         aria-labelledby="attendance-dialog-heading" (cancel)="cancelPanel($event)">
-        <header class="dialog-header">
+        <header class="ui-modal__head">
           <h2 id="attendance-dialog-heading" #dialogHeading tabindex="-1" [ngSwitch]="activePanel">
             <ng-container *ngSwitchCase="'entry'">{{ entryDraft?.id ? 'Sửa ca chấm công' : 'Thêm ca chấm công' }}{{ entryDraft?.mode === 'SESSION' ? ' theo buổi' : '' }}</ng-container>
             <ng-container *ngSwitchCase="'day'">Chi tiết chấm công</ng-container>
             <ng-container *ngSwitchCase="'import'">Nhập Excel {{ attendanceMode === 'SESSION' ? 'theo buổi' : 'theo giờ' }}</ng-container>
           </h2>
-          <button type="button" class="dialog-close" aria-label="Đóng hộp thoại" [disabled]="busy" (click)="closePanel()">
-            <span class="material-symbols-outlined" aria-hidden="true">close</span>
-          </button>
+          <button appAdminAction="close" [iconOnly]="true" type="button" aria-label="Đóng hộp thoại" [disabled]="busy" (click)="closePanel()" title="Đóng hộp thoại"></button>
         </header>
         <div class="dialog-body">
           <div *ngIf="error && activePanel" class="feedback error" role="alert">{{ error }}</div>
@@ -259,9 +253,9 @@
                   <input name="entryReason" [(ngModel)]="draft.reason" maxlength="255" required />
                 </label>
                 <div class="dialog-actions">
-                  <button type="button" class="setup-link" [disabled]="busy" (click)="openSettings()">Mở thiết lập</button>
-                  <button type="button" [disabled]="busy" (click)="finishEntry()">Hủy</button>
-                  <button type="submit" class="primary"
+                  <button appAdminAction="settings" type="button" class="setup-link" [disabled]="busy" (click)="openSettings()">Mở thiết lập</button>
+                  <button appAdminAction="cancel" type="button" [disabled]="busy" (click)="finishEntry()">Hủy</button>
+                  <button appAdminAction="save" type="submit"
                     [disabled]="entryForm.invalid || busy || (draft.mode === 'SESSION' && !selectedSymbol) || invalidSessionOvertime">Lưu ca</button>
                 </div>
               </form>
@@ -301,7 +295,7 @@
                           <small *ngIf="entry.reason">Sửa bởi {{ entry.updatedBy }} · {{ entry.reason }}</small>
                         </td>
                         <td *ngIf="canEditAttendance && period.status === 'OPEN'">
-                          <button type="button" [disabled]="busy" (click)="editEntry(entry)">Sửa</button>
+                          <button appAdminAction="edit" type="button" [disabled]="busy" (click)="editEntry(entry)">Sửa</button>
                         </td>
                       </tr>
                     </tbody>
@@ -309,7 +303,7 @@
                 </div>
                 <ng-template #noDayDetails><p class="empty">Ngày này chưa có ca chấm công.</p></ng-template>
                 <div class="dialog-actions" *ngIf="canEditAttendance && period.status === 'OPEN'">
-                  <button type="button" class="primary" [disabled]="busy" (click)="newEntry(day.employeeId, day.date)">Thêm ca trong ngày</button>
+                  <button appAdminAction="add" type="button" [disabled]="busy" (click)="newEntry(day.employeeId, day.date)">Thêm ca trong ngày</button>
                 </div>
               </section>
             </ng-container>
@@ -321,11 +315,9 @@
               <p class="muted">Nếu dùng cột <code>branch_code</code>, nhập <strong>{{ branch?.code }}</strong>.</p>
               <div class="upload-controls">
                 <input #excelFile type="file" accept=".xlsx" hidden [disabled]="busy" (change)="selectFile($event)" />
-                <button type="button" [disabled]="busy" (click)="excelFile.click()">
-                  <span class="material-symbols-outlined" aria-hidden="true">upload_file</span> Chọn tệp Excel
-                </button>
+                <button appAdminAction="import" type="button" [disabled]="busy" (click)="excelFile.click()" title="Chọn tệp Excel">Chọn tệp Excel</button>
                 <span class="file-name" aria-live="polite">{{ file?.name || 'Chưa chọn tệp' }}</span>
-                <button type="button" [disabled]="busy" (click)="downloadTemplate()">Tải mẫu Excel</button>
+                <button appAdminAction="download" type="button" [disabled]="busy" (click)="downloadTemplate()">Tải mẫu Excel</button>
               </div>
               <div *ngIf="preview as result" class="preview">
                 <p aria-live="polite"><strong>{{ result.saved ? 'Đã nhập' : 'Ca mới' }} {{ result.newCount }}</strong>
@@ -349,8 +341,8 @@
                 </div>
               </div>
               <div class="dialog-actions">
-                <button type="button" [class.primary]="!preview" [disabled]="!file || busy" (click)="importFile(false)">Xem trước</button>
-                <button *ngIf="preview && file" type="button" class="primary"
+                <button appAdminAction="view" type="button" [class.primary]="!preview" [disabled]="!file || busy" (click)="importFile(false)">Xem trước</button>
+                <button appAdminAction="confirm" *ngIf="preview && file" type="button"
                   [disabled]="preview.errorCount > 0 || busy" (click)="importFile(true)">Xác nhận nhập</button>
               </div>
             </section>
@@ -365,8 +357,8 @@
       <div class="toolbar" *ngIf="data.period">
         <a class="page-action" [routerLink]="pagePath('attendance')" [queryParams]="contextParams">Mở bảng chấm công</a>
         <div class="controls">
-          <button *ngIf="canEditAttendance && data.period.status === 'OPEN'" type="button" class="primary"
-            [disabled]="busy || !data.summary.length" (click)="closePeriod()">Chốt công</button>
+          <button appAdminAction="confirm" *ngIf="canEditAttendance && data.period.status === 'OPEN'" type="button"
+            [disabled]="busy || !data.summary.length" (click)="closePeriod()" title="Chốt công">Chốt công</button>
           <a *ngIf="canViewPayroll && data.period.status === 'CLOSED'" class="page-action"
             [routerLink]="pagePath('payroll')" [queryParams]="contextParams">Mở bảng lương</a>
         </div>
@@ -402,8 +394,8 @@
           <span class="status" [class.done]="payroll.status === 'CONFIRMED'">
             {{ payroll.status === 'CONFIRMED' ? 'Đã xác nhận' : 'Bảng lương nháp' }}
           </span>
-          <button *ngIf="payroll.status === 'DRAFT' && canEditPayroll" type="button" class="primary"
-            [disabled]="busy || allowanceDraft !== null" (click)="confirmPayroll()">Xác nhận bảng lương</button>
+          <button appAdminAction="confirm" *ngIf="payroll.status === 'DRAFT' && canEditPayroll" type="button"
+            [disabled]="busy || allowanceDraft !== null" (click)="confirmPayroll()" title="Xác nhận bảng lương">Xác nhận bảng lương</button>
         </div>
         <p class="muted" *ngIf="payroll.confirmedAt as confirmedAt">{{ payroll.confirmedBy }} · {{ (confirmedAt + 'Z') | date:'dd/MM/yyyy HH:mm' }}</p>
         <div class="table-scroll">
@@ -426,8 +418,8 @@
                       <input aria-label="Tiền phụ cấp" type="number" name="allowance" [(ngModel)]="draft.amount"
                         min="0" max="999999999999" step="1" required />
                       <div class="controls">
-                        <button type="submit" [disabled]="allowanceForm.invalid || busy">Lưu</button>
-                        <button type="button" [disabled]="busy" (click)="allowanceDraft = null">Hủy</button>
+                        <button appAdminAction="save" type="submit" [disabled]="allowanceForm.invalid || busy">Lưu</button>
+                        <button appAdminAction="cancel" type="button" [disabled]="busy" (click)="allowanceDraft = null">Hủy</button>
                       </div>
                     </form>
                   </ng-container>
@@ -436,7 +428,7 @@
                 <td><strong>{{ vnd(line.total) }}</strong></td>
                 <td *ngIf="canViewAttendance || (canEditPayroll && payroll.status === 'DRAFT')">
                   <div class="controls">
-                    <button *ngIf="canEditPayroll && payroll.status === 'DRAFT'" type="button"
+                    <button appAdminAction="edit" *ngIf="canEditPayroll && payroll.status === 'DRAFT'" type="button"
                       [disabled]="busy || allowanceDraft !== null" (click)="editAllowance(line)">Phụ cấp</button>
                     <a *ngIf="canViewAttendance" class="page-action" [routerLink]="pagePath('attendance')"
                       [queryParams]="{ branchId: branchId, month: month, employeeId: line.employeeId }">Xem công</a>
@@ -452,7 +444,7 @@
       <ng-template #noPayroll>
         <p class="empty">{{ data.period?.status === 'CLOSED' ? 'Kỳ công đã chốt và chưa có bảng lương.' : 'Chốt kỳ công trước khi sinh bảng lương.' }}</p>
         <div class="controls">
-          <button *ngIf="canEditPayroll && data.period?.status === 'CLOSED'" type="button" class="primary"
+          <button appAdminAction="calculate" *ngIf="canEditPayroll && data.period?.status === 'CLOSED'" type="button"
             [disabled]="busy" (click)="generate()">Sinh bảng lương</button>
           <a *ngIf="canViewAttendance && data.period?.status !== 'CLOSED'" class="page-action"
             [routerLink]="pagePath('summary')" [queryParams]="contextParams">Mở tổng hợp công</a>
@@ -462,7 +454,7 @@
 
     <section class="settings-workspace" *ngIf="page === 'settings' && setup as config">
       <nav class="settings-nav" aria-label="Danh mục thiết lập">
-        <button *ngFor="let section of settingsSections" type="button" class="settings-nav-item"
+        <button *ngFor="let section of settingsSections" type="button" class="ui-btn settings-nav-item"
           [attr.aria-pressed]="selectedSettingsSection?.id === section.id" (click)="selectSettingsTab(section.id)">
           <span class="material-symbols-outlined" aria-hidden="true">{{ section.icon }}</span>
           <span>{{ section.title }}</span>
@@ -471,34 +463,29 @@
 
       <section class="settings-directory" *ngIf="selectedSettingsSection as section" aria-labelledby="settings-directory-title">
         <header class="directory-header">
-          <div>
-            <h2 id="settings-directory-title">{{ section.title }}</h2>
-            <p class="muted">{{ section.description }}</p>
-          </div>
-          <button *ngIf="section.id === 'rates' ? canEditPayroll : canEditAttendance" type="button" class="primary directory-add"
+          <h2 id="settings-directory-title" [attr.title]="section.description">{{ section.title }}</h2>
+          <button appAdminAction="add" *ngIf="section.id === 'rates' ? canEditPayroll : canEditAttendance" type="button"
             [disabled]="busy || (section.id === 'rates' && !config.employees.length)"
-            (click)="newSettingsRecord(section.id)">
-            <span class="material-symbols-outlined" aria-hidden="true">add</span>{{ section.action }}
-          </button>
+            (click)="newSettingsRecord(section.id)" [title]="section.action">{{ section.action }}</button>
         </header>
 
-        <div class="settings-table-wrap" [ngSwitch]="section.id">
-          <table *ngSwitchCase="'employees'" class="settings-table" aria-label="Nhân viên và mã chấm công">
-            <thead><tr><th scope="col">Nhân viên</th><th scope="col">Mã chấm công</th><th scope="col" *ngIf="canEditAttendance">Thao tác</th></tr></thead>
+        <div class="ui-table-wrap" [ngSwitch]="section.id">
+          <table *ngSwitchCase="'employees'" class="ui-table settings-table settings-table--employees" aria-label="Nhân viên và mã chấm công">
+            <thead><tr><th scope="col">Nhân viên</th><th scope="col">Mã chấm công</th><th scope="col" class="settings-action" *ngIf="canEditAttendance">Thao tác</th></tr></thead>
             <tbody>
               <tr *ngFor="let employee of config.employees | slice:tablePageStart:tablePageEnd">
-                <td><strong>{{ employee.name }}</strong></td><td><span class="settings-code">{{ employee.externalCode }}</span></td>
-                <td *ngIf="canEditAttendance"><button type="button" class="row-edit" [disabled]="busy"
-                  [attr.aria-label]="'Sửa mã chấm công của ' + employee.name" (click)="editEmployee(employee)">Sửa</button></td>
+                <td><strong>{{ employee.name }}</strong></td><td><code>{{ employee.externalCode }}</code></td>
+                <td class="settings-action" *ngIf="canEditAttendance"><button appAdminAction="edit" type="button" [disabled]="busy"
+                  [aria-label]="'Sửa mã chấm công của ' + employee.name" title="Sửa mã chấm công" (click)="editEmployee(employee)">Sửa</button></td>
               </tr>
               <tr *ngIf="!config.employees.length"><td [attr.colspan]="canEditAttendance ? 3 : 2" class="settings-empty">Chi nhánh chưa có mã chấm công cho nhân viên.</td></tr>
             </tbody>
           </table>
 
-          <table *ngSwitchCase="'shifts'" class="settings-table" aria-label="Danh mục ca làm">
+          <table *ngSwitchCase="'shifts'" class="ui-table settings-table" aria-label="Danh mục ca làm">
             <thead><tr>
               <th scope="col">Ca làm</th><th scope="col">Khung giờ</th><th scope="col">Nghỉ mặc định</th>
-              <th scope="col">Dung sai</th><th scope="col">Làm thêm giờ</th><th scope="col" *ngIf="canEditAttendance">Thao tác</th>
+              <th scope="col">Dung sai</th><th scope="col">Làm thêm giờ</th><th scope="col" class="settings-action" *ngIf="canEditAttendance">Thao tác</th>
             </tr></thead>
             <tbody>
               <tr *ngFor="let shift of config.shifts | slice:tablePageStart:tablePageEnd">
@@ -510,40 +497,40 @@
                   <small *ngIf="shift.overtimeThresholdMinutes != null; else manualOvertime">Theo giờ tính tự động sau {{ shift.overtimeThresholdMinutes }} phút vượt chuẩn</small>
                   <ng-template #manualOvertime><small>Nhập trực tiếp khi chấm công theo buổi</small></ng-template>
                 </td>
-                <td *ngIf="canEditAttendance"><button type="button" class="row-edit" [disabled]="busy"
-                  [attr.aria-label]="'Sửa ca ' + shift.name" (click)="editShift(shift)">Sửa</button></td>
+                <td class="settings-action" *ngIf="canEditAttendance"><button appAdminAction="edit" type="button" [disabled]="busy"
+                  [aria-label]="'Sửa ca ' + shift.name" title="Sửa ca làm" (click)="editShift(shift)">Sửa</button></td>
               </tr>
               <tr *ngIf="!config.shifts.length"><td [attr.colspan]="canEditAttendance ? 6 : 5" class="settings-empty">Chi nhánh chưa có ca làm.</td></tr>
             </tbody>
           </table>
 
-          <table *ngSwitchCase="'symbols'" class="settings-table" aria-label="Ký hiệu chấm công theo buổi">
+          <table *ngSwitchCase="'symbols'" class="ui-table settings-table" aria-label="Ký hiệu chấm công theo buổi">
             <thead><tr>
               <th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Số buổi</th>
-              <th scope="col">Hưởng lương</th><th scope="col">Trạng thái</th><th scope="col" *ngIf="canEditAttendance">Thao tác</th>
+              <th scope="col">Hưởng lương</th><th scope="col">Trạng thái</th><th scope="col" class="settings-action" *ngIf="canEditAttendance">Thao tác</th>
             </tr></thead>
             <tbody>
               <tr *ngFor="let symbol of config.symbols | slice:tablePageStart:tablePageEnd">
-                <td><span class="settings-code">{{ symbol.code }}</span></td>
+                <td><code>{{ symbol.code }}</code></td>
                 <td><strong>{{ symbol.name }}</strong><small>{{ symbol.worked ? 'Có làm' : 'Nghỉ / vắng' }}</small></td>
                 <td>{{ symbol.sessionUnits | number:'1.0-2' }}</td><td>{{ symbol.paidPercent }}%</td>
-                <td><span class="symbol-status" [class.symbol-active]="symbol.active">{{ symbol.active ? 'Đang áp dụng' : 'Ngừng áp dụng' }}</span></td>
-                <td *ngIf="canEditAttendance"><button type="button" class="row-edit" [disabled]="busy"
-                  [attr.aria-label]="'Sửa ký hiệu ' + symbol.code" (click)="editSymbol(symbol)">Sửa</button></td>
+                <td><span class="ui-badge" [class.ui-badge--success]="symbol.active">{{ symbol.active ? 'Đang áp dụng' : 'Ngừng áp dụng' }}</span></td>
+                <td class="settings-action" *ngIf="canEditAttendance"><button appAdminAction="edit" type="button" [disabled]="busy"
+                  [aria-label]="'Sửa ký hiệu ' + symbol.code" title="Sửa ký hiệu chấm công" (click)="editSymbol(symbol)">Sửa</button></td>
               </tr>
               <tr *ngIf="!config.symbols?.length"><td [attr.colspan]="canEditAttendance ? 6 : 5" class="settings-empty">Chi nhánh chưa có ký hiệu chấm công theo buổi.</td></tr>
             </tbody>
           </table>
 
-          <table *ngSwitchCase="'rates'" class="settings-table" aria-label="Đơn giá theo giờ">
-            <thead><tr><th scope="col">Nhân viên</th><th scope="col">Tháng hiệu lực</th><th scope="col">Đơn giá mỗi giờ</th><th scope="col" *ngIf="canEditPayroll">Thao tác</th></tr></thead>
+          <table *ngSwitchCase="'rates'" class="ui-table settings-table" aria-label="Đơn giá theo giờ">
+            <thead><tr><th scope="col">Nhân viên</th><th scope="col">Tháng hiệu lực</th><th scope="col">Đơn giá mỗi giờ</th><th scope="col" class="settings-action" *ngIf="canEditPayroll">Thao tác</th></tr></thead>
             <tbody>
               <tr *ngFor="let rate of config.rates | slice:tablePageStart:tablePageEnd">
                 <td><strong>{{ employeeName(rate.employeeId) }}</strong></td>
                 <td class="settings-number">{{ rate.effectiveMonth | date:'MM/yyyy' }}</td>
                 <td class="settings-number">{{ vnd(rate.hourlyRate) }}</td>
-                <td *ngIf="canEditPayroll"><button type="button" class="row-edit" [disabled]="busy"
-                  [attr.aria-label]="'Sửa đơn giá của ' + employeeName(rate.employeeId)" (click)="editRate(rate)">Sửa</button></td>
+                <td class="settings-action" *ngIf="canEditPayroll"><button appAdminAction="edit" type="button" [disabled]="busy"
+                  [aria-label]="'Sửa đơn giá của ' + employeeName(rate.employeeId)" title="Sửa đơn giá theo giờ" (click)="editRate(rate)">Sửa</button></td>
               </tr>
               <tr *ngIf="!config.rates.length"><td [attr.colspan]="canEditPayroll ? 4 : 3" class="settings-empty">
                 {{ config.employees.length ? 'Chi nhánh chưa có đơn giá theo giờ.' : 'Cần thiết lập mã chấm công cho nhân viên trước khi thêm đơn giá.' }}
@@ -554,12 +541,10 @@
         <ng-container *ngTemplateOutlet="tablePagination"></ng-container>
       </section>
 
-      <dialog #settingsDialog class="work-dialog settings-dialog" aria-labelledby="settings-dialog-title" (cancel)="closeSettingsEditor($event)">
-        <header class="dialog-header">
+      <dialog #settingsDialog class="ui-modal admin-form-modal work-dialog settings-dialog" aria-labelledby="settings-dialog-title" (cancel)="closeSettingsEditor($event)">
+        <header class="ui-modal__head">
           <h2 #settingsDialogHeading id="settings-dialog-title" tabindex="-1">{{ settingsEditorTitle }}</h2>
-          <button type="button" class="dialog-close" aria-label="Đóng hộp thoại" [disabled]="busy" (click)="closeSettingsEditor($event)">
-            <span class="material-symbols-outlined" aria-hidden="true">close</span>
-          </button>
+          <button appAdminAction="close" [iconOnly]="true" type="button" aria-label="Đóng hộp thoại" [disabled]="busy" (click)="closeSettingsEditor($event)" title="Đóng hộp thoại"></button>
         </header>
         <div class="dialog-body" [ngSwitch]="activeSettingsEditor">
           <div *ngIf="error && activeSettingsEditor" class="feedback error" role="alert">{{ error }}</div>
@@ -573,8 +558,8 @@
             <p *ngIf="!config.accounts.length" class="muted">Gán tài khoản vào vai trò vận hành tại chi nhánh trong mục Tài khoản.</p>
             <label>Mã nhân viên trên bảng chấm công <input name="employeeCode" [(ngModel)]="employeeDraft.externalCode" maxlength="50" required /></label>
             <div class="dialog-actions">
-              <button type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
-              <button type="submit" class="primary" [disabled]="employeeForm.invalid || busy">Lưu thay đổi</button>
+              <button appAdminAction="cancel" type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
+              <button appAdminAction="save" type="submit" [disabled]="employeeForm.invalid || busy">Lưu thay đổi</button>
             </div>
           </form>
           <form *ngSwitchCase="'shifts'" class="settings-form" #shiftForm="ngForm" (ngSubmit)="saveShift()">
@@ -606,8 +591,8 @@
               <small>Tỷ lệ này dùng cho cả thời gian làm thêm nhập trực tiếp trên bảng theo buổi.</small>
             </fieldset>
             <div class="dialog-actions">
-              <button type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
-              <button type="submit" class="primary" [disabled]="shiftForm.invalid || busy">Lưu thay đổi</button>
+              <button appAdminAction="cancel" type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
+              <button appAdminAction="save" type="submit" [disabled]="shiftForm.invalid || busy">Lưu thay đổi</button>
             </div>
           </form>
           <form *ngSwitchCase="'symbols'" class="settings-form" #symbolForm="ngForm" (ngSubmit)="saveSymbol()">
@@ -631,8 +616,8 @@
               <label class="check-option"><input type="checkbox" name="symbolActive" [(ngModel)]="symbolDraft.active" /> Đang áp dụng</label>
             </div>
             <div class="dialog-actions">
-              <button type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
-              <button type="submit" class="primary" [disabled]="symbolForm.invalid || busy">Lưu thay đổi</button>
+              <button appAdminAction="cancel" type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
+              <button appAdminAction="save" type="submit" [disabled]="symbolForm.invalid || busy">Lưu thay đổi</button>
             </div>
           </form>
           <form *ngSwitchCase="'rates'" class="settings-form" #rateForm="ngForm" (ngSubmit)="saveRate()">
@@ -647,8 +632,8 @@
               <input type="number" name="rateAmount" [(ngModel)]="rateDraft.hourlyRate" min="1" max="999999999999" step="1" required />
             </label>
             <div class="dialog-actions">
-              <button type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
-              <button type="submit" class="primary" [disabled]="rateForm.invalid || busy">Lưu thay đổi</button>
+              <button appAdminAction="cancel" type="button" (click)="closeSettingsEditor($event)" [disabled]="busy">Hủy</button>
+              <button appAdminAction="save" type="submit" [disabled]="rateForm.invalid || busy">Lưu thay đổi</button>
             </div>
           </form>
         </div>

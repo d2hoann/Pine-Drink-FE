@@ -3,7 +3,7 @@
   <header class="chat-topbar">
     <div class="brand-section">
       <button *ngIf="activeRoom && !showMobileSidebar" type="button" class="mobile-back-btn"
-        (click)="showMobileSidebar = true" aria-label="Quay lại danh sách">
+        (click)="showMobileSidebar = true" aria-label="Quay lại danh sách" title="Quay lại danh sách">
         <span class="material-symbols-outlined">arrow_back</span>
       </button>
       <div class="brand-icon">
@@ -21,7 +21,7 @@
         <span class="status-dot"></span>
         <span class="status-text">{{ connected ? 'Trực tuyến' : 'Đang kết nối' }}</span>
       </div>
-      <button type="button" class="refresh-btn" (click)="loadRooms()" [class.loading]="loadingRooms">
+      <button type="button" class="refresh-btn" (click)="loadRooms()" [class.loading]="loadingRooms" aria-label="Làm mới hội thoại" title="Làm mới hội thoại">
         <span class="material-symbols-outlined">sync</span>
       </button>
     </div>
@@ -29,7 +29,7 @@
 
   <p class="error-banner" *ngIf="errorMessage">
     <span class="material-symbols-outlined">error</span>{{ errorMessage }}
-    <button (click)="errorMessage = ''" class="close-error">×</button>
+    <button (click)="errorMessage = ''" class="close-error" aria-label="Đóng thông báo lỗi" title="Đóng thông báo lỗi">×</button>
   </p>
 
   <div class="support-layout" [class.has-active-room]="!!activeRoom">
@@ -139,10 +139,10 @@
             </div>
           </div>
           <div class="header-tools">
-            <button type="button" class="tool-btn mobile-only" (click)="toggleMobileSidebar()">
+            <button type="button" class="tool-btn mobile-only" (click)="toggleMobileSidebar()" aria-label="Mở danh sách hội thoại" title="Mở danh sách hội thoại">
               <span class="material-symbols-outlined">list</span>
             </button>
-            <button type="button" class="tool-btn" (click)="toggleMobileInfo()" [class.active]="showMobileInfo">
+            <button type="button" class="tool-btn" (click)="toggleMobileInfo()" [class.active]="showMobileInfo" aria-label="Thông tin hội thoại" title="Thông tin hội thoại">
               <span class="material-symbols-outlined">info</span>
             </button>
           </div>
@@ -200,7 +200,7 @@
                 [placeholder]="activeRoom.status === 'CLOSED' ? 'Hội thoại đã đóng' : 'Nhập tin nhắn...'"
                 autocomplete="off" [disabled]="activeRoom.status === 'CLOSED'" />
               <button type="submit" class="send-button"
-                [disabled]="!messageContent.trim() || activeRoom.status === 'CLOSED'">
+                [disabled]="!messageContent.trim() || activeRoom.status === 'CLOSED'" aria-label="Gửi tin nhắn" title="Gửi tin nhắn">
                 <span class="material-symbols-outlined">send</span>
               </button>
             </div>
@@ -239,7 +239,7 @@
     <aside class="info-panel" [class.show]="showMobileInfo" [class.desktop-hidden]="!activeRoom">
       <div class="panel-header">
         <h3>Thông tin hội thoại</h3>
-        <button type="button" class="close-panel" (click)="showMobileInfo = false">
+        <button type="button" class="close-panel" (click)="showMobileInfo = false" aria-label="Đóng thông tin hội thoại" title="Đóng thông tin hội thoại">
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>

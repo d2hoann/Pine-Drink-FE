@@ -27,7 +27,10 @@ export class ProductVariantService {
       .set('sort', 'displayOrder,asc');
 
     return this.http
-      .get<BaseResponse<PageResponse<ProductVariantSummary>>>(this.variantsUrl(productId), { params })
+      .get<BaseResponse<PageResponse<ProductVariantSummary>>>(this.variantsUrl(productId), {
+        params,
+        headers: { 'X-Skip-Loading': 'true' }
+      })
       .pipe(map((response) => this.normalizeSummaryPage(response.data, page, size)));
   }
 

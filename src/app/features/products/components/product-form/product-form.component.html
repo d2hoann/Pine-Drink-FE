@@ -1,36 +1,28 @@
 <form [formGroup]="form" (ngSubmit)="submit()" class="product-editor">
   <section class="editor-panel form-panel">
-    <div class="panel-heading">
-      <span class="heading-icon material-symbols-outlined">inventory_2</span>
-      <div>
-        <p>{{ isEditMode ? 'Cập nhật sản phẩm' : 'Sản phẩm mới' }}</p>
-        <h3>{{ isEditMode ? 'Chỉnh thông tin sản phẩm' : 'Thông tin sản phẩm' }}</h3>
-      </div>
-    </div>
-
     <div class="section-card">
       <div class="section-title">
         <span class="material-symbols-outlined">badge</span>
         <div>
           <h4>Thông tin chính</h4>
-          <p>Tên, danh mục và giá bán hiển thị trên thực đơn. Mã sản phẩm do hệ thống tự sinh.</p>
+
         </div>
       </div>
 
       <div class="form-grid">
-        <label>
+        <label class="ui-field">
           <span>Tên sản phẩm</span>
-          <input id="product-name-input" type="text" formControlName="name" placeholder="VD: Matcha Latte Dứa" />
+          <input class="ui-input" id="product-name-input" type="text" formControlName="name" placeholder="VD: Matcha Latte Dứa" />
           <small *ngIf="form.get('name')?.touched && form.get('name')?.invalid">Vui lòng nhập tên sản phẩm.</small>
         </label>
 
-        <label>
+        <label class="ui-field">
           <span>Giá bán</span>
-          <input id="product-price-input" type="number" min="0" formControlName="price" placeholder="45000" />
+          <input class="ui-input" id="product-price-input" type="number" min="0" formControlName="price" placeholder="45000" />
           <small *ngIf="form.get('price')?.touched && form.get('price')?.invalid">Giá bán phải lớn hơn 0.</small>
         </label>
 
-        <label>
+        <label class="ui-field">
           <span>Danh mục</span>
           <app-combobox inputId="product-category-select" formControlName="categoryId" label="Danh mục" placeholder="Danh mục">
             <ng-template comboOption value="" label="Chọn danh mục"></ng-template>
@@ -46,17 +38,17 @@
         <span class="material-symbols-outlined">tune</span>
         <div>
           <h4>Cấu hình bán hàng</h4>
-          <p>Thiết lập thời gian pha chế, mức đá, mức đường và nhãn nổi bật.</p>
+
         </div>
       </div>
 
       <div class="form-grid">
-        <label>
+        <label class="ui-field">
           <span>Thời gian pha chế (phút)</span>
-          <input id="product-preparation-input" type="number" min="0" formControlName="preparationMinutes" placeholder="5" />
+          <input class="ui-input" id="product-preparation-input" type="number" min="0" formControlName="preparationMinutes" placeholder="5" />
         </label>
 
-        <label *ngIf="isEditMode">
+        <label class="ui-field" *ngIf="isEditMode">
           <span>Trạng thái</span>
           <app-combobox inputId="product-status-select" formControlName="status" label="Trạng thái sản phẩm" placeholder="Trạng thái sản phẩm">
             <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
@@ -65,14 +57,14 @@
           </app-combobox>
         </label>
 
-        <label>
+        <label class="ui-field">
           <span>Mức đá hỗ trợ</span>
-          <input id="product-ice-levels-input" type="text" formControlName="availableIceLevels" placeholder="0,30,50,70,100" />
+          <input class="ui-input" id="product-ice-levels-input" type="text" formControlName="availableIceLevels" placeholder="0,30,50,70,100" />
         </label>
 
-        <label>
+        <label class="ui-field">
           <span>Mức đường hỗ trợ</span>
-          <input id="product-sugar-levels-input" type="text" formControlName="availableSugarLevels" placeholder="0,30,50,70,100" />
+          <input class="ui-input" id="product-sugar-levels-input" type="text" formControlName="availableSugarLevels" placeholder="0,30,50,70,100" />
         </label>
       </div>
 
@@ -98,7 +90,7 @@
         <span class="material-symbols-outlined">image</span>
         <div>
           <h4>Nội dung hiển thị</h4>
-          <p>Ảnh và mô tả giúp thẻ hiển thị sản phẩm trông chuyên nghiệp hơn.</p>
+
         </div>
       </div>
 
@@ -114,11 +106,10 @@
 
         <div class="upload-controls">
           <div class="upload-copy">
-            <span class="eyebrow">Hình ảnh sản phẩm</span>
             <h5>Tải ảnh sản phẩm lên</h5>
-            <p>Ảnh vuông hoặc ngang nhẹ giúp thẻ hiển thị thực đơn sắc nét và chuyên nghiệp hơn.</p>
+
           </div>
-          <label class="upload-button" for="product-image-file-input">
+          <label class="ui-btn ui-btn--default" for="product-image-file-input">
             <span class="material-symbols-outlined">upload</span>
             Tải ảnh lên
           </label>
@@ -127,20 +118,16 @@
         </div>
       </div>
 
-      <label>
+      <label class="ui-field">
         <span>Mô tả</span>
-        <textarea id="product-description-input" rows="5" formControlName="description" placeholder="Mô tả hương vị, kích cỡ, phần thêm gợi ý..."></textarea>
+        <textarea class="ui-input" id="product-description-input" rows="5" formControlName="description" placeholder="Mô tả hương vị, kích cỡ, phần thêm gợi ý..."></textarea>
       </label>
     </div>
 
-    <div class="form-actions">
-      <button id="cancel-product-button" type="button" class="btn ghost-btn" (click)="cancel()" [disabled]="submitting">
-        Hủy
-      </button>
-      <button id="save-product-button" type="submit" class="btn save-btn" [disabled]="submitting">
-        <span class="material-symbols-outlined">{{ submitting ? 'progress_activity' : 'check_circle' }}</span>
-        {{ submitting ? 'Đang lưu...' : (isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm') }}
-      </button>
+    <div class="ui-modal__foot">
+      <button appAdminAction="cancel" id="cancel-product-button" type="button" (click)="cancel()" [disabled]="submitting" title="Hủy">Hủy</button>
+      <button appAdminAction="save" id="save-product-button" type="submit" [disabled]="submitting"
+        [title]="isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm'">{{ submitting ? 'Đang lưu...' : (isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm') }}</button>
     </div>
   </section>
 

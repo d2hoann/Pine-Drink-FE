@@ -1,42 +1,9 @@
 <section class="product-studio two-row">
-  <div class="top-row">
-    <header class="page-header">
-      <div class="title-block">
-        <span class="eyebrow">Danh mục quản trị</span>
-        <h1>Sản phẩm</h1>
-        <p>Quản lý thực đơn, giá bán và trạng thái hiển thị.</p>
-      </div>
-
-      <div class="header-actions">
-        <button id="create-product-button" type="button" class="btn primary" (click)="createProduct()">
-          <span class="material-symbols-outlined">add</span>
-          Thêm sản phẩm
-        </button>
-        <button id="refresh-products-button" type="button" class="btn ghost" (click)="search()" [disabled]="loading">
-          <span class="material-symbols-outlined">sync</span>
-          Làm mới
-        </button>
-      </div>
-    </header>
-
-    <section class="stats-row" aria-label="Tổng quan sản phẩm">
-      <article class="stat-card">
-        <span>Tổng sản phẩm</span>
-        <strong>{{ pageData.totalElements }}</strong>
-      </article>
-      <article class="stat-card active">
-        <span>Đang bán</span>
-        <strong>{{ activeProducts }}</strong>
-      </article>
-      <article class="stat-card price">
-        <span>Giá TB</span>
-        <strong>{{ averagePrice | number }}</strong>
-        <small>VND</small>
-      </article>
-    </section>
-  </div>
-
-  <form [formGroup]="filterForm" (ngSubmit)="search()" class="filter-card toolbar-row">
+  <app-card [flush]="true">
+    <app-page-header title="Sản phẩm"></app-page-header>
+    <form toolbar [formGroup]="filterForm" (ngSubmit)="search()" class="ui-toolbar">
+      <button appAdminAction="add" id="create-product-button" type="button" (click)="createProduct()" title="Thêm sản phẩm">Thêm sản phẩm</button>
+      <button appAdminAction="refresh" id="refresh-products-button" type="button" (click)="search()" [disabled]="loading" title="Làm mới">Làm mới</button>
     <!-- <label class="branch-select compact" *ngIf="branches.length" for="admin-branch-availability-select">
       <span>Chi nhánh</span>
       <app-combobox inputId="admin-branch-availability-select" [ngModel]="selectedBranchId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="onBranchChanged($event)" label="Chi nhánh" placeholder="Chi nhánh">
@@ -44,175 +11,131 @@
       </app-combobox>
     </label> -->
 
-    <label class="search-field" for="product-keyword-input">
-      <span class="material-symbols-outlined">search</span>
-      <input id="product-keyword-input" type="text" formControlName="keyword" placeholder="Tìm tên sản phẩm, mã SKU..." />
-    </label>
+      <label class="search-field" for="product-keyword-input">
+        <input class="ui-input" id="product-keyword-input" type="text" formControlName="keyword" placeholder="Tìm tên sản phẩm, mã SKU..." />
+      </label>
 
-    <label class="select-field" for="product-category-filter">
-      <app-combobox inputId="product-category-filter" formControlName="categoryId" label="Lọc danh mục" placeholder="Lọc danh mục">
-        <ng-template comboOption value="" label="Tất cả danh mục"></ng-template>
-        <ng-template comboOption *ngFor="let category of categoryOptions" [value]="category.value" label="{{ category.label }}"></ng-template>
-      </app-combobox>
-    </label>
+      <label class="select-field" for="product-category-filter">
+        <app-combobox inputId="product-category-filter" formControlName="categoryId" label="Lọc danh mục" placeholder="Lọc danh mục">
+          <ng-template comboOption value="" label="Tất cả danh mục"></ng-template>
+          <ng-template comboOption *ngFor="let category of categoryOptions" [value]="category.value" label="{{ category.label }}"></ng-template>
+        </app-combobox>
+      </label>
 
-    <label class="select-field" for="product-status-filter">
-      <app-combobox inputId="product-status-filter" formControlName="status" label="Lọc trạng thái" placeholder="Lọc trạng thái">
-        <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
-        <ng-template comboOption *ngFor="let status of statusOptions" [value]="status.value" label="{{ status.label }}"></ng-template>
-      </app-combobox>
-    </label>
+      <label class="select-field" for="product-status-filter">
+        <app-combobox inputId="product-status-filter" formControlName="status" label="Lọc trạng thái" placeholder="Lọc trạng thái">
+          <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
+          <ng-template comboOption *ngFor="let status of statusOptions" [value]="status.value" label="{{ status.label }}"></ng-template>
+        </app-combobox>
+      </label>
 
-    <button id="search-products-button" type="submit" class="btn filter" [disabled]="loading">
-      <span class="material-symbols-outlined">tune</span>
-      Lọc
-    </button>
-    <button id="reset-products-button" type="button" class="btn reset" (click)="reset()" [disabled]="loading">Đặt lại</button>
-  </form>
-</section>
+      <button appAdminAction="filter" id="search-products-button" type="submit" [disabled]="loading" title="Lọc">Lọc</button>
+      <button appAdminAction="reset" id="reset-products-button" type="button" (click)="reset()" [disabled]="loading" title="Đặt lại bộ lọc">Đặt lại</button>
+    </form>
+    <p class="ui-summary" aria-label="Tổng quan sản phẩm">Tổng: {{ pageData.totalElements }} · Trang này: {{ activeProducts }} đang bán · Giá trung bình: {{ averagePrice | number }} đ</p>
 
-<div class="product-alert" *ngIf="errorMessage">
-  <span class="material-symbols-outlined">error</span>
-  <p>{{ errorMessage }}</p>
-  <button type="button" (click)="search()">Thử lại</button>
-</div>
-
-<section class="loading-grid" *ngIf="loading" aria-label="Đang tải sản phẩm">
-  <article *ngFor="let item of [1, 2, 3, 4]" class="skeleton-card"></article>
-</section>
-
-<section class="product-list-card" *ngIf="!loading && products.length > 0; else productsEmpty">
-  <div class="list-head">
-    <div>
-      <h2>Danh sách sản phẩm</h2>
-      <p>{{ products.length }} sản phẩm trên trang này</p>
+    <div class="ui-alert--error" role="alert" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error</span>
+      <p>{{ errorMessage }}</p>
+      <button appAdminAction="retry" type="button" (click)="search()">Thử lại</button>
     </div>
-    <span class="loading-pill" *ngIf="availabilityLoading">Đang cập nhật tồn kho...</span>
-  </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Sản phẩm</th>
-          <th>Danh mục</th>
-          <th>Giá</th>
-          <th>Trạng thái</th>
+    <p class="ui-summary" *ngIf="loading" role="status" aria-label="Đang tải sản phẩm">Đang tải sản phẩm…</p>
+
+    <section class="admin-list" *ngIf="!loading && products.length > 0; else productsEmpty">
+      <p class="ui-summary" *ngIf="availabilityLoading" role="status">Đang cập nhật tồn kho…</p>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Sản phẩm</th>
+              <th>Danh mục</th>
+              <th>Giá</th>
+              <th>Trạng thái</th>
           <!-- <th>Chi nhánh</th> -->
-          <th>Thao tác</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          *ngFor="let product of products; trackBy: trackProduct"
-          class="product-row"
-          [class.is-inactive]="product.status === 'INACTIVE'"
-          [class.is-sold-out]="isSoldOutAtBranch(product)"
-          [class.is-selected]="selectedProduct?.id === product.id"
-          tabindex="0"
-          role="button"
-          [attr.aria-label]="'Xem chi tiết ' + product.name"
-          (click)="viewProductDetail(product)"
-          (keydown.enter)="viewProductDetail(product)"
-          (keydown.space)="viewProductDetail(product)">
-          <td>
-            <div class="product-cell">
-              <div class="thumb">
-                <img *ngIf="product.imageUrl" [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
-                <span *ngIf="!product.imageUrl" class="material-symbols-outlined">local_cafe</span>
-              </div>
-              <div>
-                <strong>{{ product.name }}</strong>
-                <small>{{ product.code }}</small>
-              </div>
-            </div>
-          </td>
-          <td><span class="category-pill">{{ product.categoryName || 'Chưa phân loại' }}</span></td>
-          <td>
-            <strong class="price">{{ getBranchSalePrice(product) | number }} VND</strong>
-            <small class="origin-price" *ngIf="getAvailability(product.id)?.salePrice && getBranchSalePrice(product) !== product.price">Gốc {{ product.price | number }}</small>
-          </td>
-          <td><span class="status-chip" [class.inactive]="product.status === 'INACTIVE'">{{ product.status === 'ACTIVE' ? 'Đang bán' : 'Tạm ẩn' }}</span></td>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let product of products; trackBy: trackProduct"
+              class="product-row"
+              [class.is-inactive]="product.status === 'INACTIVE'"
+              [class.is-sold-out]="isSoldOutAtBranch(product)"
+              [class.is-selected]="selectedProduct?.id === product.id"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'Xem chi tiết ' + product.name"
+              (click)="viewProductDetail(product)"
+              (keydown.enter)="viewProductDetail(product)"
+              (keydown.space)="viewProductDetail(product)">
+              <td>
+                <div class="product-cell">
+                  <div class="thumb">
+                    <img *ngIf="product.imageUrl" [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+                    <span *ngIf="!product.imageUrl" class="material-symbols-outlined">local_cafe</span>
+                  </div>
+                  <div>
+                    <strong>{{ product.name }}</strong>
+                    <small>{{ product.code }}</small>
+                  </div>
+                </div>
+              </td>
+              <td><span class="category-pill">{{ product.categoryName || 'Chưa phân loại' }}</span></td>
+              <td>
+                <strong class="price">{{ getBranchSalePrice(product) | number }} VND</strong>
+                <small class="origin-price" *ngIf="getAvailability(product.id)?.salePrice && getBranchSalePrice(product) !== product.price">Gốc {{ product.price | number }}</small>
+              </td>
+              <td><app-status-badge [status]="product.status" [labels]="{ ACTIVE: 'Đang bán', INACTIVE: 'Tạm ẩn' }"></app-status-badge></td>
           <!-- <td>
             <span class="branch-chip" *ngIf="getAvailability(product.id) as availability" [class.sold-out]="!availability.available">
               {{ availability.available ? 'Còn hàng' : 'Hết hàng' }}
             </span>
             <span class="branch-chip muted" *ngIf="!getAvailability(product.id)">Chưa set</span> -->
           <!-- </td> -->
-          <td>
-            <div class="row-actions">
-              <button type="button" class="icon-btn edit" [attr.aria-label]="'Sửa ' + product.name" (click)="stopRowAction($event); editProduct(product.id)"><span class="material-symbols-outlined">edit</span></button>
-              <button
-                type="button"
-                class="icon-btn status-toggle"
-                [attr.aria-label]="'Xóa ' + product.name"
-                (click)="stopRowAction($event); deleteProduct(product)">
-                <span class="material-symbols-outlined">delete</span>
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+              <td>
+                <div class="ui-actions" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+                  <button appAdminAction="edit" [rowAction]="true" [iconOnly]="true" type="button" title="Sửa" [aria-label]="'Sửa ' + product.name" (click)="editProduct(product.id)"></button>
+                  <button appAdminAction="delete" [rowAction]="true" [iconOnly]="true"
+                    type="button"
+                    title="Xóa"
+                    [aria-label]="'Xóa ' + product.name"
+                    (click)="deleteProduct(product)"></button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-  <div class="mobile-list">
-    <article
-      class="mobile-card"
-      *ngFor="let product of products; trackBy: trackProduct"
-      [class.is-inactive]="product.status === 'INACTIVE'"
-      [class.is-sold-out]="isSoldOutAtBranch(product)"
-      [class.is-selected]="selectedProduct?.id === product.id"
-      tabindex="0"
-      role="button"
-      [attr.aria-label]="'Xem chi tiết ' + product.name"
-      (click)="viewProductDetail(product)"
-      (keydown.enter)="viewProductDetail(product)"
-      (keydown.space)="viewProductDetail(product)">
-      <div class="mobile-main">
-        <div class="thumb">
-          <img *ngIf="product.imageUrl" [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
-          <span *ngIf="!product.imageUrl" class="material-symbols-outlined">local_cafe</span>
-        </div>
-        <div>
-          <h3>{{ product.name }}</h3>
-          <p>{{ product.code }} · {{ product.categoryName || 'Chưa phân loại' }}</p>
-        </div>
-      </div>
-      <div class="mobile-meta">
-        <strong>{{ getBranchSalePrice(product) | number }} VND</strong>
-        <!-- <span class="status-chip" [class.inactive]="product.status === 'INACTIVE'">{{ product.status === 'ACTIVE' ? 'Đang bán' : 'Tạm ẩn' }}</span> -->
-      </div>
-      <span class="branch-chip" *ngIf="getAvailability(product.id) as availability" [class.sold-out]="!availability.available">
-        {{ availability.available ? 'Còn hàng tại chi nhánh' : 'Hết hàng tại chi nhánh' }}
-      </span>
-      <div class="row-actions compact" (click)="stopRowAction($event)">
-        <button type="button" class="mini-btn" (click)="editProduct(product.id)">Sửa</button>
-        <button type="button" class="mini-btn status-toggle" (click)="deleteProduct(product)">Xóa</button>
-      </div>
-    </article>
-  </div>
+    </section>
+
+    <ng-template #productsEmpty>
+      <app-empty-state *ngIf="!loading" title="Chưa có sản phẩm phù hợp" description="Hãy thêm sản phẩm mới hoặc điều chỉnh bộ lọc để xem dữ liệu từ máy chủ."></app-empty-state>
+    </ng-template>
+
+    <app-admin-pagination
+      *ngIf="pageData.totalElements > 0"
+      [page]="pageData.page"
+      [totalPages]="pageData.totalPages"
+      [totalItems]="pageData.totalElements"
+      [pageSize]="pageData.size"
+      [pageSizeOptions]="pageSizeOptions"
+      itemLabel="sản phẩm"
+      [disabled]="loading"
+      (pageChange)="changePage($event)"
+      (pageSizeChange)="changePageSize($event)">
+    </app-admin-pagination>
+
+  </app-card>
 </section>
 
-<ng-template #productsEmpty>
-  <app-empty-state *ngIf="!loading" title="Chưa có sản phẩm phù hợp" description="Hãy thêm sản phẩm mới hoặc điều chỉnh bộ lọc để xem dữ liệu từ máy chủ."></app-empty-state>
-</ng-template>
+<dialog #adminDialog *ngIf="detailLoading || detailErrorMessage || selectedProduct" appAdminDialog class="ui-modal admin-form-modal" aria-label="Chi tiết sản phẩm" (click)="$event.target === adminDialog ? closeProductDetail() : undefined" (cancel)="$event.preventDefault(); closeProductDetail()">
+  <header class="ui-modal__head">
+    <h2>{{ selectedProduct?.name || 'Chi tiết sản phẩm' }}</h2>
+    <button appAdminAction="close" [iconOnly]="true" type="button" title="Đóng" aria-label="Đóng chi tiết" (click)="closeProductDetail()"></button>
+  </header>
 
-<app-admin-pagination
-  *ngIf="pageData.totalElements > 0"
-  [page]="pageData.page"
-  [totalPages]="pageData.totalPages"
-  [totalItems]="pageData.totalElements"
-  [pageSize]="pageData.size"
-  [pageSizeOptions]="pageSizeOptions"
-  itemLabel="sản phẩm"
-  [disabled]="loading"
-  (pageChange)="changePage($event)"
-  (pageSizeChange)="changePageSize($event)">
-</app-admin-pagination>
-
-<div class="detail-backdrop" *ngIf="detailLoading || detailErrorMessage || selectedProduct" (click)="closeProductDetail()"></div>
-<aside class="product-detail-drawer" *ngIf="detailLoading || detailErrorMessage || selectedProduct" aria-label="Chi tiết sản phẩm">
   <div class="drawer-loading" *ngIf="detailLoading">
     <span class="material-symbols-outlined spin">progress_activity</span>
     <strong>Đang tải thông tin chi tiết...</strong>
@@ -222,26 +145,23 @@
   <div class="drawer-error" *ngIf="!detailLoading && detailErrorMessage">
     <span class="material-symbols-outlined">error</span>
     <strong>{{ detailErrorMessage }}</strong>
-    <button type="button" class="mini-btn" (click)="closeProductDetail()">Đóng</button>
+    <button appAdminAction="close" type="button" (click)="closeProductDetail()" title="Đóng">Đóng</button>
   </div>
 
   <ng-container *ngIf="!detailLoading && selectedProduct as product">
-    <header class="drawer-hero">
-      <button type="button" class="drawer-close" aria-label="Đóng chi tiết" (click)="closeProductDetail()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-      <div class="hero-image">
+    <section class="product-detail-summary ui-modal__body">
+      <div class="product-detail-image">
         <img *ngIf="product.imageUrl" [src]="product.imageUrl" [alt]="product.name" />
-        <span *ngIf="!product.imageUrl" class="material-symbols-outlined">local_cafe</span>
+        <span *ngIf="!product.imageUrl" class="material-symbols-outlined" aria-hidden="true">local_cafe</span>
       </div>
-      <span class="eyebrow">Chi tiết sản phẩm</span>
-      <h2>{{ product.name }}</h2>
-      <p>{{ product.description || 'Chưa có mô tả cho sản phẩm này.' }}</p>
-      <div class="drawer-badges">
-        <span class="status-chip" [class.inactive]="product.status === 'INACTIVE'">{{ product.status === 'ACTIVE' ? 'Đang bán' : 'Tạm ẩn' }}</span>
-        <span class="category-pill">{{ product.categoryName || 'Chưa phân loại' }}</span>
+      <div>
+        <p>{{ product.description || 'Chưa có mô tả cho sản phẩm này.' }}</p>
+        <div class="drawer-badges">
+          <app-status-badge [status]="product.status" [labels]="{ ACTIVE: 'Đang bán', INACTIVE: 'Tạm ẩn' }"></app-status-badge>
+          <span>{{ product.categoryName || 'Chưa phân loại' }}</span>
+        </div>
       </div>
-    </header>
+    </section>
 
     <section class="detail-metrics">
       <article>
@@ -281,12 +201,9 @@
       </div>
     </section>
 
-    <footer class="drawer-actions">
-      <button type="button" class="btn primary" (click)="editSelectedProduct()">
-        <span class="material-symbols-outlined">edit</span>
-        Sửa sản phẩm
-      </button>
-      <button type="button" class="btn ghost" (click)="closeProductDetail()">Đóng</button>
+    <footer class="ui-modal__foot">
+      <button appAdminAction="close" type="button" (click)="closeProductDetail()" title="Đóng">Đóng</button>
+      <button appAdminAction="edit" type="button" (click)="editSelectedProduct()" title="Sửa sản phẩm">Sửa sản phẩm</button>
     </footer>
   </ng-container>
-</aside>
+</dialog>

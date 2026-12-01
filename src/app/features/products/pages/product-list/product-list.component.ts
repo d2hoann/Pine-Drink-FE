@@ -150,10 +150,6 @@ export class ProductListComponent implements OnInit {
     this.editProduct(this.selectedProduct.id);
   }
 
-  stopRowAction(event: MouseEvent): void {
-    event.stopPropagation();
-  }
-
   deleteProduct(product: ProductSummary): void {
     const productName = product.name || product.code || 'sản phẩm này';
 

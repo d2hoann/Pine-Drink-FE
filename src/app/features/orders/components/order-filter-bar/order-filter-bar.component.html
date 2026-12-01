@@ -40,11 +40,7 @@
         <ng-template comboOption value="custom" label="Khoảng ngày tùy chọn"></ng-template>
       </app-combobox>
 
-      <button type="button" class="btn-clear" (click)="reset()">
-        <span class="material-symbols-outlined">restart_alt</span>
-        Xóa bộ lọc
-      </button>
+      <button appAdminAction="reset" type="button" (click)="reset()" title="Xóa bộ lọc đang áp dụng">Xóa bộ lọc</button>
     </div>
   </form>
 </div>
-  

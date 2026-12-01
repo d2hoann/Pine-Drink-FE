@@ -1,135 +1,83 @@
-<section class="category-admin" aria-label="Quản lý danh mục">
-  <header class="admin-head">
-    <div class="head-copy">
-      <h1>Danh mục</h1>
-      <p>Quản lý các nhóm món trên thực đơn Pine Drink.</p>
-    </div>
+<section class="ui-page" aria-label="Quản lý danh mục">
+  <app-card [flush]="true">
+    <app-page-header title="Danh mục sản phẩm"></app-page-header>
 
-    <div class="head-actions">
-      <button id="refresh-categories-btn" type="button" class="btn ghost" (click)="refresh()" [disabled]="loading">
-        <span class="material-symbols-outlined">refresh</span>
-        Làm mới
-      </button>
-      <button id="open-create-category-btn" type="button" class="btn primary" (click)="openCreateDrawer()">
-        <span class="material-symbols-outlined">add</span>
-        Thêm danh mục
-      </button>
-    </div>
-  </header>
+    <div toolbar class="ui-toolbar">
+      <button appAdminAction="add" id="open-create-category-btn" type="button" (click)="openCreateDrawer()" title="Thêm">Thêm</button>
+      <button appAdminAction="refresh" id="refresh-categories-btn" type="button" (click)="refresh()" [disabled]="loading" title="Làm mới">Làm mới</button>
 
-  <div class="alert" *ngIf="errorMessage">
-    <span class="material-symbols-outlined">error</span>
-    {{ errorMessage }}
-  </div>
-
-  <section class="stats-strip" aria-label="Thống kê danh mục">
-    <article class="stat-card">
-      <span class="material-symbols-outlined">category</span>
-      <div><small>Tổng</small><strong>{{ pageData.totalElements }}</strong></div>
-    </article>
-    <article class="stat-card success">
-      <span class="material-symbols-outlined">visibility</span>
-      <div><small>Đang bật</small><strong>{{ activeCount }}</strong></div>
-    </article>
-    <article class="stat-card muted">
-      <span class="material-symbols-outlined">visibility_off</span>
-      <div><small>Tạm ẩn</small><strong>{{ inactiveCount }}</strong></div>
-    </article>
-  </section>
-
-  <section class="category-panel" [class.is-loading]="loading">
-    <div class="filter-bar">
-      <label class="search-box" for="category-search-input">
-        <span class="material-symbols-outlined">search</span>
-        <input id="category-search-input" type="search" [(ngModel)]="searchTerm"
-          placeholder="Tìm tên, mã, mô tả..." />
-      </label>
-
-      <label class="status-filter" for="category-status-filter">
-        <span>Trạng thái</span>
-        <app-combobox inputId="category-status-filter" [(ngModel)]="statusFilter" label="Trạng thái danh mục" placeholder="Trạng thái danh mục">
-          <ng-template comboOption value="ALL" label="Tất cả"></ng-template>
-          <ng-template comboOption value="ACTIVE" label="Đang bật"></ng-template>
-          <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
-        </app-combobox>
-      </label>
-
-      <span class="loading-pill" *ngIf="loading">Đang tải...</span>
-    </div>
-
-    <div class="empty-mini" *ngIf="!loading && !filteredCategories.length">
-      <span class="material-symbols-outlined">inventory_2</span>
-      <div>
-        <h2>Không có danh mục</h2>
-        <p>Thử đổi bộ lọc hoặc tạo danh mục mới.</p>
+      <div class="ui-toolbar__filters">
+        <label class="category-search" for="category-search-input">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <input id="category-search-input" class="ui-input" type="search" [(ngModel)]="searchTerm"
+            aria-label="Tìm danh mục" placeholder="Tìm tên, mã, mô tả…" />
+        </label>
+        <label class="category-status-filter" for="category-status-filter">
+          <span>Trạng thái</span>
+          <app-combobox inputId="category-status-filter" [(ngModel)]="statusFilter" label="Trạng thái danh mục" placeholder="Trạng thái danh mục">
+            <ng-template comboOption value="ALL" label="Tất cả"></ng-template>
+            <ng-template comboOption value="ACTIVE" label="Đang bật"></ng-template>
+            <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
+          </app-combobox>
+        </label>
       </div>
-      <button type="button" class="btn primary compact" (click)="openCreateDrawer()">
-        <span class="material-symbols-outlined">add</span>
-        Tạo mới
-      </button>
     </div>
 
-    <div class="table-shell" *ngIf="filteredCategories.length">
-      <table class="category-table">
+    <p class="ui-summary" aria-label="Thống kê danh mục">
+      Tổng: {{ pageData.totalElements }} · Trang này: {{ activeCount }} đang bật, {{ inactiveCount }} tạm ẩn
+    </p>
+    <p class="ui-alert--error" role="alert" *ngIf="errorMessage && !drawerOpen">{{ errorMessage }}</p>
+    <p class="ui-summary" role="status" *ngIf="loading || loadingDetail">
+      {{ loadingDetail ? 'Đang tải chi tiết…' : 'Đang tải…' }}
+    </p>
+
+    <div class="ui-table-wrap category-table-wrap" *ngIf="filteredCategories.length" [attr.aria-busy]="loading || loadingDetail">
+      <table class="ui-table category-table">
         <thead>
           <tr>
-            <th>Danh mục</th>
-            <th>Mã</th>
-            <th>Thứ tự</th>
-            <th>Trạng thái</th>
-            <th class="actions-col">Thao tác</th>
+            <th scope="col">Danh mục</th>
+            <th scope="col">Mã</th>
+            <th scope="col">Thứ tự</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col" class="actions-col">Thao tác</th>
           </tr>
         </thead>
         <tbody>
-          <tr
-            *ngFor="let category of filteredCategories; trackBy: trackCategory"
-            class="category-row"
-            tabindex="0"
-            role="button"
-            [attr.aria-label]="'Xem chi tiết ' + category.name"
+          <tr *ngFor="let category of filteredCategories; trackBy: trackCategory" class="category-row" tabindex="0"
+            role="button" [attr.aria-label]="'Xem chi tiết ' + category.name"
             (click)="openEditDrawer(category)"
             (keydown.enter)="openEditDrawer(category)"
             (keydown.space)="openEditDrawer(category); $event.preventDefault()">
-            <td data-label="Danh mục">
+            <td>
               <div class="category-cell">
-                <div class="thumb">
+                <div class="category-thumb">
                   <img *ngIf="category.imageUrl && !imageBrokenIds.has(category.id)" [src]="category.imageUrl"
                     [alt]="category.name" (error)="markImageBroken(category.id)" />
-                  <span *ngIf="!category.imageUrl || imageBrokenIds.has(category.id)" class="material-symbols-outlined">
-                    local_cafe
-                  </span>
+                  <span *ngIf="!category.imageUrl || imageBrokenIds.has(category.id)" class="material-symbols-outlined" aria-hidden="true">local_cafe</span>
                 </div>
-                <div>
-                  <strong>{{ category.name }}</strong>
-                  <small>ID: {{ category.id }}</small>
-                </div>
+                <strong>{{ category.name }}</strong>
               </div>
             </td>
-            <td data-label="Mã"><code>{{ category.code }}</code></td>
-            <td data-label="Thứ tự"><span class="order-pill">#{{ category.displayOrder }}</span></td>
-            <td data-label="Trạng thái">
-              <span class="status-pill" [class.inactive]="category.status === 'INACTIVE'">
-                {{ category.status === 'ACTIVE' ? 'Đang bật' : 'Tạm ẩn' }}
-              </span>
-            </td>
-            <td data-label="Thao tác">
-              <div class="row-actions">
-                <button id="edit-category-{{ category.id }}" type="button" class="action-btn edit"
-                  (click)="$event.stopPropagation(); openEditDrawer(category)" title="Sửa">
-                  <span class="material-symbols-outlined">edit</span>
-                  <b>Sửa</b>
-                </button>
-                <button id="delete-category-{{ category.id }}" type="button" class="action-btn toggle"
-                  (click)="$event.stopPropagation(); deleteCategory(category)" title="Xóa">
-                  <span class="material-symbols-outlined">delete</span>
-                  <b>Xóa</b>
-                </button>
+            <td><code>{{ category.code }}</code></td>
+            <td class="ui-td--numeric">{{ category.displayOrder }}</td>
+            <td class="ui-td--center"><app-status-badge [status]="category.status"></app-status-badge></td>
+            <td>
+              <div class="ui-actions" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+                <button appAdminAction="edit" [rowAction]="true" [iconOnly]="true" id="edit-category-{{ category.id }}" type="button"
+                  (click)="openEditDrawer(category)" title="Sửa" aria-label="Sửa danh mục"></button>
+                <button appAdminAction="delete" [rowAction]="true" [iconOnly]="true" id="delete-category-{{ category.id }}" type="button"
+                  (click)="deleteCategory(category)" title="Xóa" aria-label="Xóa danh mục"></button>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <app-empty-state *ngIf="!loading && !errorMessage && !filteredCategories.length" title="Không có danh mục"
+      description="Thử đổi bộ lọc hoặc thêm danh mục mới." icon="inventory_2">
+      <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Thêm">Thêm</button>
+    </app-empty-state>
 
     <app-admin-pagination
       *ngIf="pageData.totalElements > 0"
@@ -143,82 +91,71 @@
       (pageChange)="changePage($event)"
       (pageSizeChange)="changePageSize($event)">
     </app-admin-pagination>
-  </section>
+  </app-card>
 </section>
 
-<div class="drawer-backdrop" *ngIf="drawerOpen" (click)="closeDrawer()"></div>
-<aside class="category-drawer" [class.open]="drawerOpen" aria-label="Biểu mẫu danh mục">
+<dialog *ngIf="drawerOpen" #categoryDialog appAdminDialog class="ui-modal admin-form-modal" aria-label="Biểu mẫu danh mục"
+  (click)="$event.target === categoryDialog ? closeDrawer() : undefined" (cancel)="$event.preventDefault(); closeDrawer()">
   <form [formGroup]="form" (ngSubmit)="saveCategory()">
-    <div class="drawer-head">
-      <div>
-        <span class="eyebrow">{{ selectedCategory ? 'Cập nhật' : 'Tạo mới' }}</span>
-        <h2>{{ selectedCategory ? selectedCategory.name : 'Thêm danh mục' }}</h2>
-      </div>
-      <button id="close-category-drawer-btn" type="button" class="icon-btn" (click)="closeDrawer()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
+    <header class="ui-modal__head">
+      <h2>{{ selectedCategory ? 'Sửa danh mục' : 'Thêm danh mục' }}</h2>
+      <button appAdminAction="close" [iconOnly]="true" id="close-category-drawer-btn" type="button"
+        (click)="closeDrawer()" [disabled]="saving" title="Đóng" aria-label="Đóng biểu mẫu danh mục"></button>
+    </header>
 
-    <label>
-      Tên danh mục
-      <input id="category-name-input" type="text" formControlName="name" placeholder="Ví dụ: Trà trái cây" />
-      <small *ngIf="form.controls.name.touched && form.controls.name.invalid">Tên danh mục bắt buộc, tối đa 150 ký tự.</small>
-    </label>
+    <div class="ui-modal__body category-form-fields">
+      <p class="ui-alert--error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+      <label class="ui-field">
+        Tên danh mục
+        <input id="category-name-input" class="ui-input" type="text" formControlName="name" placeholder="Ví dụ: Trà trái cây" autofocus />
+        <small class="field-error" *ngIf="form.controls.name.touched && form.controls.name.invalid">Tên danh mục bắt buộc, tối đa 150 ký tự.</small>
+      </label>
 
-    <label>
-      Mô tả
-      <textarea id="category-description-input" rows="4" formControlName="description"
-        placeholder="Mô tả ngắn giúp nhân viên nhận biết nhóm món."></textarea>
-    </label>
+      <label class="ui-field">
+        Mô tả
+        <textarea id="category-description-input" class="ui-input" rows="3" formControlName="description"></textarea>
+      </label>
 
-    <div class="image-uploader-section">
-      <span class="field-label">Ảnh đại diện</span>
-      <div class="uploader-container">
-        <label class="preview-box" for="category-image-file-input">
-          <img *ngIf="previewSource; else uploadPlaceholder" [src]="previewSource" alt="Xem trước" />
-          <ng-template #uploadPlaceholder>
-            <div class="placeholder">
-              <span class="material-symbols-outlined">add_photo_alternate</span>
-              <p>Chưa có ảnh</p>
-            </div>
-          </ng-template>
-        </label>
-
-        <div class="upload-info">
-          <button type="button" class="btn ghost compact" (click)="fileInput.click()">
-            <span class="material-symbols-outlined">upload</span>
-            Tải ảnh lên
-          </button>
-          <input #fileInput id="category-image-file-input" type="file" hidden accept="image/*"
-            (change)="onImageSelected($event)" />
-          <p class="hint">Khuyên dùng ảnh 1:1, dung lượng &lt; 2MB.</p>
+      <div class="ui-field">
+        <span>Ảnh đại diện</span>
+        <div class="category-uploader">
+          <label class="category-preview" for="category-image-file-input">
+            <img *ngIf="previewSource; else uploadPlaceholder" [src]="previewSource" alt="Xem trước" />
+            <ng-template #uploadPlaceholder>
+              <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+            </ng-template>
+          </label>
+          <div class="ui-field">
+            <button appAdminAction="upload" type="button" (click)="fileInput.click()" title="Chọn ảnh">Chọn ảnh</button>
+            <input #fileInput id="category-image-file-input" type="file" hidden accept="image/*" (change)="onImageSelected($event)" />
+            <small>Ảnh vuông, khuyến nghị dưới 2 MB.</small>
+          </div>
         </div>
       </div>
+
+      <label class="ui-field">
+        Đường dẫn ảnh
+        <input id="category-image-input" class="ui-input" type="url" formControlName="imageUrl" placeholder="https://…" />
+      </label>
+
+      <div class="category-form-row">
+        <label class="ui-field">
+          Thứ tự hiển thị
+          <input id="category-order-input" class="ui-input" type="number" min="0" formControlName="displayOrder" />
+        </label>
+        <label class="ui-field" *ngIf="selectedCategory">
+          Trạng thái
+          <app-combobox inputId="category-status-input" formControlName="status" label="Trạng thái danh mục" placeholder="Trạng thái danh mục">
+            <ng-template comboOption value="ACTIVE" label="Đang bật"></ng-template>
+            <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
+          </app-combobox>
+        </label>
+      </div>
     </div>
 
-    <label>
-      Hoặc Đường dẫn ảnh (Nếu có sẵn)
-      <input id="category-image-input" type="url" formControlName="imageUrl" placeholder="https://..." />
-    </label>
-
-    <label>
-      Thứ tự hiển thị
-      <input id="category-order-input" type="number" min="0" formControlName="displayOrder" />
-    </label>
-
-    <label *ngIf="selectedCategory">
-      Trạng thái
-      <app-combobox inputId="category-status-input" formControlName="status" label="Trạng thái danh mục" placeholder="Trạng thái danh mục">
-        <ng-template comboOption value="ACTIVE" label="Đang bật"></ng-template>
-        <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
-      </app-combobox>
-    </label>
-
-    <div class="drawer-actions">
-      <button id="cancel-category-btn" type="button" class="btn ghost" (click)="closeDrawer()">Hủy</button>
-      <button id="save-category-btn" type="submit" class="btn primary" [disabled]="saving">
-        {{ saving ? 'Đang lưu...' : 'Lưu danh mục' }}
-      </button>
-    </div>
+    <footer class="ui-modal__foot">
+      <button appAdminAction="cancel" id="cancel-category-btn" type="button" (click)="closeDrawer()" title="Hủy">Hủy</button>
+      <button appAdminAction="save" id="save-category-btn" type="submit" [disabled]="saving" title="Lưu">{{ saving ? 'Đang lưu…' : 'Lưu' }}</button>
+    </footer>
   </form>
-</aside>
+</dialog>

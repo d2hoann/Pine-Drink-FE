@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
@@ -18,6 +18,7 @@ import { ConfirmDialogService } from '../../../../shared/components/confirm-dial
   styleUrls: ['./branches-page.component.scss']
 })
 export class BranchesPageComponent implements OnInit {
+  @ViewChild('hoursEditor') private hoursEditor?: ElementRef<HTMLFormElement>;
   readonly filterForm = this.formBuilder.nonNullable.group({
     keyword: [''],
     status: ['']
@@ -308,6 +309,11 @@ export class BranchesPageComponent implements OnInit {
       closeTime: this.normalizeTime(hours.closeTime),
       closed: hours.closed
     });
+    const editor = this.hoursEditor?.nativeElement;
+    if (editor) requestAnimationFrame(() => {
+      editor.scrollIntoView({ block: 'center' });
+      editor.querySelector<HTMLInputElement>('#branch-hours-open-input')?.focus({ preventScroll: true });
+    });
   }
 
   resetBranchHoursForm(): void {
@@ -316,7 +322,8 @@ export class BranchesPageComponent implements OnInit {
   }
 
   saveBranchHours(): void {
-    if (!this.editingBranch || this.branchHoursForm.invalid) {
+    if (this.savingHours) return;
+    if (this.branchHoursForm.invalid) {
       this.branchHoursForm.markAllAsTouched();
       return;
     }
@@ -328,6 +335,12 @@ export class BranchesPageComponent implements OnInit {
       closeTime: value.closeTime,
       closed: value.closed
     };
+    if (!this.editingBranch) {
+      this.branchHours = this.branchHours.filter(hours => hours.id !== this.editingBranchHours?.id);
+      this.applyLocalSchedulePreset([value.dayOfWeek]);
+      this.resetBranchHoursForm();
+      return;
+    }
     const existingHours = this.branchHours.find((hours) => hours.dayOfWeek === value.dayOfWeek);
     const action$ = this.editingBranchHours || existingHours
       ? this.branchService.updateBranchHours(this.editingBranch.id, (this.editingBranchHours || existingHours)!.id, request)
@@ -377,7 +390,11 @@ export class BranchesPageComponent implements OnInit {
   }
 
   deleteBranchHours(hours: BranchHours): void {
-    if (!this.editingBranch) { return; }
+    if (!this.editingBranch) {
+      this.branchHours = this.branchHours.filter(item => item.id !== hours.id);
+      if (this.editingBranchHours?.id === hours.id) this.resetBranchHoursForm();
+      return;
+    }
 
     this.confirmDialog.confirm({
       title: 'Xác nhận xóa giờ mở cửa?',

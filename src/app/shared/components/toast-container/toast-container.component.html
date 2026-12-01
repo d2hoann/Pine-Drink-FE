@@ -4,6 +4,6 @@
       <strong *ngIf="toast.title">{{ toast.title }}</strong>
       <p>{{ toast.message }}</p>
     </div>
-    <button type="button" (click)="toastService.dismiss(toast.id)">x</button>
+    <button type="button" (click)="toastService.dismiss(toast.id)" aria-label="Đóng thông báo" title="Đóng thông báo">x</button>
   </article>
 </div>

@@ -1,36 +1,30 @@
-<div class="report-page">
-  <header class="page-header">
-    <div>
-      <span class="eyebrow">KINH DOANH</span>
-      <h1>Bảng kê chi tiết bán hàng</h1>
-      <p>Theo dõi từng mặt hàng thuộc đơn đã hoàn tất và kết xuất bằng Jasper.</p>
-    </div>
-    <a class="process-link" routerLink="/admin/reports/processes">
-      <span class="material-symbols-outlined">schedule</span>
+<section class="ui-page">
+  <app-card [flush]="true">
+    <app-page-header title="Bảng kê chi tiết bán hàng">
+      <a actions class="ui-btn ui-btn--default" routerLink="/admin/reports/processes" title="Tiến trình xuất báo cáo">
+        <span class="material-symbols-outlined">schedule</span>
       Tiến trình xuất báo cáo
-    </a>
-  </header>
-
-  <section class="filter-card">
-    <form [formGroup]="filterForm" class="filter-grid">
-      <div class="field">
+      </a>
+    </app-page-header>
+    <form toolbar [formGroup]="filterForm" class="ui-toolbar ui-toolbar--fields report-filters">
+      <div class="ui-field">
         <label for="reportBranch">Chi nhánh <span>*</span></label>
         <app-combobox inputId="reportBranch" formControlName="branchId" label="Chi nhánh" placeholder="Chọn chi nhánh">
           <ng-template comboOption *ngFor="let branch of branches" [value]="branch.id" [label]="branch.code + ' - ' + branch.name"></ng-template>
         </app-combobox>
       </div>
 
-      <div class="field">
+      <div class="ui-field">
         <label for="reportFromDate">Từ ngày <span>*</span></label>
-        <input id="reportFromDate" class="control" type="date" formControlName="fromDate" [max]="filterForm.value.toDate || today">
+        <input id="reportFromDate" class="ui-input" type="date" formControlName="fromDate" [max]="filterForm.value.toDate || today">
       </div>
 
-      <div class="field">
+      <div class="ui-field">
         <label for="reportToDate">Đến ngày <span>*</span></label>
-        <input id="reportToDate" class="control" type="date" formControlName="toDate" [min]="filterForm.value.fromDate" [max]="today">
+        <input id="reportToDate" class="ui-input" type="date" formControlName="toDate" [min]="filterForm.value.fromDate" [max]="today">
       </div>
 
-      <div class="field">
+      <div class="ui-field">
         <label for="reportProduct">Sản phẩm</label>
         <app-combobox inputId="reportProduct" formControlName="productId" label="Sản phẩm" placeholder="Tất cả sản phẩm">
           <ng-template comboOption value="" label="Tất cả sản phẩm"></ng-template>
@@ -39,69 +33,41 @@
       </div>
 
       <div class="filter-actions">
-        <button type="button" class="button secondary" (click)="resetFilter()">Đặt lại</button>
-        <button type="button" class="button primary" [disabled]="isLoadingPreview || isLoadingOptions" (click)="applyFilter()">
-          <span class="material-symbols-outlined">search</span>
-          Xem báo cáo
-        </button>
+        <button appAdminAction="reset" type="button" (click)="resetFilter()" title="Đặt lại bộ lọc">Đặt lại</button>
+        <button appAdminAction="filter" type="button" [disabled]="isLoadingPreview || isLoadingOptions" (click)="applyFilter()" title="Xem báo cáo">Xem báo cáo</button>
       </div>
     </form>
-  </section>
 
-  <section class="summary-grid" *ngIf="!previewError">
-    <article>
-      <span>Số dòng dữ liệu</span>
-      <strong>{{ totalElements | number:'1.0-0' }}</strong>
-    </article>
-    <article>
-      <span>Tổng tiền hàng</span>
-      <strong>{{ reportTotal | number:'1.0-0' }} đ</strong>
-    </article>
-    <article>
-      <span>Khoảng báo cáo</span>
-      <strong>{{ filterForm.value.fromDate | date:'dd/MM/yyyy' }} - {{ filterForm.value.toDate | date:'dd/MM/yyyy' }}</strong>
-    </article>
-  </section>
+    <p class="ui-summary" *ngIf="!previewError">
+  Số dòng: {{ totalElements | number }} · Tổng tiền hàng: {{ reportTotal | number }} đ · Khoảng báo cáo: {{ filterForm.value.fromDate | date:"dd/MM/yyyy" }} – {{ filterForm.value.toDate | date:"dd/MM/yyyy" }}
+    </p>
 
-  <section class="export-card" *ngIf="canCreateReport">
-    <div>
-      <h2>Tệp báo cáo</h2>
-      <p *ngIf="exportQueued" role="status">
+    <section class="ui-toolbar report-export" *ngIf="canCreateReport">
+      <div *ngIf="exportQueued">
+        <p *ngIf="exportQueued" role="status">
         Báo cáo đã vào hàng đợi. <a routerLink="/admin/reports/processes">Xem tiến trình</a>
-      </p>
-    </div>
-    <div class="export-controls">
-      <div class="format-switch" role="group" aria-label="Định dạng báo cáo">
-        <button type="button" [class.active]="selectedFormat === 'PDF'" [attr.aria-pressed]="selectedFormat === 'PDF'"
-                [disabled]="isExporting" (click)="selectedFormat = 'PDF'">PDF</button>
-        <button type="button" [class.active]="selectedFormat === 'XLSX'" [attr.aria-pressed]="selectedFormat === 'XLSX'"
-                [disabled]="isExporting" (click)="selectedFormat = 'XLSX'">Excel</button>
+        </p>
       </div>
-      <button type="button" class="button primary" [disabled]="isExporting || filterForm.invalid" (click)="exportReport()">
-        <span class="material-symbols-outlined" aria-hidden="true">download</span>
-        {{ isExporting ? 'Đang kết xuất…' : 'Kết xuất' }}
-      </button>
-    </div>
-  </section>
-
-  <section class="table-card">
-    <div class="table-heading">
-      <div>
-        <h2>Dữ liệu xem trước</h2>
-        <p>Mỗi dòng là một mặt hàng thuộc đơn đã hoàn tất.</p>
+      <div class="report-actions">
+        <div class="report-actions" role="group" aria-label="Định dạng báo cáo">
+          <button type="button" class="ui-btn" [class.ui-btn--primary]="selectedFormat === 'PDF'" [attr.aria-pressed]="selectedFormat === 'PDF'"
+            [disabled]="isExporting" (click)="selectedFormat = 'PDF'" title="PDF">PDF</button>
+          <button type="button" class="ui-btn" [class.ui-btn--primary]="selectedFormat === 'XLSX'" [attr.aria-pressed]="selectedFormat === 'XLSX'"
+            [disabled]="isExporting" (click)="selectedFormat = 'XLSX'" title="Excel">Excel</button>
+        </div>
+        <button appAdminAction="export" type="button" [disabled]="isExporting || filterForm.invalid" (click)="exportReport()" title="Kết xuất báo cáo">{{ isExporting ? 'Đang kết xuất…' : 'Kết xuất' }}</button>
       </div>
-      <span *ngIf="!previewError">{{ totalElements | number:'1.0-0' }} dòng</span>
-    </div>
+    </section>
 
-    <div class="loading" *ngIf="isLoadingPreview">Đang tải dữ liệu...</div>
+    <div class="ui-summary" role="status" *ngIf="isLoadingPreview">Đang tải dữ liệu...</div>
 
-    <div class="empty preview-error" role="alert" *ngIf="previewError">
+    <div class="ui-alert--error" role="alert" *ngIf="previewError">
       <span class="material-symbols-outlined" aria-hidden="true">error_outline</span>
       <strong>{{ previewError }}</strong>
     </div>
 
-    <div class="table-scroll" *ngIf="!isLoadingPreview && rows.length">
-      <table>
+    <div class="ui-table-wrap" *ngIf="!isLoadingPreview && rows.length">
+      <table class="ui-table">
         <thead>
           <tr>
             <th>STT</th>
@@ -109,9 +75,9 @@
             <th>Mã đơn</th>
             <th>Sản phẩm</th>
             <th>Biến thể</th>
-            <th class="number">SL</th>
-            <th class="number">Đơn giá</th>
-            <th class="number">Tiền hàng</th>
+            <th class="ui-td--numeric">SL</th>
+            <th class="ui-td--numeric">Đơn giá</th>
+            <th class="ui-td--numeric">Tiền hàng</th>
             <th>Loại đơn</th>
             <th>Thanh toán</th>
             <th>Khách hàng</th>
@@ -124,9 +90,9 @@
             <td class="code">{{ row.orderCode }}</td>
             <td><strong>{{ row.productCode }}</strong><small>{{ row.productName }}</small></td>
             <td>{{ row.variantName || '—' }}</td>
-            <td class="number">{{ row.quantity }}</td>
-            <td class="number">{{ row.unitPrice | number:'1.0-0' }}</td>
-            <td class="number strong">{{ row.lineTotal | number:'1.0-0' }}</td>
+            <td class="ui-td--numeric">{{ row.quantity }}</td>
+            <td class="ui-td--numeric">{{ row.unitPrice | number:'1.0-0' }}</td>
+            <td class="ui-td--numeric">{{ row.lineTotal | number:'1.0-0' }}</td>
             <td>{{ orderTypeLabel(row.orderType) }}</td>
             <td>{{ row.paymentMethod || '—' }}</td>
             <td>{{ row.customerName }}</td>
@@ -135,11 +101,7 @@
       </table>
     </div>
 
-    <div class="empty" *ngIf="!isLoadingPreview && !previewError && !rows.length">
-      <span class="material-symbols-outlined">receipt_long</span>
-      <strong>Không có dữ liệu phù hợp</strong>
-      <p>Hãy thay đổi chi nhánh, khoảng ngày hoặc sản phẩm.</p>
-    </div>
+    <app-empty-state *ngIf="!isLoadingPreview && !previewError && !rows.length" icon="receipt_long" title="Không có dữ liệu phù hợp" description="Hãy thay đổi chi nhánh, khoảng ngày hoặc sản phẩm."></app-empty-state>
 
     <app-admin-pagination
       *ngIf="totalElements > 0"
@@ -153,5 +115,5 @@
       (pageChange)="goToPage($event)"
       (pageSizeChange)="changePageSize($event)">
     </app-admin-pagination>
-  </section>
-</div>
+  </app-card>
+</section>

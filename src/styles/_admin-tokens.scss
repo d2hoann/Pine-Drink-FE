@@ -1,0 +1,52 @@
+@use 'status-variables' as status;
+
+@mixin tokens {
+  --ui-font: 'Heebo', system-ui, sans-serif;
+  --ui-fs-base: 13.6px;
+  --ui-fs-sm: 12px;
+  --ui-fs-title: 18px;
+  --ui-text: #1f2937;
+  --ui-text-muted: #616b79;
+  --ui-primary: #166534;
+  --ui-primary-hover-bg: color-mix(in srgb, var(--ui-primary) 15%, white);
+  --ui-success: #1bc943;
+  --ui-warning: #f4772e;
+  --ui-danger: #f83245;
+  --ui-info: #0ea5e9;
+  --ui-bg: #f4f6f8;
+  --ui-surface: #fff;
+  --ui-border: #dde1e7;
+  --ui-th-bg: #eceff4;
+  --ui-row-stripe: #f8f9ff;
+  --ui-row-hover: #fbeed1;
+  --ui-header-h: 45px;
+  --ui-sidebar-w: 240px;
+  --ui-sidebar-w-collapsed: 65px;
+  --ui-sidebar-bg: #14341f;
+  --ui-sidebar-item-hover: rgb(0 0 0 / 15%);
+  --ui-sidebar-muted: #b2c4b7;
+  --ui-radius: 8px;
+  --ui-radius-sm: 4px;
+  --ui-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+  --ui-gap: 8px;
+  --ui-focus: 0 0 0 2px rgb(22 101 52 / 35%);
+  --ui-overlay: rgb(0 0 0 / 40%);
+
+  // Dùng sắc độ đậm hơn để chữ trắng trên nút đạt tương phản AA.
+  --ui-success-ink: color-mix(in srgb, var(--ui-success) 55%, black);
+  --ui-warning-ink: color-mix(in srgb, var(--ui-warning) 61%, black);
+  --ui-danger-ink: color-mix(in srgb, var(--ui-danger) 74%, black);
+  --ui-info-ink: color-mix(in srgb, var(--ui-info) 58%, black);
+}
+
+.admin-shell {
+  @include tokens;
+  --ui-order-pending: #{status.$status-pending};
+  --ui-order-confirmed: #{status.$status-confirmed};
+  --ui-order-preparing: #{status.$status-preparing};
+  --ui-order-ready: #{status.$status-ready};
+  --ui-order-delivering: #{status.$status-delivering};
+  --ui-order-completed: #{status.$status-completed};
+  --ui-order-cancelled: #{status.$status-cancelled};
+  --ui-order-rejected: #{status.$status-rejected};
+}

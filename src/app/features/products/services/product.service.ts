@@ -27,8 +27,20 @@ export class ProductService {
     if (categoryId) { params = params.set('categoryId', categoryId); }
     if (status) { params = params.set('status', status); }
 
+    return this.getSummaryPage(params, page, size);
+  }
+
+  getProductPickerPage(page: number, keyword: string, showPageLoading: boolean): Observable<PageResponse<ProductSummary>> {
+    const size = 20;
+    let params = new HttpParams().set('page', page).set('size', size).set('pickerSearch', true);
+    if (keyword) { params = params.set('keyword', keyword); }
+    const headers = showPageLoading ? undefined : { 'X-Skip-Loading': 'true' };
+    return this.getSummaryPage(params, page, size, headers);
+  }
+
+  private getSummaryPage(params: HttpParams, page: number, size: number, headers?: Record<string, string>): Observable<PageResponse<ProductSummary>> {
     return this.http
-      .get<BaseResponse<PageResponse<ProductSummary>>>(`${this.apiUrl}/summaries`, { params })
+      .get<BaseResponse<PageResponse<ProductSummary>>>(`${this.apiUrl}/summaries`, { params, headers })
       .pipe(map((response) => this.normalizeProductSummaryPage(response.data, page, size)));
   }
 

@@ -9,20 +9,25 @@ import { ComboboxOptionDirective } from './combobox-option.directive';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, ComboboxComponent, ComboboxOptionDirective],
   template: `
-    <app-combobox [formControl]="branch" label="Chi nhánh">
+    <label>Chi nhánh<app-combobox [formControl]="branch" label="Chi nhánh">
       <ng-template comboOption [value]="1" label="Hà Nội"></ng-template>
       <ng-template comboOption *ngFor="let option of branches" [value]="option.id"
         [label]="option.name" [keywords]="option.code" [disabled]="option.disabled"></ng-template>
-    </app-combobox>
+    </app-combobox></label>
     <app-combobox [formControl]="scope" [multiple]="true" label="Phạm vi">
       <ng-template comboOption value="hn" label="Hà Nội"></ng-template>
       <ng-template comboOption value="dn" label="Đà Nẵng"></ng-template>
+    </app-combobox>
+    <app-combobox [formControl]="pageSize" [searchable]="false" label="Số dòng mỗi trang">
+      <ng-template comboOption [value]="10" label="10"></ng-template>
+      <ng-template comboOption [value]="20" label="20"></ng-template>
     </app-combobox>
   `
 })
 class ComboboxHost {
   readonly branch = new FormControl(1);
   readonly scope = new FormControl<string[]>(['hn'], { nonNullable: true });
+  readonly pageSize = new FormControl(10);
   branches = [
     { id: 2, name: 'Đà Nẵng', code: 'CN02', disabled: false },
     { id: 3, name: 'Đà Lạt', code: 'CN03', disabled: true }
@@ -98,5 +103,46 @@ describe('ComboboxComponent', () => {
     key(input, 'Escape');
     expect(fixture.componentInstance.scope.value).toEqual(['dn']);
     expect(input.value).toBe('Đà Nẵng');
+  });
+
+  it('closes after clicking a new option inside a form label and emits only one change', () => {
+    const input = field('Chi nhánh');
+    const changes = jasmine.createSpy('changes');
+    fixture.componentInstance.branch.valueChanges.subscribe(changes);
+    input.click();
+    fixture.detectChanges();
+    options()[1].querySelector('span')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.branch.value).toBe(2);
+    expect(changes).toHaveBeenCalledOnceWith(2);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(root.querySelector<HTMLElement>('.combo-popup')!.hidden).toBeTrue();
+    expect(input.value).toBe('Đà Nẵng');
+  });
+
+  it('closes when clicking the currently selected option without emitting another change', () => {
+    const input = field('Chi nhánh');
+    const changes = jasmine.createSpy('changes');
+    fixture.componentInstance.branch.valueChanges.subscribe(changes);
+    input.click();
+    fixture.detectChanges();
+    options()[0].click();
+    fixture.detectChanges();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(changes).not.toHaveBeenCalled();
+    expect(input.value).toBe('Hà Nội');
+  });
+
+  it('keeps the selected page size visible while navigating the fixed options', () => {
+    const input = field('Số dòng mỗi trang');
+    key(input, 'Enter');
+    expect(input.readOnly).toBeTrue();
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.value).toBe('10');
+    key(input, 'ArrowDown');
+    key(input, 'Enter');
+    expect(fixture.componentInstance.pageSize.value).toBe(20);
+    expect(input.value).toBe('20');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
   });
 });

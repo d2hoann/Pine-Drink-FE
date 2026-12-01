@@ -1,140 +1,172 @@
-<app-page-header title="Chi nhánh" description="Quản lý hệ thống cửa hàng, trạng thái và vị trí bản đồ.">
-  <div class="header-actions">
-    <button id="branch-refresh-btn" type="button" class="ghost-action-btn" (click)="loadBranches()">
-      <span class="material-symbols-outlined">refresh</span>
-      Làm mới
-    </button>
-    <button id="branch-create-btn" *ngIf="accessControl.can('BRANCH_CREATE')" type="button" class="primary-action-btn" (click)="openCreateForm()">
-      <span class="material-symbols-outlined">add</span>
-      Thêm chi nhánh
-    </button>
-  </div>
-</app-page-header>
+<app-card [flush]="true">
+  <app-page-header title="Chi nhánh"></app-page-header>
+  <section toolbar class="ui-toolbar" [formGroup]="filterForm">
+    <button appAdminAction="refresh" id="branch-refresh-btn" type="button" (click)="loadBranches()" title="Làm mới">Làm mới</button>
+    <button appAdminAction="add" id="branch-create-btn" *ngIf="accessControl.can('BRANCH_CREATE')" type="button" (click)="openCreateForm()" title="Thêm chi nhánh">Thêm chi nhánh</button>
+    <label class="search-box" for="branch-search">
+      <input class="ui-input" id="branch-search" type="search" formControlName="keyword" placeholder="Tìm tên, mã, địa chỉ chi nhánh..." (keyup.enter)="search()">
+    </label>
 
-<section class="branch-stats-row" aria-label="Thống kê chi nhánh">
-  <article class="branch-stat-card total">
-    <span class="material-symbols-outlined">storefront</span>
-    <div><small>Tổng chi nhánh</small><strong>{{ pageData.totalElements }}</strong></div>
-  </article>
-  <article class="branch-stat-card active">
-    <span class="material-symbols-outlined">verified</span>
-    <div><small>Đang hoạt động</small><strong>{{ activeCount }}</strong></div>
-  </article>
-  <article class="branch-stat-card maintenance">
-    <span class="material-symbols-outlined">engineering</span>
-    <div><small>Bảo trì / tạm ngưng</small><strong>{{ maintenanceCount }}</strong></div>
-  </article>
-</section>
+    <app-combobox inputId="branch-status-filter" formControlName="status" (selectionChange)="search()" label="Trạng thái chi nhánh" placeholder="Trạng thái chi nhánh">
+      <ng-template comboOption *ngFor="let status of statusOptions" [value]="status === 'ALL' ? '' : status" label="{{ status === 'ALL' ? 'Tất cả trạng thái' : statusLabel(status) }}"></ng-template>
+    </app-combobox>
 
-<section class="branch-toolbar" [formGroup]="filterForm">
-  <label class="search-box" for="branch-search">
-    <span class="material-symbols-outlined">search</span>
-    <input id="branch-search" type="search" formControlName="keyword" placeholder="Tìm tên, mã, địa chỉ chi nhánh..." (keyup.enter)="search()">
-  </label>
+    <button appAdminAction="filter" id="branch-search-btn" type="button" (click)="search()" title="Tìm">Tìm</button>
+    <button appAdminAction="reset" id="branch-reset-btn" type="button" (click)="reset()" title="Xóa bộ lọc đang áp dụng">Xóa lọc</button>
+  </section>
 
-  <app-combobox inputId="branch-status-filter" formControlName="status" (selectionChange)="search()" label="Trạng thái chi nhánh" placeholder="Trạng thái chi nhánh">
-    <ng-template comboOption *ngFor="let status of statusOptions" [value]="status === 'ALL' ? '' : status" label="{{ status === 'ALL' ? 'Tất cả trạng thái' : statusLabel(status) }}"></ng-template>
-  </app-combobox>
+  <p class="ui-summary" aria-label="Thống kê chi nhánh">Tổng: {{ pageData.totalElements }} · Trang này: {{ activeCount }} đang hoạt động, {{ maintenanceCount }} bảo trì hoặc tạm ngưng</p>
 
-  <button id="branch-search-btn" type="button" class="soft-btn" (click)="search()">Tìm</button>
-  <button id="branch-reset-btn" type="button" class="ghost-btn" (click)="reset()">Xóa lọc</button>
-</section>
+  <section class="admin-list">
+    <div class="ui-summary" role="status" *ngIf="loading">Đang tải chi nhánh...</div>
 
-<div class="form-overlay" *ngIf="formOpen" (click)="closeForm()"></div>
-<aside class="form-drawer" *ngIf="formOpen">
-  <div class="form-head">
+    <div class="ui-table-wrap">
+      <table class="ui-table admin-list-table">
+        <thead><tr><th scope="col">Chi nhánh</th><th scope="col">Liên hệ</th><th scope="col">Dịch vụ</th><th scope="col">Vận hành</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+        <tbody>
+          <tr  *ngFor="let branch of branches">
+            <td><div class="branch-main">
+                <div class="avatar">{{ branch.name.charAt(0) }}</div>
+                <div>
+                  <strong>{{ branch.name }}</strong>
+                  <p>{{ branch.code || branch.id }}</p>
+                  <small>{{ branch.address || 'Chưa có địa chỉ' }}</small>
+                </div>
+              </div></td>
+            <td><div class="contact-cell">
+                <strong>{{ branch.phone || 'Chưa có SĐT' }}</strong>
+                <span>{{ branch.email || 'Chưa có thư điện tử' }}</span>
+              </div></td>
+            <td><div class="service-chips">
+                <span *ngIf="branch.supportsPickup" class="chip">Nhận tại quầy</span>
+                <span *ngIf="branch.supportsDelivery" class="chip delivery">Giao hàng</span>
+                <span *ngIf="!branch.supportsPickup && !branch.supportsDelivery" class="muted">Chưa bật</span>
+              </div></td>
+            <td><div class="ops-cell">
+                <strong>{{ branch.averagePreparationMinutes || 15 }} phút</strong>
+                <span class="hours-summary"><span class="material-symbols-outlined">schedule</span>{{ branchHoursSummary(branch) }}</span>
+                <span *ngIf="branch.latitude && branch.longitude">Có vị trí bản đồ</span>
+                <span *ngIf="!branch.latitude || !branch.longitude">Thiếu vị trí</span>
+              </div></td>
+            <td class="ui-td--center"><span class="ui-badge" [class.ui-badge--success]="branch.status === 'ACTIVE'" [class.ui-badge--warning]="branch.status === 'MAINTENANCE'" [class.ui-badge--muted]="branch.status === 'INACTIVE'">{{ statusLabel(branch.status) }}</span></td>
+            <td class="ui-td--center"><div class="ui-actions">
+                <button appAdminAction="edit" [iconOnly]="true" *ngIf="accessControl.can('BRANCH_UPDATE')" type="button" (click)="openEditForm(branch)" aria-label="Sửa chi nhánh" title="Sửa chi nhánh"></button>
+                <button appAdminAction="delete" [iconOnly]="true" *ngIf="accessControl.can('BRANCH_DELETE')" type="button" (click)="deleteBranch(branch)" aria-label="Xóa chi nhánh" title="Xóa chi nhánh"></button>
+              </div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-empty-state *ngIf="!loading && branches.length === 0" title="Chưa có chi nhánh" description="Thêm chi nhánh để quản lý trên hệ thống." icon="storefront"></app-empty-state>
+
+    <app-admin-pagination
+      [page]="pageData.page"
+      [totalPages]="pageData.totalPages"
+      [totalItems]="pageData.totalElements"
+      [pageSize]="pageData.size"
+      [pageSizeOptions]="pageSizeOptions"
+      itemLabel="chi nhánh"
+      [disabled]="loading"
+      (pageChange)="changePage($event)"
+      (pageSizeChange)="changePageSize($event)">
+    </app-admin-pagination>
+  </section>
+</app-card>
+<dialog *ngIf="formOpen" #branchDialog appAdminDialog class="ui-modal admin-form-modal admin-form-modal--wide" aria-label="Biểu mẫu chi nhánh"
+  (click)="$event.target === branchDialog ? closeForm() : undefined" (cancel)="$event.preventDefault(); closeForm()">
+  <div class="ui-modal__head">
     <div>
-      <span class="eyebrow">{{ editingBranch ? 'Cập nhật' : 'Tạo mới' }}</span>
       <h2>{{ editingBranch ? editingBranch.name : 'Chi nhánh mới' }}</h2>
     </div>
-    <button id="branch-close-form-btn" type="button" class="icon-action" (click)="closeForm()" aria-label="Đóng biểu mẫu">
-      <span class="material-symbols-outlined">close</span>
-    </button>
+    <button appAdminAction="close" [iconOnly]="true" id="branch-close-form-btn" type="button" title="Đóng" (click)="closeForm()" aria-label="Đóng biểu mẫu"></button>
   </div>
 
-  <form class="branch-form" [formGroup]="branchForm" (ngSubmit)="saveBranch()">
-    <div class="form-card details-card">
-      <div class="section-title">
-        <span class="material-symbols-outlined">storefront</span>
-        <div>
-          <strong>Thông tin chi nhánh</strong>
-          <small>Nhập thông tin chi nhánh.</small>
+  <div class="admin-modal-form">
+    <form id="branch-form" class="branch-fields" [formGroup]="branchForm" (ngSubmit)="saveBranch()">
+      <div class="form-card details-card">
+        <div class="section-title">
+          <span class="material-symbols-outlined">storefront</span>
+          <div>
+            <strong>Thông tin chi nhánh</strong>
+            <small>Nhập thông tin chi nhánh.</small>
+          </div>
+        </div>
+
+        <label class="wide">
+          <span>Tên chi nhánh *</span>
+          <input id="branch-name-input" type="text" formControlName="name" placeholder="Ví dụ: Pine Drink Nguyễn Trãi">
+        </label>
+        <label class="wide">
+          <span>Địa chỉ *</span>
+          <input id="branch-address-input" type="text" formControlName="address" placeholder="Chọn trên bản đồ hoặc nhập địa chỉ">
+        </label>
+        <div class="field-row">
+          <label>
+            <span>Số điện thoại</span>
+            <input id="branch-phone-input" type="tel" formControlName="phone" placeholder="0901 234 567">
+          </label>
+          <label>
+            <span>Thư điện tử</span>
+            <input id="branch-email-input" type="email" formControlName="email" placeholder="branch@pinedrink.vn">
+          </label>
         </div>
       </div>
 
-      <label class="wide">
-        <span>Tên chi nhánh *</span>
-        <input id="branch-name-input" type="text" formControlName="name" placeholder="Ví dụ: Pine Drink Nguyễn Trãi">
-      </label>
-      <label class="wide">
-        <span>Địa chỉ *</span>
-        <input id="branch-address-input" type="text" formControlName="address" placeholder="Chọn trên bản đồ hoặc nhập địa chỉ">
-      </label>
-      <div class="field-row">
-        <label>
-          <span>Số điện thoại</span>
-          <input id="branch-phone-input" type="tel" formControlName="phone" placeholder="0901 234 567">
-        </label>
-        <label>
-          <span>Thư điện tử</span>
-          <input id="branch-email-input" type="email" formControlName="email" placeholder="branch@pinedrink.vn">
-        </label>
-      </div>
-    </div>
+      <div class="form-card ops-card">
+        <div class="section-title">
+          <span class="material-symbols-outlined">tune</span>
+          <div>
+            <strong>Cài đặt vận hành</strong>
+            <small>Chọn dịch vụ và trạng thái hiển thị.</small>
+          </div>
+        </div>
 
-    <div class="form-card ops-card">
-      <div class="section-title">
-        <span class="material-symbols-outlined">tune</span>
-        <div>
-          <strong>Cài đặt vận hành</strong>
-          <small>Chọn dịch vụ và trạng thái hiển thị.</small>
+        <div class="service-options">
+          <label class="toggle-card">
+            <input id="branch-pickup-input" type="checkbox" formControlName="supportsPickup">
+            <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+            <strong>Nhận tại quầy</strong>
+          </label>
+          <label class="toggle-card">
+            <input id="branch-delivery-input" type="checkbox" formControlName="supportsDelivery">
+            <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+            <strong>Giao hàng</strong>
+          </label>
+        </div>
+
+        <div class="field-row single">
+          <label>
+            <span>Thời gian chuẩn bị</span>
+            <input id="branch-prep-input" type="number" min="1" max="180" formControlName="averagePreparationMinutes">
+          </label>
+        </div>
+
+        <div class="field-row single" *ngIf="editingBranch">
+          <label>
+            <span>Trạng thái</span>
+            <app-combobox inputId="branch-status-input" formControlName="status" label="Trạng thái chi nhánh" placeholder="Trạng thái chi nhánh">
+              <ng-template comboOption *ngFor="let status of formStatusOptions" [value]="status" label="{{ statusLabel(status) }}"></ng-template>
+            </app-combobox>
+          </label>
         </div>
       </div>
 
-      <div class="service-options">
-        <label class="toggle-card">
-          <input id="branch-pickup-input" type="checkbox" formControlName="supportsPickup">
-          <span class="material-symbols-outlined">shopping_bag</span>
-          <strong>Nhận tại quầy</strong>
-        </label>
-        <label class="toggle-card">
-          <input id="branch-delivery-input" type="checkbox" formControlName="supportsDelivery">
-          <span class="material-symbols-outlined">local_shipping</span>
-          <strong>Giao hàng</strong>
-        </label>
-      </div>
-
-      <div class="field-row single">
-        <label>
-          <span>Thời gian chuẩn bị</span>
-          <input id="branch-prep-input" type="number" min="1" max="180" formControlName="averagePreparationMinutes">
-        </label>
-      </div>
-
-      <div class="field-row single" *ngIf="editingBranch">
-        <label>
-          <span>Trạng thái</span>
-          <app-combobox inputId="branch-status-input" formControlName="status" label="Trạng thái chi nhánh" placeholder="Trạng thái chi nhánh">
-            <ng-template comboOption *ngFor="let status of formStatusOptions" [value]="status" label="{{ statusLabel(status) }}"></ng-template>
-          </app-combobox>
-        </label>
-      </div>
-    </div>
-
-    <div class="form-card wide branch-map-field">
-      <div class="section-title">
-        <span class="material-symbols-outlined">map</span>
-        <div>
-          <strong>Vị trí bản đồ *</strong>
-          <small>Tìm địa chỉ, chọn vị trí; tọa độ sẽ tự lưu.</small>
+      <div class="form-card wide branch-map-field">
+        <div class="section-title">
+          <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+          <div>
+            <strong>Vị trí bản đồ *</strong>
+            <small>Tìm địa chỉ, chọn vị trí; tọa độ sẽ tự lưu.</small>
+          </div>
+        </div>
+        <app-map-picker (locationSelected)="onLocationSelected($event)"></app-map-picker>
+        <div class="coordinate-preview" *ngIf="branchForm.controls.latitude.value && branchForm.controls.longitude.value">
+          <span class="material-symbols-outlined">my_location</span>
+          <strong>{{ branchForm.controls.latitude.value | number:'1.6-6' }}, {{ branchForm.controls.longitude.value | number:'1.6-6' }}</strong>
         </div>
       </div>
-      <app-map-picker (locationSelected)="onLocationSelected($event)"></app-map-picker>
-      <div class="coordinate-preview" *ngIf="branchForm.controls.latitude.value && branchForm.controls.longitude.value">
-        <span class="material-symbols-outlined">my_location</span>
-        <strong>{{ branchForm.controls.latitude.value | number:'1.6-6' }}, {{ branchForm.controls.longitude.value | number:'1.6-6' }}</strong>
-      </div>
-    </div>
+    </form>
 
     <div class="form-card branch-hours-card">
       <div class="section-title">
@@ -158,18 +190,14 @@
       </div>
 
       <div class="hours-list" *ngIf="!loadingHours && branchHours.length > 0">
-        <article class="hours-item" *ngFor="let hours of branchHours">
+        <article class="hours-item" *ngFor="let hours of branchHours" [class.is-editing]="editingBranchHours?.id === hours.id">
           <div>
             <strong>{{ dayLabel(hours.dayOfWeek) }}</strong>
             <span>{{ hours.closed ? 'Đóng cửa' : (hours.openTime | slice:0:5) + ' - ' + (hours.closeTime | slice:0:5) }}</span>
           </div>
           <div class="hours-actions">
-            <button type="button" class="icon-action" (click)="editBranchHours(hours)" aria-label="Sửa giờ mở cửa">
-              <span class="material-symbols-outlined">edit</span>
-            </button>
-            <button type="button" class="icon-action danger" (click)="deleteBranchHours(hours)" aria-label="Xóa giờ mở cửa">
-              <span class="material-symbols-outlined">delete</span>
-            </button>
+            <button appAdminAction="edit" [iconOnly]="true" type="button" (click)="editBranchHours(hours)" [disabled]="savingHours" aria-label="Sửa giờ mở cửa" title="Sửa giờ mở cửa"></button>
+            <button appAdminAction="delete" [iconOnly]="true" type="button" (click)="deleteBranchHours(hours)" [disabled]="savingHours" aria-label="Xóa giờ mở cửa" title="Xóa giờ mở cửa"></button>
           </div>
         </article>
       </div>
@@ -180,7 +208,8 @@
       </div>
       <div class="loading-strip inline" *ngIf="loadingHours">Đang tải giờ mở cửa...</div>
 
-      <form class="hours-form" [formGroup]="branchHoursForm" (ngSubmit)="saveBranchHours()">
+      <form #hoursEditor class="hours-form" [formGroup]="branchHoursForm" (ngSubmit)="saveBranchHours()">
+        <p class="hours-edit-heading" *ngIf="editingBranchHours" role="status">Đang sửa giờ mở cửa {{ dayLabel(editingBranchHours.dayOfWeek) }}</p>
         <label>
           <span>Ngày</span>
           <app-combobox inputId="branch-hours-day-input" formControlName="dayOfWeek" label="Ngày trong tuần" placeholder="Ngày trong tuần">
@@ -189,101 +218,33 @@
         </label>
         <label>
           <span>Mở cửa</span>
-          <input id="branch-hours-open-input" type="time" formControlName="openTime">
+          <input id="branch-hours-open-input" type="time" step="60" formControlName="openTime">
+          <small class="field-error" *ngIf="branchHoursForm.controls.openTime.invalid && branchHoursForm.controls.openTime.touched">Nhập giờ mở cửa.</small>
         </label>
         <label>
           <span>Đóng cửa</span>
-          <input id="branch-hours-close-input" type="time" formControlName="closeTime">
+          <input id="branch-hours-close-input" type="time" step="60" formControlName="closeTime">
+          <small class="field-error" *ngIf="branchHoursForm.controls.closeTime.invalid && branchHoursForm.controls.closeTime.touched">Nhập giờ đóng cửa.</small>
         </label>
         <label class="closed-toggle">
           <input id="branch-hours-closed-input" type="checkbox" formControlName="closed">
           <span>Đóng cả ngày</span>
         </label>
         <div class="preset-actions">
-          <button *ngFor="let preset of schedulePresets" type="button" class="preset-btn" [disabled]="savingHours" (click)="applySchedulePreset(preset.days)">
+          <button *ngFor="let preset of schedulePresets" type="button" class="ui-btn ui-btn--default" [disabled]="savingHours" (click)="applySchedulePreset(preset.days)">
             {{ preset.label }}
           </button>
         </div>
         <div class="hours-submit">
-          <button type="button" class="ghost-btn" (click)="resetBranchHoursForm()" *ngIf="editingBranchHours">Hủy sửa</button>
-          <button id="branch-hours-save-btn" type="submit" class="soft-btn" [disabled]="savingHours">
-            {{ savingHours ? 'Đang lưu...' : (editingBranchHours ? 'Cập nhật giờ' : 'Thêm giờ') }}
-          </button>
+          <button appAdminAction="cancel" type="button" (click)="resetBranchHoursForm()" *ngIf="editingBranchHours" [disabled]="savingHours">Hủy sửa</button>
+          <button appAdminAction="save" id="branch-hours-save-btn" type="submit" [disabled]="savingHours">{{ savingHours ? 'Đang lưu...' : (editingBranchHours ? 'Cập nhật giờ' : 'Thêm giờ') }}</button>
         </div>
       </form>
     </div>
 
-    <div class="form-actions wide">
-      <button id="branch-cancel-btn" type="button" class="ghost-btn" (click)="closeForm()">Hủy</button>
-      <button id="branch-save-btn" type="submit" class="btn btn-primary" [disabled]="saving">
-        {{ saving ? 'Đang lưu...' : 'Lưu chi nhánh' }}
-      </button>
+    <div class="ui-modal__foot">
+      <button appAdminAction="cancel" id="branch-cancel-btn" type="button" (click)="closeForm()">Hủy</button>
+      <button appAdminAction="save" id="branch-save-btn" type="submit" form="branch-form" [disabled]="saving">{{ saving ? 'Đang lưu...' : 'Lưu chi nhánh' }}</button>
     </div>
-  </form>
-</aside>
-
-<section class="branch-table-card">
-  <div class="loading-strip" *ngIf="loading">Đang tải chi nhánh...</div>
-
-  <div class="table-head">
-    <div>Chi nhánh</div>
-    <div>Liên hệ</div>
-    <div>Dịch vụ</div>
-    <div>Vận hành</div>
-    <div>Trạng thái</div>
-    <div style="text-align: right;">Thao tác</div>
   </div>
-
-  <article class="branch-row" *ngFor="let branch of branches">
-    <div class="branch-main">
-      <div class="avatar">{{ branch.name.charAt(0) }}</div>
-      <div>
-        <h3>{{ branch.name }}</h3>
-        <p>{{ branch.code || branch.id }}</p>
-        <small>{{ branch.address || 'Chưa có địa chỉ' }}</small>
-      </div>
-    </div>
-    <div class="contact-cell">
-      <strong>{{ branch.phone || 'Chưa có SĐT' }}</strong>
-      <span>{{ branch.email || 'Chưa có thư điện tử' }}</span>
-    </div>
-    <div class="service-chips">
-      <span *ngIf="branch.supportsPickup" class="chip">Nhận tại quầy</span>
-      <span *ngIf="branch.supportsDelivery" class="chip delivery">Giao hàng</span>
-      <span *ngIf="!branch.supportsPickup && !branch.supportsDelivery" class="muted">Chưa bật</span>
-    </div>
-    <div class="ops-cell">
-      <strong>{{ branch.averagePreparationMinutes || 15 }} phút</strong>
-      <span class="hours-summary"><span class="material-symbols-outlined">schedule</span>{{ branchHoursSummary(branch) }}</span>
-      <span *ngIf="branch.latitude && branch.longitude">Có vị trí bản đồ</span>
-      <span *ngIf="!branch.latitude || !branch.longitude">Thiếu vị trí</span>
-    </div>
-    <em [class]="branch.status.toLowerCase()">{{ statusLabel(branch.status) }}</em>
-    <div class="row-actions">
-      <button *ngIf="accessControl.can('BRANCH_UPDATE')" type="button" class="icon-action" (click)="openEditForm(branch)" aria-label="Sửa chi nhánh" title="Sửa chi nhánh">
-        <span class="material-symbols-outlined">edit</span>
-      </button>
-      <button *ngIf="accessControl.can('BRANCH_DELETE')" type="button" class="icon-action danger" (click)="deleteBranch(branch)" aria-label="Xóa chi nhánh" title="Xóa chi nhánh">
-        <span class="material-symbols-outlined">delete</span>
-      </button>
-    </div>
-  </article>
-
-  <div class="empty-state" *ngIf="!loading && branches.length === 0">
-    <span class="material-symbols-outlined">storefront</span>
-    <strong>Chưa có chi nhánh</strong>
-    <p>Thêm chi nhánh đầu tiên để quản lý trên hệ thống.</p>
-  </div>
-
-  <app-admin-pagination
-    [page]="pageData.page"
-    [totalPages]="pageData.totalPages"
-    [totalItems]="pageData.totalElements"
-    [pageSize]="pageData.size"
-    [pageSizeOptions]="pageSizeOptions"
-    itemLabel="chi nhánh"
-    [disabled]="loading"
-    (pageChange)="changePage($event)"
-    (pageSizeChange)="changePageSize($event)">
-  </app-admin-pagination>
-</section>
+</dialog>

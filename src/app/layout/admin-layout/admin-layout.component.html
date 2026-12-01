@@ -1,18 +1,12 @@
 <div class="admin-shell" [class.sidebar-open]="sidebarOpen" [class.sidebar-collapsed]="sidebarCollapsed" [class.delivery-mode]="isDeliveryOnly">
   <aside id="admin-sidebar" class="admin-sidebar">
-    <button type="button" class="sidebar-toggle"
-      [attr.aria-label]="sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'"
-      (click)="toggleSidebarCollapse()">
-      <span class="material-symbols-outlined" aria-hidden="true">{{ sidebarCollapsed ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left' }}</span>
-    </button>
-
     <div class="brand-card">
       <a routerLink="/admin/dashboard" class="brand-logo"
         [attr.aria-label]="isDeliveryOnly ? 'Khu vực giao hàng Pine Drink' : 'Trang quản trị Pine Drink'">
-        <span class="brand-logo__mark" aria-hidden="true">🍍</span>
-        <span>
+        <span class="brand-logo__short" aria-hidden="true">PD</span>
+        <span class="brand-logo__name">
           <strong>Pine Drink</strong>
-          <small>{{ isDeliveryOnly ? 'Khu vực giao hàng' : 'Trang quản trị' }}</small>
+          <small>{{ isDeliveryOnly ? 'Khu vực giao hàng' : 'Quản trị' }}</small>
         </span>
       </a>
     </div>
@@ -23,14 +17,13 @@
         <strong>Ca giao hàng đang mở</strong>
         <small>Sẵn sàng nhận đơn mới</small>
       </div>
-      <i></i>
     </div>
 
     <nav #sidebarScrollContainer class="module-nav" aria-label="Phân hệ quản trị" (scroll)="onSidebarScroll($event)">
       <section *ngFor="let section of visibleNavSections; trackBy: trackSection" class="module-group">
         <h3 *ngIf="!section.icon" class="module-group__title">{{ section.title }}</h3>
         <button *ngIf="section.icon" type="button" class="module-link module-trigger"
-          [attr.aria-label]="section.title" [attr.title]="sidebarCollapsed ? section.title : null"
+          [attr.aria-label]="section.title" [attr.title]="section.title"
           [attr.aria-controls]="'admin-module-' + section.id"
           [attr.aria-expanded]="!sidebarCollapsed && expandedSectionId === section.id"
           [class.is-current]="activeSectionId === section.id" (click)="toggleSection(section.id)">
@@ -44,20 +37,21 @@
           <a *ngFor="let item of section.items" [routerLink]="item.route" class="module-link"
             [queryParams]="item.keepHrContext ? hrContextParams(item.route) : null"
             [attr.aria-label]="sidebarCollapsed ? item.label : null"
+            [attr.title]="item.label"
             [attr.aria-current]="isActive(item.route) ? 'page' : null"
             [class.is-active]="isActive(item.route)" [class.module-link--compact]="item.compact"
             (click)="sidebarOpen = false">
-            <span class="material-symbols-outlined module-link__icon" aria-hidden="true">{{ item.icon }}</span>
+            <span *ngIf="!section.icon" class="material-symbols-outlined module-link__icon" aria-hidden="true">{{ item.icon }}</span>
             <span>{{ item.label }}</span>
-            <em *ngIf="item.badge">{{ item.badge }}</em>
+            <small *ngIf="item.badge" class="module-link__badge">{{ item.badge }}</small>
           </a>
         </div>
       </section>
     </nav>
 
-    <button type="button" class="logout-button" (click)="logout()">
+    <button type="button" class="logout-button" aria-label="Đăng xuất" title="Đăng xuất" (click)="logout()">
       <span class="material-symbols-outlined" aria-hidden="true">logout</span>
-      Đăng xuất
+      <span>Đăng xuất</span>
     </button>
   </aside>
 
@@ -67,33 +61,40 @@
     <header class="admin-topbar">
       <div class="topbar-left">
         <button type="button" class="menu-button" aria-label="Mở thanh điều hướng" aria-controls="admin-sidebar"
-          [attr.aria-expanded]="sidebarOpen" (click)="toggleSidebar()">
+          [attr.aria-expanded]="sidebarOpen" (click)="toggleSidebar()" title="Mở thanh điều hướng">
           <span class="material-symbols-outlined" aria-hidden="true">menu</span>
         </button>
-        <div class="search-box">
-          <span class="material-symbols-outlined">search</span>
-          <input type="text"
-            [placeholder]="isDeliveryOnly ? 'Tìm mã đơn, khách hàng, số điện thoại...' : 'Tìm đơn hàng, sản phẩm, khách hàng...'" />
+        <button type="button" class="sidebar-toggle"
+          [attr.aria-label]="sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'"
+          [attr.title]="sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'"
+          aria-controls="admin-sidebar" [attr.aria-expanded]="!sidebarCollapsed"
+          (click)="toggleSidebarCollapse()">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+        <div class="topbar-location">
+          <ng-container *ngFor="let section of visibleNavSections; trackBy: trackSection">
+            <ng-container *ngIf="activeSectionId === section.id">
+              <span class="topbar-group">{{ section.title }} / </span>
+              <ng-container *ngFor="let item of section.items">
+                <strong *ngIf="isActive(item.route)">{{ item.label }}</strong>
+              </ng-container>
+            </ng-container>
+          </ng-container>
         </div>
       </div>
 
-      <div class="topbar-actions">
+      <div class="admin-topbar-actions">
         <a routerLink="/" class="client-link" aria-label="Xem trang khách">
           <span class="material-symbols-outlined">storefront</span>
           <span>{{ isDeliveryOnly ? 'Bản đồ giao' : 'Xem trang khách' }}</span>
         </a>
-        <span class="live-chip"><i></i> Trực tuyến</span>
-        <div *ngIf="isDeliveryOnly" class="delivery-quick-stats" aria-label="Thống kê nhanh giao hàng">
-          <span><strong>4</strong><small>Đang giao</small></span>
-          <span><strong>12</strong><small>Hoàn tất</small></span>
-        </div>
-        <button type="button" class="icon-button" aria-label="Thông báo">
+        <button type="button" class="icon-button" aria-label="Thông báo" title="Thông báo">
           <span class="material-symbols-outlined">notifications</span>
         </button>
         <div class="user-card">
           <div>
             <strong>{{ currentUser?.fullName || currentUser?.username || 'Quản trị viên' }}</strong>
-            <small>{{ currentUser?.email || 'admin@pinedrink.vn' }}</small>
+            <small *ngIf="currentUser?.roles?.length">{{ currentUser?.roles?.[0] | businessLabel:'role' }}</small>
           </div>
           <span class="avatar">
             <img *ngIf="getAvatarUrl()" [src]="getAvatarUrl()" alt="Ảnh đại diện" class="avatar-image" />
