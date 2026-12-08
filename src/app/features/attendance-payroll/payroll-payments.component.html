@@ -1,0 +1,96 @@
+<div class="ui-alert--error" role="alert" *ngIf="error">{{ error }}</div>
+<p class="ui-summary" *ngIf="loading" role="status">Đang tải lịch sử thanh toán…</p>
+<div>
+  <button appAdminAction="refresh" type="button" [disabled]="loading || saving" (click)="loadHistory()">Tải lại lịch sử</button>
+</div>
+
+<ng-container *ngIf="ready">
+  <p class="ui-summary">
+    Phải trả <strong>{{ payroll.total | number }} ₫</strong> ·
+    Đã trả <strong>{{ totalPaid | number }} ₫</strong> ·
+    Còn phải trả <strong>{{ payroll.total - totalPaid | number }} ₫</strong>
+  </p>
+
+  <form class="payment-fields" *ngIf="canManage && unpaidLines.length" (ngSubmit)="record()">
+    <label class="ui-field">Ngày thanh toán
+      <input name="paidOn" class="ui-input" type="date" [(ngModel)]="paidOn"
+        [max]="today" min="1000-01-01" [disabled]="saving" required />
+    </label>
+    <label class="ui-field">Hình thức chi
+      <app-combobox name="method" [(ngModel)]="method" label="Hình thức chi" [searchable]="false" [disabled]="saving">
+        <ng-template comboOption value="CASH" label="Tiền mặt"></ng-template>
+        <ng-template comboOption value="BANK_TRANSFER" label="Chuyển khoản"></ng-template>
+      </app-combobox>
+    </label>
+    <label class="ui-field payment-note">Ghi chú hoặc mã chứng từ
+      <input name="note" class="ui-input" type="text" [(ngModel)]="note" maxlength="255" [disabled]="saving" />
+    </label>
+    <button appAdminAction="confirm" type="submit" [disabled]="!canRecord">Ghi nhận thanh toán</button>
+  </form>
+
+  <p class="ui-summary" *ngIf="selectedAmounts.size">
+    Đã chọn {{ selectedAmounts.size }} nhân viên · Số trả lần này <strong>{{ totalSelected | number }} ₫</strong>
+  </p>
+
+  <div class="ui-table-wrap" *ngIf="payroll.lines.length; else noEmployees">
+    <table class="ui-table payment-table">
+      <thead><tr>
+        <th scope="col" class="payment-select ui-td--center" *ngIf="canManage">
+          <input type="checkbox" aria-label="Chọn tất cả nhân viên còn phải trả"
+            [disabled]="!editable || !unpaidLines.length"
+            [checked]="!!unpaidLines.length && selectedAmounts.size === unpaidLines.length"
+            [indeterminate]="selectedAmounts.size > 0 && selectedAmounts.size < unpaidLines.length"
+            (change)="selectAll($any($event.target).checked)" />
+        </th>
+        <th scope="col">Nhân viên</th>
+        <th scope="col" class="ui-td--numeric">Phải trả</th>
+        <th scope="col" class="ui-td--numeric">Đã trả</th>
+        <th scope="col" class="ui-td--numeric">Còn phải trả</th>
+        <th scope="col" class="ui-td--numeric payment-entry-heading" *ngIf="canManage">Số trả lần này</th>
+      </tr></thead>
+      <tbody><tr *ngFor="let line of payroll.lines">
+        <td class="payment-select ui-td--center" *ngIf="canManage">
+          <input type="checkbox" [attr.aria-label]="'Chọn ' + line.employeeName"
+            [disabled]="!editable || remaining(line) <= 0" [checked]="selectedAmounts.has(line.id)"
+            (change)="selectLine(line, $any($event.target).checked)" />
+        </td>
+        <td><strong>{{ line.employeeName }}</strong> · {{ line.employeeCode }}</td>
+        <td class="ui-td--numeric">{{ line.total | number }} ₫</td>
+        <td class="ui-td--numeric">{{ paid(line) | number }} ₫</td>
+        <td class="ui-td--numeric">{{ remaining(line) | number }} ₫</td>
+        <td class="ui-td--numeric" *ngIf="canManage">
+          <input *ngIf="selectedAmounts.has(line.id); else noAmount" class="ui-input payment-amount" type="number"
+            [attr.aria-label]="'Số trả cho ' + line.employeeName" [attr.aria-invalid]="!validAmount(line)"
+            min="1" [max]="remaining(line)" step="1" [disabled]="!editable"
+            [ngModel]="selectedAmounts.get(line.id)" (ngModelChange)="selectedAmounts.set(line.id, $event)" />
+          <small class="payment-amount-error" *ngIf="selectedAmounts.has(line.id) && !validAmount(line)">
+            Nhập số nguyên từ 1 đến {{ remaining(line) | number }} ₫.
+          </small>
+          <ng-template #noAmount><span class="payment-entry-empty">—</span></ng-template>
+        </td>
+      </tr></tbody>
+    </table>
+  </div>
+  <ng-template #noEmployees><p class="ui-summary">Bảng lương chưa có nhân viên.</p></ng-template>
+
+  <section class="payment-history" aria-label="Lịch sử thanh toán">
+    <h2>Lịch sử thanh toán</h2>
+    <div class="ui-table-wrap" *ngIf="history.length; else noPayments">
+      <table class="ui-table payment-table">
+        <thead><tr>
+          <th scope="col">Ngày thanh toán</th><th scope="col">Nhân viên</th><th scope="col">Hình thức chi</th>
+          <th scope="col" class="ui-td--numeric">Số tiền</th><th scope="col">Người ghi nhận</th><th scope="col">Ghi chú</th>
+        </tr></thead>
+        <tbody><tr *ngFor="let payment of history">
+          <td>{{ payment.paidOn | date:'dd/MM/yyyy' }}</td>
+          <td>{{ employeeLabel(payment.lineId) }}</td>
+          <td>{{ methods[payment.method] }}</td>
+          <td class="ui-td--numeric">{{ payment.amount | number }} ₫</td>
+          <td>{{ payment.recordedBy }}</td>
+          <td>{{ payment.note || '—' }}</td>
+        </tr></tbody>
+      </table>
+    </div>
+    <ng-template #noPayments><p class="ui-summary">Chưa ghi nhận khoản thanh toán nào.</p></ng-template>
+  </section>
+</ng-container>

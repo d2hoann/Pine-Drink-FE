@@ -15,6 +15,7 @@ import {
   MonthView, PayrollLine, Setup, Shift, ShiftInput
 } from './attendance-payroll.service';
 import { HR_PAGES, HR_ROOT, HrPage } from './hr-navigation';
+import { PayrollPaymentsComponent } from './payroll-payments.component';
 
 type AttendancePanel = 'entry' | 'day' | 'import';
 type SettingsTab = 'employees' | 'shifts' | 'symbols' | 'rates';
@@ -54,7 +55,7 @@ interface AttendanceRow {
 @Component({
   selector: 'app-attendance-payroll',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, PayrollPaymentsComponent],
   templateUrl: './attendance-payroll.component.html',
   styleUrls: ['./attendance-payroll.component.scss']
 })
@@ -697,6 +698,10 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
 
   private async loadContext(): Promise<void> {
     if (!this.branchId || !this.month) return;
+    if (this.page === 'payments') {
+      this.view = await firstValueFrom(this.api.month(this.branchId, this.month));
+      return;
+    }
     const [setup, view] = await Promise.all([
       firstValueFrom(this.api.setup(this.branchId)), firstValueFrom(this.api.month(this.branchId, this.month))
     ]);

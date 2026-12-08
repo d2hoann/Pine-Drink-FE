@@ -11,7 +11,7 @@
           <small *ngIf="view.period?.closedAt as closedAt">
             {{ view.period?.closedBy }} · {{ (closedAt + 'Z') | date:'dd/MM/yyyy HH:mm' }}
           </small>
-          <button appAdminAction="confirm" *ngIf="!view.period && page !== 'payroll' && canEditAttendance" type="button"
+          <button appAdminAction="confirm" *ngIf="!view.period && page !== 'payroll' && page !== 'payments' && canEditAttendance" type="button"
             [disabled]="busy" (click)="openPeriod()">Mở kỳ công</button>
         </div>
       </div>
@@ -425,6 +425,18 @@
       </ng-template>
     </section>
 
+    <section *ngIf="page === 'payments'" class="panel" aria-label="Thanh toán lương">
+      <ng-container *ngIf="data.payroll as payroll; else noPaymentPayroll">
+        <app-payroll-payments *ngIf="payroll.status === 'CONFIRMED'; else noPaymentPayroll"
+          [payroll]="payroll" [canManage]="canEditPayroll"
+          [timezone]="branch?.timezone || 'Asia/Ho_Chi_Minh'"></app-payroll-payments>
+      </ng-container>
+      <ng-template #noPaymentPayroll>
+        <p class="empty">Cần xác nhận bảng lương của kỳ này trước khi ghi nhận thanh toán.</p>
+        <a class="page-action" [routerLink]="pagePath('payroll')" [queryParams]="contextParams">Mở bảng lương</a>
+      </ng-template>
+    </section>
+
     <section *ngIf="page === 'payroll'" class="panel" aria-label="Bảng lương">
       <ng-container *ngIf="data.payroll as payroll; else noPayroll">
         <div class="toolbar">
@@ -433,6 +445,8 @@
           </span>
           <button appAdminAction="confirm" *ngIf="payroll.status === 'DRAFT' && canEditPayroll" type="button"
             [disabled]="busy || allowanceDraft !== null" (click)="confirmPayroll()" title="Xác nhận bảng lương">Xác nhận bảng lương</button>
+          <a *ngIf="payroll.status === 'CONFIRMED'" class="page-action" [routerLink]="pagePath('payments')"
+            [queryParams]="contextParams">Thanh toán lương</a>
         </div>
         <p class="muted" *ngIf="payroll.confirmedAt as confirmedAt">{{ payroll.confirmedBy }} · {{ (confirmedAt + 'Z') | date:'dd/MM/yyyy HH:mm' }}</p>
         <div class="table-scroll">

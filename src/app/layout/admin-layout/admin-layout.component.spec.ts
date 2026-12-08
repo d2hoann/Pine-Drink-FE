@@ -78,7 +78,7 @@ describe('AdminLayoutComponent module navigation', () => {
     expect(hr.getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(hr);
     expect(submenu('hr').hidden).toBeFalse();
-    expect(submenu('hr').querySelectorAll('a').length).toBe(4);
+    expect(submenu('hr').querySelectorAll('a').length).toBe(5);
     expect(hr.querySelector('.module-link__icon')).not.toBeNull();
     expect(submenu('hr').querySelector('.module-link__icon')).toBeNull();
     expect(element('a[href="/admin/dashboard"][aria-current="page"] .module-link__icon')).not.toBeNull();
@@ -109,9 +109,10 @@ describe('AdminLayoutComponent module navigation', () => {
     expect(submenu('hr').hidden).toBeFalse();
     const links = Array.from(submenu('hr').querySelectorAll('a'));
     expect(links.map(link => link.querySelector('span:not([aria-hidden])')?.textContent?.trim()))
-      .toEqual(['Bảng lương', 'Thiết lập công và lương']);
+      .toEqual(['Bảng lương', 'Thiết lập công và lương', 'Thanh toán lương']);
     expect(links[0].getAttribute('aria-current')).toBe('page');
     expect(links[1].getAttribute('href')).toBe('/admin/hr/settings?branchId=a&month=2026-11');
+    expect(links[2].getAttribute('href')).toBe('/admin/hr/payments?branchId=a&month=2026-11');
 
     trigger('hr').click();
     fixture.detectChanges();

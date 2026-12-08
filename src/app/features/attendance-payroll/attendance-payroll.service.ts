@@ -134,6 +134,27 @@ export interface Payroll {
   total: number;
 }
 
+export type PayrollPaymentMethod = 'CASH' | 'BANK_TRANSFER';
+
+export interface PayrollPayment {
+  id: string;
+  lineId: string;
+  amount: number;
+  paidOn: string;
+  method: PayrollPaymentMethod;
+  note: string | null;
+  recordedAt: string;
+  recordedBy: string;
+}
+
+export interface PayrollPaymentRequest {
+  batchId: string;
+  paidOn: string;
+  method: PayrollPaymentMethod;
+  note: string;
+  lines: { lineId: string; amount: number }[];
+}
+
 export interface MonthView {
   period: Period | null;
   entries: Entry[];
@@ -237,6 +258,27 @@ export class AttendancePayrollService {
 
   confirmPayroll(payrollId: string) {
     return this.post('/payroll/' + payrollId + '/confirm', {});
+  }
+
+  payments(payrollId: string) {
+    return this.http.get<BaseResponse<PayrollPayment[]> | null>(this.api + '/payroll/' + payrollId + '/payments', {
+      headers: { ...this.options.headers, 'X-Skip-Loading': 'true' }
+    }).pipe(map(response => {
+      if (response?.success !== true || !Array.isArray(response.data)) {
+        throw new Error('Backend chưa trả được lịch sử thanh toán lương. Vui lòng tải lại.');
+      }
+      return response.data;
+    }));
+  }
+
+  recordPayment(payrollId: string, payment: PayrollPaymentRequest) {
+    return this.http.post<BaseResponse<null> | null>(
+      this.api + '/payroll/' + payrollId + '/payments', payment, this.options
+    ).pipe(map(response => {
+      if (response?.success !== true) {
+        throw new Error('Backend chưa xác nhận ghi nhận khoản chi. Vui lòng đối chiếu lịch sử.');
+      }
+    }));
   }
 
   private get<T>(path: string, params?: Record<string, string>) {
