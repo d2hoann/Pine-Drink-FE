@@ -362,8 +362,30 @@ button .material-symbols-outlined { font-size: 1.15rem; }
   border-radius: .6rem;
 }
 .file-name { flex: 1 1 9rem; overflow-wrap: anywhere; color: var(--text-secondary); }
+.import-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 0; margin: 0; list-style: none; }
+.import-steps li { padding: 8px; color: var(--ui-text-muted); background: var(--ui-row-stripe); border-bottom: 2px solid var(--ui-border); }
+.import-steps li.current { color: var(--ui-primary); border-color: var(--ui-primary); font-weight: 600; }
+.import-instructions, .preview { display: grid; gap: 8px; min-width: 0; }
+.import-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.import-reference { border-top: 1px solid var(--ui-border); padding-top: 8px; }
+.import-reference summary { cursor: pointer; color: var(--ui-primary); font-weight: 600; }
+.import-reference-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; padding-top: 8px; }
+.import-reference-grid h4 { margin: 0 0 4px; }
+.import-reference-grid ul { margin: 0; padding-inline-start: 18px; max-height: 12rem; overflow: auto; }
+.import-reference-grid li { padding-block: 3px; overflow-wrap: anywhere; }
+.preview .table-scroll { max-height: 22rem; }
+.preview table { min-width: 680px; }
+.preview td { white-space: nowrap; }
+.preview td:last-child { white-space: normal; min-width: 160px; }
+.import-scroll-hint { display: none; }
+.import-actions { position: sticky; bottom: 0; z-index: 2; background: var(--ui-surface); padding-block: 8px; }
+.import-error-filter { display: flex; align-items: center; gap: 8px; }
+.import-error-filter input { width: 16px; height: 16px; min-height: 0; margin: 0; }
 
 @media (max-width: 600px) {
+  .import-steps { grid-template-columns: minmax(0, 1fr); }
+  .import-scroll-hint { display: block; }
+  .import-actions > button { flex: 1 1 auto; }
   .page-heading { gap: .75rem; }
   .context, .filters { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
   .context app-combobox, .filters app-combobox { width: 100%; }

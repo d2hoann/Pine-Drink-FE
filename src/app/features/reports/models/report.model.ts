@@ -1,4 +1,4 @@
-export type ReportType = 'PRODUCT_CATALOG' | 'SALES_DETAIL' | string;
+export type ReportType = 'PRODUCT_CATALOG' | 'SALES_DETAIL' | 'CASH_CLOSING' | string;
 export type ReportFileFormat = 'PDF' | 'XLSX' | string;
 export type ReportJobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | string;
 

@@ -309,41 +309,78 @@
             </ng-container>
 
             <section *ngSwitchCase="'import'" class="import-panel">
-              <p class="muted">Mỗi dòng trong mẫu Excel (.xlsx) là một ca. {{ attendanceMode === 'SESSION'
-                ? 'Nhập ký hiệu theo danh mục chi nhánh trong cột symbol_code.'
-                : 'Nhập giờ vào, giờ ra và phút nghỉ cho ca có làm.' }}</p>
-              <p class="muted">Nếu dùng cột <code>branch_code</code>, nhập <strong>{{ branch?.code }}</strong>.</p>
+              <p>Nhập công cho <strong>{{ branch?.name }}</strong>, tháng <strong>{{ month | date:'MM/yyyy' }}</strong>.</p>
+              <ol class="import-steps" aria-label="Các bước nhập Excel">
+                <li [class.current]="!file">1. Tải và điền mẫu</li>
+                <li [class.current]="file && !preview">2. Chọn tệp và kiểm tra</li>
+                <li [class.current]="preview">3. Xác nhận nhập</li>
+              </ol>
+              <section class="import-instructions">
+                <div class="import-section-heading">
+                  <h3>Chuẩn bị tệp chấm công</h3>
+                  <button appAdminAction="download" type="button" [disabled]="busy" (click)="downloadTemplate()">Tải mẫu Excel</button>
+                </div>
+                <p>Mỗi dòng là một ca làm. Điền từ dòng 2 trong trang <strong>{{ attendanceMode === 'SESSION' ? 'Theo buổi' : 'Theo giờ' }}</strong>;
+                  xem trang <strong>Hướng dẫn</strong> và <strong>Ví dụ</strong> trong tệp mẫu.</p>
+                <p class="muted">{{ attendanceMode === 'SESSION'
+                  ? 'Điền mã nhân viên, ngày làm, mã ca và ký hiệu công của chi nhánh.'
+                  : 'Điền mã nhân viên, ngày làm, mã ca, giờ vào và giờ ra. Trạng thái chọn Có làm hoặc Vắng.' }}
+                  Cột Mã chi nhánh có thể để trống; nếu điền, dùng <strong>{{ branch?.code }}</strong>.</p>
+                <details class="import-reference">
+                  <summary>Tra mã nhân viên, ca làm{{ attendanceMode === 'SESSION' ? ' và ký hiệu công' : '' }}</summary>
+                  <div class="import-reference-grid">
+                    <section><h4>Nhân viên</h4>
+                      <ul><li *ngFor="let employee of setup?.employees"><strong>{{ employee.externalCode }}</strong> — {{ employee.name }}</li></ul>
+                      <p *ngIf="!setup?.employees?.length" class="muted">Chưa thiết lập mã nhân viên cho chi nhánh.</p>
+                    </section>
+                    <section><h4>Ca làm</h4>
+                      <ul><li *ngFor="let shift of setup?.shifts"><strong>{{ shift.externalCode || shift.code }}</strong> — {{ shift.name }}</li></ul>
+                      <p *ngIf="!setup?.shifts?.length" class="muted">Chưa thiết lập ca làm cho chi nhánh.</p>
+                    </section>
+                    <section *ngIf="attendanceMode === 'SESSION'"><h4>Ký hiệu công</h4>
+                      <ul><ng-container *ngFor="let symbol of setup?.symbols"><li *ngIf="symbol.active"><strong>{{ symbol.code }}</strong> — {{ symbol.name }}</li></ng-container></ul>
+                    </section>
+                  </div>
+                </details>
+              </section>
               <div class="upload-controls">
                 <input #excelFile type="file" accept=".xlsx" hidden [disabled]="busy" (change)="selectFile($event)" />
-                <button appAdminAction="import" type="button" [disabled]="busy" (click)="excelFile.click()" title="Chọn tệp Excel">Chọn tệp Excel</button>
+                <button appAdminAction="import" type="button" [disabled]="busy" (click)="excelFile.click()" title="Chọn tệp Excel">{{ file ? 'Chọn tệp khác' : 'Chọn tệp Excel' }}</button>
                 <span class="file-name" aria-live="polite">{{ file?.name || 'Chưa chọn tệp' }}</span>
-                <button appAdminAction="download" type="button" [disabled]="busy" (click)="downloadTemplate()">Tải mẫu Excel</button>
+                <small class="muted">Tệp .xlsx, tối đa 3 MB và 2.000 dòng.</small>
               </div>
               <div *ngIf="preview as result" class="preview">
-                <p aria-live="polite"><strong>{{ result.saved ? 'Đã nhập' : 'Ca mới' }} {{ result.newCount }}</strong>
-                  · {{ result.duplicateCount }} trùng · {{ result.errorCount }} cần xử lý</p>
-                <div class="table-scroll">
+                <h3>{{ result.saved ? 'Kết quả nhập chấm công' : 'Kết quả kiểm tra' }}</h3>
+                <p aria-live="polite"><strong>{{ result.saved ? 'Đã nhập' : 'Ca hợp lệ' }}: {{ result.newCount }}</strong>
+                  · Đã có, bỏ qua: {{ result.duplicateCount }} · Cần sửa: {{ result.errorCount }}</p>
+                <p *ngIf="!result.saved" class="muted">{{ result.errorCount
+                  ? 'Chưa ghi dữ liệu. Sửa các dòng có lỗi trong Excel, chọn lại tệp rồi kiểm tra lần nữa.'
+                  : result.newCount ? 'Dữ liệu đã sẵn sàng. Bấm Xác nhận nhập để ghi các ca hợp lệ; ca đã có sẽ được bỏ qua.'
+                  : 'Các ca trong tệp đều đã có. Không có dữ liệu mới cần nhập.' }}</p>
+                <label *ngIf="result.errorCount" class="import-error-filter"><input type="checkbox" [(ngModel)]="importErrorsOnly" />Chỉ hiện dòng cần sửa</label>
+                <small class="import-scroll-hint muted">Cuộn bảng sang ngang để xem đủ các cột.</small>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Kết quả kiểm tra chấm công">
                   <table>
                     <thead><tr><th>Dòng</th><th>Mã nhân viên</th><th>Mã ca</th><th>Ngày làm</th>
                       <th>{{ attendanceMode === 'SESSION' ? 'Ký hiệu' : 'Giờ thực tế' }}</th><th>Kết quả</th></tr></thead>
                     <tbody>
-                      <tr *ngFor="let row of result.rows">
+                      <tr *ngFor="let row of importPreviewRows">
                         <td>{{ row.row }}</td><td>{{ row.employeeCode || '—' }}</td><td>{{ row.shiftCode || '—' }}</td>
                         <td>{{ (row.workDate | date:'dd/MM/yyyy') || '—' }}</td>
                         <td>{{ attendanceMode === 'SESSION' ? (row.symbolCode || '—')
                           : ((row.inTime | slice:0:5) || '—') + ' – ' + ((row.outTime | slice:0:5) || '—') }}</td>
                         <td [class.problem]="row.status === 'ERROR'">
-                          {{ row.message || (result.saved ? 'Đã nhập' : 'Sẵn sàng') }}
+                          {{ row.message || (row.status === 'DUPLICATE' ? 'Đã có, bỏ qua' : result.saved ? 'Đã nhập' : 'Sẵn sàng') }}
                         </td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
               </div>
-              <div class="dialog-actions">
-                <button appAdminAction="view" type="button" [class.primary]="!preview" [disabled]="!file || busy" (click)="importFile(false)">Xem trước</button>
+              <div class="dialog-actions import-actions">
+                <button appAdminAction="view" type="button" [class.primary]="!preview" [disabled]="!file || busy" (click)="importFile(false)">Kiểm tra dữ liệu</button>
                 <button appAdminAction="confirm" *ngIf="preview && file" type="button"
-                  [disabled]="preview.errorCount > 0 || busy" (click)="importFile(true)">Xác nhận nhập</button>
+                  [disabled]="preview.errorCount > 0 || !preview.newCount || busy" (click)="importFile(true)">Xác nhận nhập</button>
               </div>
             </section>
           </ng-container>

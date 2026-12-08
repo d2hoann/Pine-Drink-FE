@@ -96,7 +96,10 @@ export class ReportProcessesPageComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.downloadingIds.delete(job.id)))
       .subscribe({
         next: (blob) => {
-          const prefix = job.reportType === 'SALES_DETAIL' ? 'bang-ke-chi-tiet-ban-hang' : 'danh-muc-san-pham';
+          const prefix = ({
+            SALES_DETAIL: 'bang-ke-chi-tiet-ban-hang',
+            CASH_CLOSING: 'chot-quy'
+          } as Record<string, string>)[job.reportType] || 'danh-muc-san-pham';
           this.saveBlob(blob, `${prefix}-${job.id}.${job.fileFormat.toLowerCase()}`);
         },
         error: () => this.toastService.error('Không thể tải tệp báo cáo')
@@ -105,7 +108,7 @@ export class ReportProcessesPageComponent implements OnInit, OnDestroy {
 
   retry(job: ReportJobResponse): void {
     if (!this.canCreateReport || job.status !== 'FAILED' || this.retryingIds.has(job.id)) return;
-    if (!job.filters && job.reportType === 'SALES_DETAIL') {
+    if (!job.filters && ['SALES_DETAIL', 'CASH_CLOSING'].includes(job.reportType)) {
       this.toastService.warning('Tiến trình cũ không còn đủ bộ lọc để thử lại');
       return;
     }
@@ -143,7 +146,11 @@ export class ReportProcessesPageComponent implements OnInit, OnDestroy {
   }
 
   reportTypeLabel(type: string): string {
-    return type === 'SALES_DETAIL' ? 'Bảng kê chi tiết bán hàng' : 'Danh mục sản phẩm';
+    return ({
+      SALES_DETAIL: 'Bảng kê chi tiết bán hàng',
+      CASH_CLOSING: 'Biên bản chốt quỹ',
+      PRODUCT_CATALOG: 'Danh mục sản phẩm'
+    } as Record<string, string>)[type] || type;
   }
 
   formatDate(value?: string | null): string {

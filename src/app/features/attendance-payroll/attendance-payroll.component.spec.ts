@@ -339,13 +339,66 @@ describe('AttendancePayrollComponent', () => {
     input.files = transfer.files;
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    button('Xem trước')!.click();
+    button('Kiểm tra dữ liệu')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(api.importFile).toHaveBeenCalledOnceWith('period', file, false, 'HOUR');
     expect(fixture.nativeElement.textContent).toContain('Cần nhập đủ giờ vào và giờ ra.');
     expect(button('Xác nhận nhập')?.disabled).toBeTrue();
+  });
+
+  it('explains the three import steps and lets staff look up branch codes by name', () => {
+    button('Nhập Excel')!.click();
+    fixture.detectChanges();
+    const dialog: HTMLElement = fixture.nativeElement.querySelector('dialog');
+    expect(dialog.querySelectorAll('.import-steps li').length).toBe(3);
+    expect(dialog.textContent).not.toContain('employee_code');
+    expect(dialog.textContent).not.toContain('branch_code');
+    expect(button('Tải mẫu Excel')).toBeDefined();
+    const reference = dialog.querySelector<HTMLDetailsElement>('.import-reference')!;
+    reference.querySelector('summary')!.click();
+    expect(reference.open).toBeTrue();
+    expect(reference.textContent).toContain('001');
+    expect(reference.textContent).toContain('An');
+    expect(reference.textContent).toContain('SANG');
+    expect(reference.textContent).toContain('Ca sáng');
+  });
+
+  it('filters import errors without dropping valid rows from the preview', () => {
+    const component = fixture.componentInstance;
+    component.preview = {
+      rows: [
+        { row: 2, employeeCode: '001', shiftCode: 'SANG', workDate: '2026-12-01', inTime: '08:00', outTime: '12:00', status: 'NEW', message: null },
+        { row: 3, employeeCode: '001', shiftCode: 'SANG', workDate: null, inTime: null, outTime: null, status: 'ERROR', message: 'Ngày làm không hợp lệ.' }
+      ], newCount: 1, duplicateCount: 0, errorCount: 1, saved: false
+    };
+    component.importErrorsOnly = true;
+    expect(component.importPreviewRows.map(row => row.row)).toEqual([3]);
+    component.importErrorsOnly = false;
+    expect(component.importPreviewRows.map(row => row.row)).toEqual([2, 3]);
+  });
+
+  it('does not submit an all-duplicate preview and clears stale results when another file is chosen', async () => {
+    const component = fixture.componentInstance;
+    button('Nhập Excel')!.click();
+    component.file = new File(['sample'], 'attendance.xlsx');
+    component.preview = { rows: [], newCount: 0, duplicateCount: 2, errorCount: 0, saved: false };
+    component.importErrorsOnly = true;
+    fixture.detectChanges();
+    expect(button('Xác nhận nhập')?.disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Không có dữ liệu mới cần nhập.');
+    await component.importFile(true);
+    expect(api.importFile).not.toHaveBeenCalled();
+    const input = fixture.nativeElement.querySelector('input[type=file]') as HTMLInputElement;
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['new data'], 'updated.xlsx'));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(component.preview).toBeNull();
+    expect(component.importErrorsOnly).toBeFalse();
+    expect(button('Xác nhận nhập')).toBeUndefined();
   });
 
   it('sends browser time input in the backend time format', () => {

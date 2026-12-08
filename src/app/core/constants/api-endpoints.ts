@@ -56,6 +56,7 @@ export const API_ENDPOINTS = {
     options: '/reports/jobs/options',
     salesDetail: '/reports/sales-detail'
   },
+  salesReconciliation: '/sales-reconciliation',
   dashboard: {
     admin: '/admin/dashboard',
     overview: '/admin/dashboard/overview',

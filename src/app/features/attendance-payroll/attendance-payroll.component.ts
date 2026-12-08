@@ -91,6 +91,7 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
   symbolQuery = '';
   file: File | null = null;
   preview: ImportResult | null = null;
+  importErrorsOnly = false;
   employeeDraft = { accountId: '', externalCode: '' };
   shiftDraft = this.blankShift();
   shiftOvertime = false;
@@ -462,17 +463,23 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
     this.error = '';
     this.file = input.files?.item(0) ?? null;
     this.preview = null;
+    this.importErrorsOnly = false;
     input.value = '';
-    if (this.file && (!this.file.name.toLowerCase().endsWith('.xlsx') || this.file.size > 3 * 1024 * 1024)) {
-      this.error = 'Chọn tệp Excel .xlsx có dung lượng tối đa 3 MB.';
+    if (this.file && (!this.file.name.toLowerCase().endsWith('.xlsx') || !this.file.size || this.file.size > 3 * 1024 * 1024)) {
+      this.error = 'Chọn tệp Excel .xlsx có dữ liệu, dung lượng tối đa 3 MB.';
       this.file = null;
     }
+  }
+
+  get importPreviewRows(): ImportResult['rows'] {
+    const rows = this.preview?.rows ?? [];
+    return this.importErrorsOnly ? rows.filter(row => row.status === 'ERROR') : rows;
   }
 
   importFile(confirm: boolean): Promise<void> {
     const file = this.file;
     const period = this.view?.period;
-    if (!file || !period || (confirm && (!this.preview || this.preview.errorCount > 0))) return Promise.resolve();
+    if (!file || !period || (confirm && (!this.preview || this.preview.errorCount > 0 || !this.preview.newCount))) return Promise.resolve();
     return this.run(async () => {
       this.preview = await firstValueFrom(this.api.importFile(period.id, file, confirm, this.attendanceMode));
       if (this.preview.saved) {
