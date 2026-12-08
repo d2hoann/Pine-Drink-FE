@@ -1,13 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 
 import { AccessControlService } from '../../../../core/services/access-control.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { Branch } from '../../../branches/models/branch.model';
 import { BranchService } from '../../../branches/services/branch.service';
-import { ProductSummary } from '../../../products/models/product.model';
-import { ProductService } from '../../../products/services/product.service';
 import { SalesDetailReportRequest, SalesDetailReportRow } from '../../models/report.model';
 import { ReportService } from '../../services/report.service';
 
@@ -16,12 +14,11 @@ import { ReportService } from '../../services/report.service';
   templateUrl: './reports-page.component.html',
   styleUrls: ['./sales-detail-report.layout.scss']
 })
-export class ReportsPageComponent implements OnInit {
+export class ReportsPageComponent implements OnInit, OnDestroy {
   readonly today = this.toDateInput(new Date());
   readonly filterForm: FormGroup;
 
   branches: Branch[] = [];
-  products: ProductSummary[] = [];
   rows: SalesDetailReportRow[] = [];
   selectedFormat: 'PDF' | 'XLSX' = 'PDF';
 
@@ -35,11 +32,13 @@ export class ReportsPageComponent implements OnInit {
   isExporting = false;
   exportQueued = false;
 
+  private branchesRequest?: Subscription;
+  private previewRequest?: Subscription;
+
   constructor(
     private readonly fb: FormBuilder,
     private readonly reportService: ReportService,
     private readonly branchService: BranchService,
-    private readonly productService: ProductService,
     private readonly accessControl: AccessControlService,
     private readonly toastService: ToastService
   ) {
@@ -55,20 +54,23 @@ export class ReportsPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.isLoadingOptions = true;
-    forkJoin({
-      branches: this.branchService.getActiveBranchOptions(),
-      products: this.productService.getProductOptions()
-    }).pipe(finalize(() => (this.isLoadingOptions = false))).subscribe({
-      next: ({ branches, products }) => {
-        this.branches = branches;
-        this.products = products;
-        if (branches.length > 0) {
-          this.filterForm.patchValue({ branchId: branches[0].id });
-          this.loadPreview(0);
-        }
-      },
-      error: () => this.toastService.error('Không thể tải danh mục dùng cho báo cáo')
-    });
+    this.branchesRequest = this.branchService.getActiveBranchOptions()
+      .pipe(finalize(() => (this.isLoadingOptions = false)))
+      .subscribe({
+        next: (branches) => {
+          this.branches = branches;
+          if (branches.length > 0) {
+            this.filterForm.patchValue({ branchId: branches[0].id });
+            this.loadPreview(0);
+          }
+        },
+        error: () => this.toastService.error('Không thể tải danh sách chi nhánh')
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.branchesRequest?.unsubscribe();
+    this.previewRequest?.unsubscribe();
   }
 
   get canCreateReport(): boolean {
@@ -137,9 +139,10 @@ export class ReportsPageComponent implements OnInit {
     const request = this.buildRequest();
     if (!request) return;
 
+    this.previewRequest?.unsubscribe();
     this.previewError = null;
     this.isLoadingPreview = true;
-    this.reportService.previewSalesDetail(request, page, this.size)
+    this.previewRequest = this.reportService.previewSalesDetail(request, page, this.size)
       .pipe(finalize(() => (this.isLoadingPreview = false)))
       .subscribe({
         next: (result) => {
