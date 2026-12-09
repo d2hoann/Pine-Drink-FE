@@ -13,21 +13,24 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "Fresh brewed. Fast pickup.",
-      "title": "Order your favorite drinks in minutes",
-      "description": "Choose items, customize toppings, pre-order and pick up at a store near you with the new Pine Drink experience.",
-      "orderNow": "Order Now",
-      "selectBranch": "Select Branch",
+      "eyebrow": "Tea, coffee & matcha",
+      "title": "Brewed fresh.",
+      "description": "Make your drink your way, then pick it up in store or have it delivered.",
+      "orderNow": "See the menu",
+      "selectBranch": "Change store",
       "rating": "rating",
       "branches": "branches",
       "readyTime": "ready",
-      "noQueue": "Pick up at store without queuing"
+      "noQueue": "Pick up at store without queuing",
+      "accent": "Sip happy.",
+      "explore": "Featured drinks"
     },
     "quickOrder": {
       "nearestBranch": "Nearest to you",
       "pickupAtStore": "Pickup at store",
       "delivery": "Delivery",
-      "startOrder": "Start ordering"
+      "startOrder": "Start ordering",
+      "mode": "Order method"
     },
     "categories": {
       "eyebrow": "Explore menu",
@@ -37,30 +40,56 @@
     },
     "bestSellers": {
       "eyebrow": "Best sellers",
-      "title": "Most Loved Items",
-      "getPromo": "Get Offers"
+      "title": "Featured drinks",
+      "getPromo": "Get Offers",
+      "loading": "Loading featured drinks…",
+      "error": "Featured drinks couldn’t load.",
+      "empty": "There are no drinks on sale right now.",
+      "viewProduct": "View drink",
+      "chooseProduct": "Choose a featured drink",
+      "previous": "Previous drink",
+      "next": "Next drink"
     },
     "promos": {
       "eyebrow": "Sip deals",
-      "title": "Exclusive Offers",
-      "getOffer": "Get Offer"
+      "title": "Pine Drink offers",
+      "getOffer": "Get Offer",
+      "viewAll": "View offers"
     },
     "howItWorks": {
       "step1Title": "Select Branch",
-      "step1Desc": "Automatically suggests stores near you.",
+      "step1Desc": "Choose your store and how to receive your order.",
       "step2Title": "Choose Drinks",
       "step2Desc": "Full menu with many options.",
       "step3Title": "Customize Toppings",
       "step3Desc": "Choose size, sugar, ice and toppings.",
-      "step4Title": "Pick Up",
-      "step4Desc": "Track status and pick up at counter."
+      "step4Title": "Get your drink",
+      "step4Desc": "Track your order while we prepare it for pickup or delivery.",
+      "title": "How to order"
     },
     "stores": {
       "eyebrow": "Nearby stores",
-      "title": "Featured Stores",
+      "title": "Stores",
       "viewAll": "View All",
-      "orderHere": "Order at this branch"
-    }
+      "orderHere": "Order here",
+      "loading": "Loading stores…",
+      "error": "Stores couldn’t load.",
+      "empty": "There are no open stores right now.",
+      "hoursUnknown": "Opening hours unavailable",
+      "closedWeek": "Closed all week",
+      "everyDay": "Every day",
+      "weekend": "Weekend",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "retry": "Try again"
   },
   "menu": {
     "title": "Menu",

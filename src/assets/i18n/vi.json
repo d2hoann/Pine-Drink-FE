@@ -13,21 +13,24 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "Pha chế tươi, nhận món nhanh",
-      "title": "Đặt đồ uống yêu thích chỉ trong vài phút",
-      "description": "Chọn món, tùy chỉnh phần thêm, đặt trước và nhận tại cửa hàng gần bạn với trải nghiệm Pine Drink mới.",
-      "orderNow": "Đặt ngay",
-      "selectBranch": "Chọn chi nhánh",
+      "eyebrow": "Trà, cà phê & matcha",
+      "title": "Pha tươi.",
+      "description": "Chọn đồ uống theo gu của bạn, tùy chỉnh topping rồi nhận tại quán hoặc giao đến tận nơi.",
+      "orderNow": "Xem thực đơn",
+      "selectBranch": "Đổi cửa hàng",
       "rating": "đánh giá",
       "branches": "chi nhánh",
       "readyTime": "sẵn sàng",
-      "noQueue": "Nhận tại quán không cần xếp hàng"
+      "noQueue": "Nhận tại quán không cần xếp hàng",
+      "accent": "Uống vui.",
+      "explore": "Món nổi bật"
     },
     "quickOrder": {
       "nearestBranch": "Gần bạn nhất",
       "pickupAtStore": "Nhận tại quán",
       "delivery": "Giao hàng",
-      "startOrder": "Bắt đầu đặt món"
+      "startOrder": "Bắt đầu đặt món",
+      "mode": "Hình thức nhận món"
     },
     "categories": {
       "eyebrow": "Khám phá thực đơn",
@@ -37,30 +40,56 @@
     },
     "bestSellers": {
       "eyebrow": "Món bán chạy",
-      "title": "Món được yêu thích nhất",
-      "getPromo": "Lấy ưu đãi"
+      "title": "Món nổi bật",
+      "getPromo": "Lấy ưu đãi",
+      "loading": "Đang tải món nổi bật…",
+      "error": "Chưa tải được món nổi bật.",
+      "empty": "Thực đơn hiện chưa có món đang bán.",
+      "viewProduct": "Xem món",
+      "chooseProduct": "Chọn món nổi bật",
+      "previous": "Món trước",
+      "next": "Món tiếp theo"
     },
     "promos": {
       "eyebrow": "Ưu đãi đồ uống",
-      "title": "Ưu đãi độc quyền",
-      "getOffer": "Nhận ưu đãi"
+      "title": "Ưu đãi của Pine Drink",
+      "getOffer": "Nhận ưu đãi",
+      "viewAll": "Xem ưu đãi"
     },
     "howItWorks": {
       "step1Title": "Chọn chi nhánh",
-      "step1Desc": "Tự động gợi ý cửa hàng gần bạn.",
+      "step1Desc": "Chọn cửa hàng và hình thức nhận món.",
       "step2Title": "Chọn đồ uống",
       "step2Desc": "Thực đơn đầy đủ với nhiều lựa chọn.",
       "step3Title": "Tùy chỉnh phần thêm",
       "step3Desc": "Chọn kích cỡ, đường, đá và phần thêm.",
-      "step4Title": "Nhận hàng",
-      "step4Desc": "Theo dõi trạng thái và nhận tại quầy."
+      "step4Title": "Nhận món",
+      "step4Desc": "Theo dõi đơn rồi nhận tại quán hoặc chờ giao tới.",
+      "title": "Đặt món thế nào?"
     },
     "stores": {
       "eyebrow": "Cửa hàng gần bạn",
-      "title": "Cửa hàng nổi bật",
+      "title": "Cửa hàng",
       "viewAll": "Xem tất cả",
-      "orderHere": "Đặt tại chi nhánh này"
-    }
+      "orderHere": "Đặt tại đây",
+      "loading": "Đang tải cửa hàng…",
+      "error": "Chưa tải được danh sách cửa hàng.",
+      "empty": "Hiện chưa có cửa hàng hoạt động.",
+      "hoursUnknown": "Chưa cập nhật giờ mở cửa",
+      "closedWeek": "Tạm đóng cả tuần",
+      "everyDay": "Cả tuần",
+      "weekend": "Cuối tuần",
+      "days": [
+        "T2",
+        "T3",
+        "T4",
+        "T5",
+        "T6",
+        "T7",
+        "CN"
+      ]
+    },
+    "retry": "Thử lại"
   },
   "menu": {
     "title": "Thực đơn",

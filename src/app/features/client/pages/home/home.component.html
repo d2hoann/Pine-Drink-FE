@@ -1,197 +1,229 @@
-<section class="hero-section">
-  <div class="hero-copy">
-    <span class="eyebrow">{{ 'home.hero.eyebrow' | translate }}</span>
-    <h1>{{ 'home.hero.title' | translate }}</h1>
-    <p>{{ 'home.hero.description' | translate }}</p>
-    <div class="hero-actions">
-      <button class="primary-button" (click)="navigateToMenu()">{{ 'home.hero.orderNow' | translate }}</button>
-      <button class="secondary-button" (click)="navigateToStores()">{{ 'home.hero.selectBranch' | translate }}</button>
-    </div>
-    <div class="hero-stats">
-      <span><strong>4.9/5</strong> {{ 'home.hero.rating' | translate }}</span>
-      <span><strong>25+</strong> {{ 'home.hero.branches' | translate }}</span>
-      <span><strong>12 phút</strong> {{ 'home.hero.readyTime' | translate }}</span>
-    </div>
-  </div>
-  <div class="hero-visual">
-    <div class="drink-card main-drink" *ngIf="heroProduct as product" [attr.data-active-index]="activeHeroIndex">
-      <span class="pour-fill" aria-hidden="true"></span>
-      <span class="pour-gloss" aria-hidden="true"></span>
-      <img *ngIf="product.imageUrl" [src]="product.imageUrl" [alt]="product.name" />
-      <div *ngIf="!product.imageUrl" class="hero-image-fallback">
-        <span class="material-symbols-outlined">local_cafe</span>
-      </div>
-      <span>{{ getProductBadge(product) || 'Tươi hôm nay' }}</span>
-      <div class="hero-dots" *ngIf="bestSellerProducts.length > 1">
-        <i *ngFor="let item of bestSellerProducts; let i = index" [class.active]="i === activeHeroIndex"></i>
+<section class="pine-hero" aria-labelledby="pine-hero-heading">
+  <div class="home-frame hero-layout">
+    <div class="hero-copy">
+      <p class="hero-kicker"><span aria-hidden="true"></span>{{ 'home.hero.eyebrow' | translate }}</p>
+      <h1 id="pine-hero-heading">
+        <span><span>{{ 'home.hero.title' | translate }}</span></span>
+        <em><span>{{ 'home.hero.accent' | translate }}</span></em>
+      </h1>
+      <p class="hero-description">{{ 'home.hero.description' | translate }}</p>
+      <div class="hero-actions">
+        <button type="button" class="home-button home-button--lime" (click)="navigateToMenu()">
+          {{ 'home.hero.orderNow' | translate }}
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+        </button>
+        <button type="button" class="home-button home-button--outline" (click)="exploreFeatured()">
+          {{ 'home.hero.explore' | translate }}
+          <span class="material-symbols-outlined" aria-hidden="true">south</span>
+        </button>
       </div>
     </div>
-    <div class="floating-note">{{ 'home.hero.noQueue' | translate }}</div>
-  </div>
-</section>
-
-<section class="quick-order" [attr.aria-label]="'home.quickOrder.startOrder' | translate" *ngIf="selectedBranch">
-  <div>
-    <span class="material-symbols-outlined">location_on</span>
-    <strong>{{ selectedBranch.name }}</strong>
-    <small>{{ 'home.quickOrder.nearestBranch' | translate }} - {{ selectedBranch.address || 'Pine Drink' }}</small>
-  </div>
-  <div class="order-toggle">
-    <button
-      type="button"
-      [class.active]="orderMode === 'PICKUP'"
-      [disabled]="!canUseOrderMode('PICKUP')"
-      (click)="selectOrderMode('PICKUP')">
-      {{ 'home.quickOrder.pickupAtStore' | translate }}
-    </button>
-    <button
-      type="button"
-      [class.active]="orderMode === 'DELIVERY'"
-      [disabled]="!canUseOrderMode('DELIVERY')"
-      (click)="selectOrderMode('DELIVERY')">
-      {{ 'home.quickOrder.delivery' | translate }}
-    </button>
-  </div>
-  <button class="primary-button compact" (click)="navigateToMenu()">{{ 'home.quickOrder.startOrder' | translate
-    }}</button>
-</section>
-
-<section class="home-promise" aria-label="Cam kết phục vụ của Pine Drink">
-  <article>
-    <span>01</span>
-    <strong>Nguyên liệu tươi</strong>
-    <p>Thực đơn đồng bộ từ hệ thống, chỉ hiển thị món đang bán.</p>
-  </article>
-  <article>
-    <span>02</span>
-    <strong>Pha chế nhanh</strong>
-    <p>Ưu tiên trải nghiệm đặt món gọn, rõ giá, rõ trạng thái.</p>
-  </article>
-  <article>
-    <span>03</span>
-    <strong>Chuẩn Pine</strong>
-    <p>Matcha, trái cây và đồ uống đặc trưng được cập nhật mỗi ngày.</p>
-  </article>
-</section>
-
-<section class="section-block product-section" id="products">
-  <div class="section-heading">
-    <div>
-      <span class="eyebrow">{{ 'home.bestSellers.eyebrow' | translate }}</span>
-      <h2>{{ 'home.bestSellers.title' | translate }}</h2>
-    </div>
-    <a href="#promo" style="cursor: pointer;">{{ 'home.bestSellers.getPromo' | translate }}</a>
-  </div>
-  <div class="product-grid">
-    <article *ngFor="let product of bestSellerProducts" class="product-card">
-      <div class="product-image" (click)="addToCart(product)" style="cursor: pointer;">
-        <img *ngIf="product.imageUrl" [src]="product.imageUrl" [alt]="product.name" />
-        <div *ngIf="!product.imageUrl" class="product-image-fallback">
-          <span class="material-symbols-outlined">local_cafe</span>
-        </div>
-        <span *ngIf="getProductBadge(product)">{{ getProductBadge(product) }}</span>
-      </div>
-      <div class="product-body">
-        <div class="product-meta">
-          <span>{{ product.categoryName }}</span>
-          <span *ngIf="product.preparationMinutes">
-            <span class="material-symbols-outlined">schedule</span>
-            {{ product.preparationMinutes }} phút
-          </span>
-        </div>
-        <h3 (click)="addToCart(product)" style="cursor: pointer;">{{ product.name }}</h3>
-        <p>{{ product.description }}</p>
-        <div class="product-footer">
-          <strong>{{ formatPrice(product.price) }}</strong>
-          <button type="button" (click)="addToCart(product)">
-            <span class="material-symbols-outlined">add</span>
-          </button>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-disc"></div>
+      <div class="hero-orbit hero-orbit--wide"></div>
+      <div class="hero-orbit hero-orbit--small"></div>
+      <span class="hero-spark hero-spark--top material-symbols-outlined">auto_awesome</span>
+      <span class="hero-spark hero-spark--bottom material-symbols-outlined">auto_awesome</span>
+      <div class="hero-drift">
+        <div class="hero-entrance">
+          <img src="assets/home/pine-drinks-hero.webp" width="1254" height="1254" alt="" fetchpriority="high" />
         </div>
       </div>
-    </article>
-  </div>
-</section>
-
-<section class="section-block" id="promo">
-  <div class="section-heading">
-    <div>
-      <span class="eyebrow">{{ 'home.promos.eyebrow' | translate }}</span>
-      <h2>{{ 'home.promos.title' | translate }}</h2>
     </div>
   </div>
-  <div class="promo-row">
-    <article *ngFor="let promo of vouchers; let i = index" class="promo-card" [class.primary]="i === 0">
-      <span>{{ promo.code }}</span>
-      <h3>{{ promo.name }}</h3>
-      <p>{{ promo.description }}</p>
-      <button type="button" (click)="applyVoucher(promo.code)">{{ 'home.promos.getOffer' | translate }}</button>
-    </article>
-  </div>
+  <button type="button" class="hero-scroll" [attr.aria-label]="'home.hero.explore' | translate" (click)="exploreFeatured()">
+    <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
+  </button>
 </section>
 
-<section class="section-block how-section">
-  <div class="step-card">
-    <span>01</span>
-    <h3>{{ 'home.howItWorks.step1Title' | translate }}</h3>
-    <p>{{ 'home.howItWorks.step1Desc' | translate }}</p>
-  </div>
-  <div class="step-card">
-    <span>02</span>
-    <h3>{{ 'home.howItWorks.step2Title' | translate }}</h3>
-    <p>{{ 'home.howItWorks.step2Desc' | translate }}</p>
-  </div>
-  <div class="step-card">
-    <span>03</span>
-    <h3>{{ 'home.howItWorks.step3Title' | translate }}</h3>
-    <p>{{ 'home.howItWorks.step3Desc' | translate }}</p>
-  </div>
-  <div class="step-card">
-    <span>04</span>
-    <h3>{{ 'home.howItWorks.step4Title' | translate }}</h3>
-    <p>{{ 'home.howItWorks.step4Desc' | translate }}</p>
-  </div>
-</section>
-
-<section class="section-block" id="stores">
-  <div class="section-heading">
-    <div>
-      <span class="eyebrow">{{ 'home.stores.eyebrow' | translate }}</span>
-      <h2>{{ 'home.stores.title' | translate }}</h2>
-    </div>
-    <a (click)="navigateToStores()" style="cursor: pointer;">{{ 'home.stores.viewAll' | translate }}</a>
-  </div>
-  <div class="store-grid">
-    <article *ngFor="let store of nearbyBranches; let i = index" class="store-card">
-      <div class="store-card__visual">
-        <span class="material-symbols-outlined">storefront</span>
-      </div>
+<section class="order-bar" *ngIf="selectedBranch as branch" [attr.aria-label]="'home.quickOrder.startOrder' | translate">
+  <div class="home-frame order-layout">
+    <div class="order-location">
+      <span class="order-pin material-symbols-outlined" aria-hidden="true">location_on</span>
       <div>
-        <span class="store-badge">{{ getBranchDistance(i) }}</span>
-        <h3>{{ store.name }}</h3>
-        <p class="store-address">
-          <span class="material-symbols-outlined">location_on</span>
-          {{ store.address || 'Chưa cập nhật địa chỉ' }}
-        </p>
-        <div class="store-meta-list">
-          <small>
-            <span class="material-symbols-outlined">schedule</span>
-            {{ getBranchHours(store) }}
-          </small>
-          <small>
-            <span class="material-symbols-outlined">timer</span>
-            Chuẩn bị {{ store.averagePreparationMinutes || 15 }} phút
-          </small>
-          <small>
-            <span class="material-symbols-outlined">room_service</span>
-            {{ getBranchServices(store) }}
-          </small>
-          <small>
-            <span class="material-symbols-outlined">call</span>
-            {{ getBranchContact(store) }}
-          </small>
-        </div>
-        <button type="button" (click)="selectBranch(store)">{{ 'home.stores.orderHere' | translate }}</button>
+        <strong>{{ branch.name }}</strong>
+        <small *ngIf="branch.address">{{ branch.address }}</small>
       </div>
+    </div>
+    <div class="order-modes" role="group" [attr.aria-label]="'home.quickOrder.mode' | translate">
+      <button type="button" [attr.aria-pressed]="orderMode === 'PICKUP'"
+        [disabled]="!canUseOrderMode('PICKUP')" (click)="selectOrderMode('PICKUP')">
+        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+        {{ 'home.quickOrder.pickupAtStore' | translate }}
+      </button>
+      <button type="button" [attr.aria-pressed]="orderMode === 'DELIVERY'"
+        [disabled]="!canUseOrderMode('DELIVERY')" (click)="selectOrderMode('DELIVERY')">
+        <span class="material-symbols-outlined" aria-hidden="true">delivery_dining</span>
+        {{ 'home.quickOrder.delivery' | translate }}
+      </button>
+    </div>
+    <button type="button" class="home-link order-change" (click)="navigateToStores()">
+      {{ 'home.hero.selectBranch' | translate }}
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+    </button>
+  </div>
+</section>
+
+<section class="feature-section" id="products" aria-labelledby="pine-products-heading" [attr.data-tone]="featuredIndex">
+  <div class="home-frame home-section">
+    <header class="home-heading" data-reveal>
+      <h2 id="pine-products-heading">{{ 'home.bestSellers.title' | translate }}</h2>
+      <button type="button" class="home-link" (click)="navigateToMenu()">
+        {{ 'home.categories.viewAll' | translate }}
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+      </button>
+    </header>
+
+    <div class="home-status" *ngIf="loadingProducts" role="status">{{ 'home.bestSellers.loading' | translate }}</div>
+    <div class="home-status" *ngIf="!loadingProducts && !featuredProducts.length">
+      <p role="status">{{ (productError ? 'home.bestSellers.error' : 'home.bestSellers.empty') | translate }}</p>
+      <button type="button" class="home-button home-button--dark" (click)="productError ? loadProducts() : navigateToMenu()">
+        {{ (productError ? 'home.retry' : 'home.categories.viewAll') | translate }}
+      </button>
+    </div>
+
+    <div class="featured-carousel" *ngIf="featuredProducts.length" [class.has-controls]="featuredProducts.length > 1"
+      [class.slide-backwards]="slideDirection < 0" (keydown.arrowleft)="moveSlideWithKey($event, -1)"
+      (keydown.arrowright)="moveSlideWithKey($event, 1)">
+      <button *ngIf="featuredProducts.length > 1" type="button" class="carousel-arrow carousel-prev"
+        [attr.aria-label]="'home.bestSellers.previous' | translate" (click)="moveSlide(-1)">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+      </button>
+      <div class="carousel-stage" (pointermove)="tiltCard($event)" (pointerleave)="resetTilt($event)"
+        (touchstart)="startSwipe($event)" (touchend)="endSwipe($event)">
+        <ng-container *ngFor="let product of featuredProducts; index as index; trackBy: trackProduct">
+          <div *ngIf="index === featuredIndex || index === previousFeaturedIndex" class="featured-layer"
+            [class.slide-out]="index !== featuredIndex" [class.slide-in]="index === featuredIndex && slideDirection !== 0"
+            [attr.inert]="index === featuredIndex ? null : ''" [attr.aria-hidden]="index === featuredIndex ? null : 'true'"
+            (animationend)="finishSlide($event, index)">
+            <article class="featured-slide">
+              <div class="drink-stage">
+                <div class="drink-stage-orbit" aria-hidden="true"></div>
+                <div class="drink-photo" [class.drink-photo--empty]="!product.imageUrl || failedProductImages.has(product.id)">
+                  <span class="material-symbols-outlined" aria-hidden="true">local_cafe</span>
+                  <img *ngIf="product.imageUrl && !failedProductImages.has(product.id)" [src]="product.imageUrl"
+                    [alt]="product.name" loading="lazy" decoding="async" (error)="failedProductImages.add(product.id)" />
+                </div>
+              </div>
+              <div class="featured-copy">
+                <p class="featured-category" *ngIf="product.categoryName">{{ product.categoryName }}</p>
+                <h3>{{ product.name }}</h3>
+                <p class="featured-description" *ngIf="product.description">{{ product.description }}</p>
+                <strong class="featured-price">{{ formatPrice(product.price) }}</strong>
+                <button type="button" class="home-button home-button--dark" (click)="openProduct(product)">
+                  {{ 'home.bestSellers.viewProduct' | translate }}
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+                </button>
+              </div>
+            </article>
+          </div>
+        </ng-container>
+      </div>
+      <button *ngIf="featuredProducts.length > 1" type="button" class="carousel-arrow carousel-next"
+        [attr.aria-label]="'home.bestSellers.next' | translate" (click)="moveSlide(1)">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+      </button>
+      <div class="carousel-choices" *ngIf="featuredProducts.length > 1" role="group"
+        [attr.aria-label]="'home.bestSellers.chooseProduct' | translate">
+        <button type="button" *ngFor="let product of featuredProducts; index as index; trackBy: trackProduct"
+          [attr.aria-pressed]="index === featuredIndex" [attr.aria-label]="product.name" [title]="product.name"
+          (click)="selectSlide(index)"></button>
+      </div>
+      <span class="sr-only" aria-live="polite">{{ featuredProducts[featuredIndex].name }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="order-guide" aria-labelledby="pine-guide-heading">
+  <div class="home-frame home-section">
+    <header class="home-heading" data-reveal>
+      <h2 id="pine-guide-heading">{{ 'home.howItWorks.title' | translate }}</h2>
+      <button type="button" class="home-link" (click)="navigateToMenu()">
+        {{ 'home.quickOrder.startOrder' | translate }}
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+      </button>
+    </header>
+    <div class="guide-grid">
+      <article class="guide-reveal" data-reveal (pointermove)="tiltCard($event)" (pointerleave)="resetTilt($event)">
+        <div class="guide-card">
+          <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+          <h3>{{ 'home.howItWorks.step1Title' | translate }}</h3>
+          <p>{{ 'home.howItWorks.step1Desc' | translate }}</p>
+        </div>
+      </article>
+      <article class="guide-reveal" data-reveal (pointermove)="tiltCard($event)" (pointerleave)="resetTilt($event)">
+        <div class="guide-card">
+          <span class="material-symbols-outlined" aria-hidden="true">local_cafe</span>
+          <h3>{{ 'home.howItWorks.step2Title' | translate }}</h3>
+          <p>{{ 'home.howItWorks.step2Desc' | translate }}</p>
+        </div>
+      </article>
+      <article class="guide-reveal" data-reveal (pointermove)="tiltCard($event)" (pointerleave)="resetTilt($event)">
+        <div class="guide-card">
+          <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+          <h3>{{ 'home.howItWorks.step3Title' | translate }}</h3>
+          <p>{{ 'home.howItWorks.step3Desc' | translate }}</p>
+        </div>
+      </article>
+      <article class="guide-reveal" data-reveal (pointermove)="tiltCard($event)" (pointerleave)="resetTilt($event)">
+        <div class="guide-card">
+          <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+          <h3>{{ 'home.howItWorks.step4Title' | translate }}</h3>
+          <p>{{ 'home.howItWorks.step4Desc' | translate }}</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="home-frame home-section" aria-labelledby="pine-stores-heading">
+  <header class="home-heading" data-reveal>
+    <h2 id="pine-stores-heading">{{ 'home.stores.title' | translate }}</h2>
+    <button type="button" class="home-link" (click)="navigateToStores()">
+      {{ 'home.stores.viewAll' | translate }}
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+    </button>
+  </header>
+  <div class="home-status" *ngIf="loadingBranches" role="status">{{ 'home.stores.loading' | translate }}</div>
+  <div class="home-status" *ngIf="!loadingBranches && !nearbyBranches.length">
+    <p role="status">{{ (branchError ? 'home.stores.error' : 'home.stores.empty') | translate }}</p>
+    <button *ngIf="branchError" type="button" class="home-button home-button--dark" (click)="loadBranches()">{{ 'home.retry' | translate }}</button>
+  </div>
+  <div class="store-list" *ngIf="nearbyBranches.length">
+    <article class="store-tile" *ngFor="let store of nearbyBranches">
+      <div class="store-icon"><span class="material-symbols-outlined" aria-hidden="true">storefront</span></div>
+      <div class="store-copy">
+        <h3>{{ store.name }}</h3>
+        <p *ngIf="store.address">{{ store.address }}</p>
+        <p><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ getBranchHours(store) }}</p>
+        <p *ngIf="store.phone || store.email">
+          <span class="material-symbols-outlined" aria-hidden="true">call</span>{{ store.phone || store.email }}
+        </p>
+      </div>
+      <button type="button" class="home-link" (click)="orderAtBranch(store)">
+        {{ 'home.stores.orderHere' | translate }}
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+      </button>
     </article>
   </div>
+
+  <aside class="offers-panel" aria-labelledby="pine-offers-heading">
+    <div class="offers-copy">
+      <h2 id="pine-offers-heading">{{ 'home.promos.title' | translate }}</h2>
+      <a class="home-button home-button--dark" routerLink="/promotions">
+        {{ 'home.promos.viewAll' | translate }}
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+      </a>
+    </div>
+    <div class="voucher-list" *ngIf="vouchers.length">
+      <article *ngFor="let promo of vouchers">
+        <div><span>{{ promo.code }}</span><h3>{{ promo.name }}</h3></div>
+        <button type="button" class="home-link" [attr.aria-label]="('home.promos.getOffer' | translate) + ' ' + promo.code"
+          (click)="applyVoucher(promo.code)">
+          <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+        </button>
+      </article>
+    </div>
+    <span class="offers-motif material-symbols-outlined" *ngIf="!vouchers.length" aria-hidden="true">local_offer</span>
+  </aside>
 </section>

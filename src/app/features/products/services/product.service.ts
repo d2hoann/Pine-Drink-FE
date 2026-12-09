@@ -18,7 +18,9 @@ export class ProductService {
 
   constructor(private readonly http: HttpClient) {}
 
-  getProductSummaries(page: number, size: number, keyword?: string, categoryId?: string, status?: string): Observable<PageResponse<ProductSummary>> {
+  getProductSummaries(
+    page: number, size: number, keyword?: string, categoryId?: string, status?: string, showPageLoading = true
+  ): Observable<PageResponse<ProductSummary>> {
     let params = new HttpParams()
       .set('page', page)
       .set('size', size);
@@ -27,7 +29,7 @@ export class ProductService {
     if (categoryId) { params = params.set('categoryId', categoryId); }
     if (status) { params = params.set('status', status); }
 
-    return this.getSummaryPage(params, page, size);
+    return this.getSummaryPage(params, page, size, showPageLoading ? undefined : { 'X-Skip-Loading': 'true' });
   }
 
   getProductPickerPage(page: number, keyword: string, showPageLoading: boolean): Observable<PageResponse<ProductSummary>> {

@@ -346,7 +346,12 @@
     color: var(--ui-text);
     font-size: var(--ui-fs-base);
   }
-  app-combobox .combo-field { min-height: 30px; }
+  app-combobox .combo-field {
+    min-height: var(--admin-combobox-height, 30px);
+    border-color: var(--admin-combobox-border, var(--ui-border));
+    border-radius: var(--admin-combobox-radius, var(--ui-radius-sm));
+    font-size: var(--admin-combobox-font-size, var(--ui-fs-base));
+  }
   app-combobox .combo-field input { padding: 4px 8px; }
   app-combobox .combo-field:focus-within { border-color: var(--ui-primary); box-shadow: var(--ui-focus); }
   app-combobox .combo-field button { color: var(--ui-primary); }

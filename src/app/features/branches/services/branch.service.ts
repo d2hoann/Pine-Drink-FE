@@ -28,10 +28,12 @@ export class BranchService {
       .pipe(map((response) => this.normalizePageResponse(response.data, page, size)));
   }
 
-  getActiveBranches(page = 0, size = 100): Observable<PageResponse<Branch>> {
+  getActiveBranches(page = 0, size = 100, showPageLoading = true): Observable<PageResponse<Branch>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http
-      .get<BaseResponse<PageResponse<Branch> | Branch[]>>(`${this.apiUrl}/active`, { params })
+      .get<BaseResponse<PageResponse<Branch> | Branch[]>>(`${this.apiUrl}/active`, {
+        params, headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
+      })
       .pipe(
         map((response) => {
           const pageResponse = this.normalizePageResponse(response.data, page, size);
@@ -91,9 +93,11 @@ export class BranchService {
     return this.http.delete<BaseResponse<null>>(`${this.apiUrl}/${id}`).pipe(map(() => void 0));
   }
 
-  getBranchHours(branchId: string): Observable<BranchHours[]> {
+  getBranchHours(branchId: string, showPageLoading = true): Observable<BranchHours[]> {
     return this.http
-      .get<BaseResponse<BranchHours[]>>(`${this.apiUrl}/${branchId}/hours`)
+      .get<BaseResponse<BranchHours[]>>(`${this.apiUrl}/${branchId}/hours`, {
+        headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
+      })
       .pipe(map((response) => response.data || []));
   }
 
