@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, NgZone } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -6,6 +5,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 
 import { AccessControlService } from '../../core/services/access-control.service';
 import { AuthService } from '../../core/services/auth.service';
+import { SharedModule } from '../../shared/shared.module';
 import { AdminLayoutComponent } from './admin-layout.component';
 
 @Component({ standalone: true, template: '' })
@@ -25,7 +25,7 @@ describe('AdminLayoutComponent module navigation', () => {
     await TestBed.configureTestingModule({
       declarations: [AdminLayoutComponent],
       imports: [
-        CommonModule,
+        SharedModule,
         RouterTestingModule.withRoutes([
           { path: 'admin/dashboard', component: RoutedPage },
           { path: 'admin/orders', component: RoutedPage },
@@ -65,6 +65,8 @@ describe('AdminLayoutComponent module navigation', () => {
 
   it('reveals only the selected module and keeps focus without navigating', async () => {
     await go('/admin/dashboard');
+    fixture.componentInstance.toggleSidebar();
+    fixture.detectChanges();
     expect(submenu('hr').hidden).toBeTrue();
     expect(submenu('operations').hidden).toBeTrue();
 
@@ -77,6 +79,9 @@ describe('AdminLayoutComponent module navigation', () => {
     expect(document.activeElement).toBe(hr);
     expect(submenu('hr').hidden).toBeFalse();
     expect(submenu('hr').querySelectorAll('a').length).toBe(4);
+    expect(hr.querySelector('.module-link__icon')).not.toBeNull();
+    expect(submenu('hr').querySelector('.module-link__icon')).toBeNull();
+    expect(element('a[href="/admin/dashboard"][aria-current="page"] .module-link__icon')).not.toBeNull();
     expect(router.url).toBe('/admin/dashboard');
 
     trigger('operations').click();

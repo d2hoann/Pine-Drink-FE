@@ -59,12 +59,9 @@
           <span class="priority-label">{{ (order.priority || 'NORMAL') | businessLabel:'priority' }}</span>
         </td>
         <td class="col-actions">
-          <button class="btn-icon" (click)="$event.stopPropagation(); actionClick.emit({order: order, type: 'more'})">
-            <span class="material-symbols-outlined">more_vert</span>
-          </button>
+          <button appAdminAction="more" [rowAction]="true" [iconOnly]="true" (click)="actionClick.emit({order: order, type: 'more'})" aria-label="Thao tác với đơn hàng" title="Thao tác với đơn hàng"></button>
         </td>
       </tr>
     </tbody>
   </table>
 </div>
-  

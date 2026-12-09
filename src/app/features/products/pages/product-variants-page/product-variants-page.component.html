@@ -1,173 +1,128 @@
 <section class="variants-page">
-  <header class="page-header">
-    <div>
-      <span class="eyebrow">Biến thể sản phẩm</span>
-      <h1>Biến thể sản phẩm</h1>
-      <p>Quản lý kích cỡ, giá cộng thêm và trạng thái hiển thị theo từng sản phẩm.</p>
-    </div>
-    <div class="header-actions">
-      <button id="refresh-variants-btn" type="button" class="btn ghost" (click)="refresh()" [disabled]="loading || productLoading">
-        <span class="material-symbols-outlined">refresh</span>
-        Làm mới
-      </button>
-      <button id="create-default-sizes-btn" type="button" class="btn soft" (click)="createDefaultSizeSet()" [disabled]="!selectedProductId || saving || loading">
-        <span class="material-symbols-outlined">auto_awesome</span>
-        Tạo các kích cỡ M, L và XL
-      </button>
-      <button id="open-create-variant-btn" type="button" class="btn primary" (click)="openCreateDrawer()" [disabled]="!selectedProductId">
-        <span class="material-symbols-outlined">add</span>
-        Thêm biến thể
-      </button>
-    </div>
-  </header>
+  <app-card [flush]="true">
+    <app-page-header title="Biến thể sản phẩm"></app-page-header>
 
-  <div class="alert" *ngIf="errorMessage">
-    <span class="material-symbols-outlined">error</span>
+    <div class="ui-alert--error" role="alert" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error</span>
     {{ errorMessage }}
-  </div>
+    </div>
 
-  <section class="product-panel">
-    <label class="product-picker">
-      <span>Sản phẩm</span>
-      <app-combobox inputId="variant-product-select" [ngModel]="selectedProductId" (ngModelChange)="onProductChange($event)" [disabled]="productLoading || !products.length" label="Sản phẩm" placeholder="Sản phẩm">
-        <ng-template comboOption value="" [disabled]="true" label="{{ productLoading ? 'Đang tải sản phẩm...' : 'Chọn sản phẩm' }}"></ng-template>
-        <ng-template comboOption *ngFor="let product of products; trackBy: trackProduct" [value]="product.id" label="{{ product.name }} · {{ product.code }}"></ng-template>
-      </app-combobox>
-    </label>
+    <div toolbar class="ui-toolbar ui-toolbar--fields">
+      <button appAdminAction="refresh" id="refresh-variants-btn" type="button" (click)="refresh()" [disabled]="loading || productPicker.loading" title="Làm mới">Làm mới</button>
+      <button appAdminAction="add" id="create-default-sizes-btn" type="button" (click)="createDefaultSizeSet()" [disabled]="!selectedProductId || saving || loading" title="Tạo các kích cỡ M, L và XL">Tạo các kích cỡ M, L và XL</button>
+      <button appAdminAction="add" id="open-create-variant-btn" type="button" (click)="openCreateDrawer()" [disabled]="!selectedProductId" title="Thêm biến thể">Thêm biến thể</button>
+      <label class="ui-field admin-product-picker" for="variant-product-select">
+        <span>Sản phẩm</span>
+        <app-product-picker #productPicker inputId="variant-product-select"
+          (productChange)="onProductChange($event)"></app-product-picker>
+      </label>
+    </div>
 
-    <div class="selected-product" *ngIf="selectedProduct as product">
+    <div class="ui-alert--error" role="alert" *ngIf="!selectedProductId && productPicker.loadFailed">
+      Không tải được danh sách sản phẩm.
+    </div>
+
+    <section class="empty-inline" *ngIf="productPicker.emptyCatalog">
+      <span class="material-symbols-outlined">local_cafe</span>
       <div>
-        <strong>{{ product.name }}</strong>
-        <span>{{ product.categoryName || 'Chưa gắn danh mục' }} · Giá gốc {{ formatCurrency(product.price) }}</span>
+        <h2>Chưa có sản phẩm</h2>
+        <p>Bạn cần tạo sản phẩm trước khi cấu hình biến thể.</p>
       </div>
-      <em>{{ product.code }}</em>
-    </div>
-  </section>
-
-  <section class="empty-inline" *ngIf="!productLoading && !products.length">
-    <span class="material-symbols-outlined">local_cafe</span>
-    <div>
-      <h2>Chưa có sản phẩm</h2>
-      <p>Bạn cần tạo sản phẩm trước khi cấu hình biến thể.</p>
-    </div>
-    <a class="btn primary" routerLink="/admin/products">
-      <span class="material-symbols-outlined">arrow_forward</span>
+      <a class="ui-btn ui-btn--add" routerLink="/admin/products" title="Đi tới trang sản phẩm">
+        <span class="material-symbols-outlined">arrow_forward</span>
       Đi tới trang sản phẩm
-    </a>
-  </section>
+      </a>
+    </section>
 
-  <section class="stats-row">
-    <article><span>Tổng</span><strong>{{ pageData.totalElements }}</strong></article>
-    <article><span>Đang bật</span><strong>{{ activeCount }}</strong></article>
-    <article><span>Đang ẩn</span><strong>{{ inactiveCount }}</strong></article>
-  </section>
+    <p class="ui-summary">Tổng: {{ pageData.totalElements }} · Trang này: {{ activeCount }} đang bật, {{ inactiveCount }} đang ẩn</p>
 
-  <section class="variants-card" [class.is-loading]="loading">
-    <div class="table-headline">
-      <div>
-        <h2>Danh sách biến thể</h2>
-        <p *ngIf="selectedProduct">{{ selectedProduct.name }} · {{ pageData.totalElements }} biến thể</p>
-        <p *ngIf="!selectedProduct">Chọn sản phẩm để xem biến thể.</p>
+    <section class="variants-card" [class.is-loading]="loading">
+      <p class="ui-summary" *ngIf="loading || (!selectedProductId && productPicker.loading)" role="status">Đang tải…</p>
+      <div class="compact-empty" *ngIf="!loading && selectedProductId && !variants.length">
+        <span class="material-symbols-outlined">tune</span>
+        <h3>Chưa có biến thể</h3>
+        <p>Thêm kích cỡ hoặc biến thể để khách hàng lựa chọn khi đặt món.</p>
+        <div>
+          <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Thêm biến thể">Thêm biến thể</button>
+          <button appAdminAction="add" type="button" (click)="createDefaultSizeSet()" [disabled]="saving" title="Tạo các kích cỡ M, L và XL">Tạo các kích cỡ M, L và XL</button>
+        </div>
       </div>
-      <span class="loading-pill" *ngIf="loading || productLoading">Đang tải...</span>
-    </div>
 
-    <div class="compact-empty" *ngIf="!loading && selectedProductId && !variants.length && products.length">
-      <span class="material-symbols-outlined">tune</span>
-      <h3>Chưa có biến thể</h3>
-      <p>Thêm kích cỡ hoặc biến thể để khách hàng lựa chọn khi đặt món.</p>
-      <div>
-        <button type="button" class="btn primary" (click)="openCreateDrawer()">
-          <span class="material-symbols-outlined">add</span>
-          Thêm biến thể
-        </button>
-        <button type="button" class="btn soft" (click)="createDefaultSizeSet()" [disabled]="saving">
-          <span class="material-symbols-outlined">auto_awesome</span>
-          Tạo các kích cỡ M, L và XL
-        </button>
-      </div>
-    </div>
-
-    <div class="table-wrap" *ngIf="variants.length">
-      <table class="variants-table">
-        <thead>
-          <tr>
-            <th>Tên biến thể</th>
-            <th>Giá cộng thêm</th>
-            <th>Thứ tự hiển thị</th>
-            <th>Trạng thái</th>
-            <th style="text-align: center;">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            *ngFor="let variant of variants; trackBy: trackVariant"
-            class="variant-row"
-            tabindex="0"
-            role="button"
-            [attr.aria-label]="'Xem chi tiết ' + variant.variantName"
-            (click)="openEditDrawer(variant)"
-            (keydown.enter)="openEditDrawer(variant)"
-            (keydown.space)="openEditDrawer(variant); $event.preventDefault()">
-            <td data-label="Tên biến thể">
-              <div class="variant-name">
-                <span class="variant-avatar">{{ variant.sizeLabel || variant.variantName.charAt(0) }}</span>
-                <div>
-                  <strong>{{ variant.variantName }}</strong>
-                  <small>{{ variant.variantCode }} · Giá cuối {{ formatCurrency(variant.finalPrice) }}</small>
+      <div class="ui-table-wrap" *ngIf="variants.length">
+        <table class="ui-table variants-table">
+          <thead>
+            <tr>
+              <th>Tên biến thể</th>
+              <th>Giá cộng thêm</th>
+              <th>Thứ tự hiển thị</th>
+              <th>Trạng thái</th>
+              <th style="text-align: center;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let variant of variants; trackBy: trackVariant"
+              class="variant-row"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'Xem chi tiết ' + variant.variantName"
+              (click)="openEditDrawer(variant)"
+              (keydown.enter)="openEditDrawer(variant)"
+              (keydown.space)="openEditDrawer(variant); $event.preventDefault()">
+              <td data-label="Tên biến thể">
+                <div class="variant-name">
+                  <span class="variant-avatar">{{ variant.sizeLabel || variant.variantName.charAt(0) }}</span>
+                  <div>
+                    <strong>{{ variant.variantName }}</strong>
+                    <small>{{ variant.variantCode }} · Giá cuối {{ formatCurrency(variant.finalPrice) }}</small>
+                  </div>
                 </div>
-              </div>
-            </td>
-            <td data-label="Giá cộng thêm"><strong>{{ formatCurrency(variant.priceDelta) }}</strong></td>
-            <td data-label="Thứ tự"><span class="order-pill">#{{ variant.displayOrder }}</span></td>
-            <td data-label="Trạng thái">
-              <span class="status-badge" [class.inactive]="variant.status === 'INACTIVE'">
-                {{ variant.status === 'ACTIVE' ? 'Bật' : 'Ẩn' }}
-              </span>
-            </td>
-            <td data-label="Thao tác">
-              <div class="row-actions" style="justify-content: center;">
-                <button id="edit-variant-{{ variant.id }}" type="button" class="action-btn" (click)="$event.stopPropagation(); openEditDrawer(variant)">Sửa</button>
-                <button id="toggle-variant-{{ variant.id }}" type="button" class="action-btn" (click)="$event.stopPropagation(); toggleStatus(variant)">{{ variant.status === 'ACTIVE' ? 'Ẩn' : 'Bật' }}</button>
-                <button id="delete-variant-{{ variant.id }}" type="button" class="action-btn danger" (click)="$event.stopPropagation(); deleteVariant(variant)">Xóa</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+              </td>
+              <td data-label="Giá cộng thêm"><strong>{{ formatCurrency(variant.priceDelta) }}</strong></td>
+              <td data-label="Thứ tự"><span class="order-pill">#{{ variant.displayOrder }}</span></td>
+              <td data-label="Trạng thái">
+                <app-status-badge [status]="variant.status" [labels]="{ ACTIVE: 'Đang bật', INACTIVE: 'Tạm ẩn' }"></app-status-badge>
+              </td>
+              <td data-label="Thao tác">
+                <div class="ui-actions" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()" style="justify-content: center;">
+                  <button appAdminAction="edit" [rowAction]="true" id="edit-variant-{{ variant.id }}" type="button" (click)="openEditDrawer(variant)">Sửa</button>
 
-    <app-admin-pagination
-      *ngIf="pageData.totalElements > 0"
-      [page]="pageData.page"
-      [totalPages]="pageData.totalPages"
-      [totalItems]="pageData.totalElements"
-      [pageSize]="pageData.size"
-      [pageSizeOptions]="pageSizeOptions"
-      itemLabel="biến thể"
-      [disabled]="loading"
-      (pageChange)="changePage($event)"
-      (pageSizeChange)="changePageSize($event)">
-    </app-admin-pagination>
-  </section>
+                  <button appAdminAction="delete" [rowAction]="true" id="delete-variant-{{ variant.id }}" type="button" (click)="deleteVariant(variant)">Xóa</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-admin-pagination
+        *ngIf="pageData.totalElements > 0"
+        [page]="pageData.page"
+        [totalPages]="pageData.totalPages"
+        [totalItems]="pageData.totalElements"
+        [pageSize]="pageData.size"
+        [pageSizeOptions]="pageSizeOptions"
+        itemLabel="biến thể"
+        [disabled]="loading"
+        (pageChange)="changePage($event)"
+        (pageSizeChange)="changePageSize($event)">
+      </app-admin-pagination>
+    </section>
+  </app-card>
 </section>
 
-<div class="drawer-backdrop" *ngIf="drawerOpen" (click)="closeDrawer()"></div>
-<aside class="variant-drawer" [class.open]="drawerOpen" aria-label="Biểu mẫu biến thể">
-  <form [formGroup]="form" (ngSubmit)="saveVariant()">
-    <div class="drawer-head">
+<dialog #adminDialog *ngIf="drawerOpen" appAdminDialog class="ui-modal admin-form-modal" (click)="$event.target === adminDialog ? closeDrawer() : undefined" (cancel)="$event.preventDefault(); closeDrawer()" aria-label="Biểu mẫu biến thể">
+  <form [formGroup]="form" (ngSubmit)="saveVariant()" class="admin-modal-form">
+    <div class="ui-modal__head">
       <div>
-        <span class="eyebrow">{{ selectedVariant ? 'Cập nhật' : 'Tạo mới' }}</span>
         <h2>{{ selectedVariant ? selectedVariant.variantName : 'Thêm biến thể' }}</h2>
       </div>
-      <button id="close-variant-drawer-btn" type="button" class="icon-btn" (click)="closeDrawer()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
+      <button appAdminAction="close" [iconOnly]="true" id="close-variant-drawer-btn" type="button" (click)="closeDrawer()" aria-label="Đóng biểu mẫu biến thể" title="Đóng biểu mẫu biến thể"></button>
     </div>
 
     <label>Tên biến thể
       <input id="variant-name-input" type="text" formControlName="variantName" placeholder="Ví dụ: Kích cỡ L" />
-      <small *ngIf="form.controls.variantName.touched && form.controls.variantName.invalid">Tên biến thể bắt buộc, tối đa 100 ký tự.</small>
+      <small class="field-error" *ngIf="form.controls.variantName.touched && form.controls.variantName.invalid">Tên biến thể bắt buộc, tối đa 100 ký tự.</small>
     </label>
 
     <label>Nhãn kích cỡ
@@ -182,12 +137,16 @@
       <input id="variant-display-order-input" type="number" min="0" formControlName="displayOrder" />
     </label>
 
-    <div class="drawer-actions">
-      <button type="button" class="btn ghost" (click)="closeDrawer()" [disabled]="saving">Hủy</button>
-      <button id="save-variant-btn" type="submit" class="btn primary" [disabled]="saving">
-        <span class="material-symbols-outlined">save</span>
-        {{ saving ? 'Đang lưu...' : 'Lưu biến thể' }}
-      </button>
+    <label *ngIf="selectedVariant">Trạng thái
+      <app-combobox inputId="variant-status-input" formControlName="status" label="Trạng thái biến thể" placeholder="Trạng thái biến thể">
+        <ng-template comboOption value="ACTIVE" label="Bật"></ng-template>
+        <ng-template comboOption value="INACTIVE" label="Ẩn"></ng-template>
+      </app-combobox>
+    </label>
+
+    <div class="ui-modal__foot">
+      <button appAdminAction="cancel" type="button" (click)="closeDrawer()" [disabled]="saving" title="Hủy">Hủy</button>
+      <button appAdminAction="save" id="save-variant-btn" type="submit" [disabled]="saving" title="Lưu biến thể">{{ saving ? 'Đang lưu...' : 'Lưu biến thể' }}</button>
     </div>
   </form>
-</aside>
+</dialog>

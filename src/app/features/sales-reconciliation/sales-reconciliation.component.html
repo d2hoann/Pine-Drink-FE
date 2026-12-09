@@ -1,0 +1,247 @@
+<section class="ui-page">
+  <app-card [flush]="true">
+    <app-page-header title="Đối soát bán hàng và chốt quỹ">
+      <a *ngIf="canExport" actions class="ui-btn ui-btn--default" routerLink="/admin/reports/processes"
+         title="Xem tiến trình xuất báo cáo">
+        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>Tiến trình báo cáo
+      </a>
+    </app-page-header>
+
+    <nav class="reconciliation-tabs" aria-label="Nghiệp vụ đối soát" *ngIf="branches.length">
+      <button *ngFor="let tab of tabs" type="button" [attr.aria-current]="view === tab.id ? 'page' : null"
+              [disabled]="loading || exporting" (click)="changeView(tab.id)">{{ tab.label }}</button>
+    </nav>
+
+    <div class="ui-toolbar ui-toolbar--fields reconciliation-toolbar" *ngIf="branches.length">
+      <div class="ui-field branch-filter">
+        <label for="reconciliation-branch">Chi nhánh</label>
+        <app-combobox inputId="reconciliation-branch" label="Chi nhánh" placeholder="Chọn chi nhánh"
+                      [(ngModel)]="branchId" (ngModelChange)="reload()" [disabled]="loading || exporting">
+          <ng-template comboOption *ngFor="let item of branches" [value]="item.id"
+                       [label]="item.code + ' - ' + item.name"></ng-template>
+        </app-combobox>
+      </div>
+      <div class="ui-field" *ngIf="view !== 'history'">
+        <label for="reconciliation-date">Ngày đối soát</label>
+        <input id="reconciliation-date" type="date" class="ui-input" [max]="today"
+               [(ngModel)]="date" (change)="reload()" [disabled]="loading || exporting">
+      </div>
+      <ng-container *ngIf="view === 'history'">
+        <div class="ui-field">
+          <label for="closing-from">Từ ngày</label>
+          <input id="closing-from" type="date" class="ui-input" [(ngModel)]="fromDate"
+                 [max]="toDate || today" [disabled]="loading || exporting">
+        </div>
+        <div class="ui-field">
+          <label for="closing-to">Đến ngày</label>
+          <input id="closing-to" type="date" class="ui-input" [(ngModel)]="toDate"
+                 [min]="fromDate" [max]="today" [disabled]="loading || exporting">
+        </div>
+      </ng-container>
+      <button *ngIf="view === 'history'; else refreshButton" appAdminAction="filter" type="button"
+              [disabled]="loading || exporting" (click)="loadHistory(0)">Lọc</button>
+      <ng-template #refreshButton>
+        <button appAdminAction="refresh" type="button" [disabled]="loading || exporting || !date"
+                (click)="reload()">Làm mới</button>
+      </ng-template>
+      <ng-container *ngIf="canExport && (view === 'history' || (view === 'closing' && closing?.status === 'APPROVED'))">
+        <div class="export-actions" aria-label="Kết xuất chốt quỹ">
+          <button appAdminAction="export" type="button" [disabled]="loading || exporting || (view === 'history' && !historyRangeApplied)"
+                  (click)="export('PDF')" title="Xuất biên bản PDF">PDF</button>
+          <button appAdminAction="export" type="button" [disabled]="loading || exporting || (view === 'history' && !historyRangeApplied)"
+                  (click)="export('XLSX')" title="Xuất bảng kê Excel">Excel</button>
+        </div>
+      </ng-container>
+    </div>
+
+    <p *ngIf="loading" class="ui-summary" role="status">Đang tải dữ liệu…</p>
+    <p *ngIf="exporting" class="ui-summary" role="status">Đang kết xuất…</p>
+    <p class="ui-alert--error" *ngIf="error" role="alert">{{ error }}</p>
+    <p class="closing-notice" *ngIf="feedback" role="status">{{ feedback }}</p>
+    <p class="closing-notice" *ngIf="exportQueued" role="status">
+      Báo cáo đã vào hàng đợi. <a routerLink="/admin/reports/processes">Xem tiến trình</a>
+    </p>
+    <p *ngIf="!branches.length && !loading && !error" class="ui-summary">Tài khoản chưa được cấp quyền đối soát tại chi nhánh.</p>
+
+    <ng-container *ngIf="daily && view !== 'history'">
+      <div class="closing-summary">
+        <span class="ui-badge" [class.ui-badge--success]="closing?.status === 'APPROVED'"
+              [class.ui-badge--warning]="closing?.status === 'PENDING'">{{ statusLabel(closing) }}</span>
+        <ng-container *ngIf="view === 'reconciliation'">
+          <span>{{ txCount | number }} giao dịch đã thanh toán</span>
+          <span>Tổng tiền theo giao dịch <strong>{{ txAmount | number:'1.0-2' }} ₫</strong></span>
+        </ng-container>
+        <span *ngIf="closing">Gửi bởi <strong>{{ closing.submittedBy }}</strong> · {{ closing.submittedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+        <span *ngIf="closing?.approvedAt">Duyệt bởi <strong>{{ closing?.approvedBy }}</strong> · {{ closing?.approvedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+      <p *ngIf="daily.transactionsChanged" class="closing-notice closing-notice--warning" role="status">
+        {{ closing?.status === 'APPROVED'
+          ? 'Giao dịch trong ngày đã thay đổi sau khi chốt. Biên bản vẫn giữ số liệu đã duyệt.'
+          : 'Giao dịch trong ngày đã thay đổi. Cập nhật số thực nhận và gửi lại phiếu trước khi duyệt.' }}
+      </p>
+    </ng-container>
+
+    <ng-container *ngIf="view === 'reconciliation' && daily">
+      <div class="ui-table-wrap">
+        <table class="ui-table closing-table" aria-label="Đối soát theo kênh thanh toán">
+          <thead><tr>
+            <th scope="col">Kênh thanh toán</th>
+            <th scope="col" class="ui-td--numeric">Giao dịch</th>
+            <th scope="col" class="ui-td--numeric">Tiền theo giao dịch (₫)</th>
+            <th scope="col" class="ui-td--numeric">Thực nhận trên phiếu (₫)</th>
+            <th scope="col" class="ui-td--numeric">Chênh lệch trên phiếu (₫)</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let row of daily.totals">
+              <th scope="row">{{ labels[row.channel] }}</th>
+              <td class="ui-td--numeric">{{ row.transactionCount | number }}</td>
+              <td class="ui-td--numeric">{{ row.paidAmount | number:'1.0-2' }}</td>
+              <td class="ui-td--numeric">{{ (savedChannel(row.channel)?.actualAmount | number:'1.0-2') ?? '—' }}</td>
+              <td class="ui-td--numeric">{{ (savedChannel(row.channel)?.difference | number:'1.0-2') ?? '—' }}</td>
+            </tr>
+            <tr *ngIf="!daily.totals.length"><td colspan="5" class="closing-empty">Chưa có giao dịch thanh toán trong ngày đã chọn.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-toolbar closing-actions">
+        <button type="button" class="ui-btn ui-btn--primary" (click)="changeView('closing')" [disabled]="loading"
+                *ngIf="closing || branch?.canSubmit">{{ closing ? 'Mở phiếu chốt quỹ' : 'Lập phiếu chốt quỹ' }}</button>
+      </div>
+      <ng-container *ngIf="payments as result">
+        <h2 class="closing-subtitle">Giao dịch trong ngày</h2>
+        <div class="ui-table-wrap">
+          <table class="ui-table closing-table" aria-label="Giao dịch trong ngày">
+            <thead><tr>
+              <th scope="col">Mã đơn</th><th scope="col">Mã giao dịch</th>
+              <th scope="col">Kênh thanh toán</th><th scope="col">Thời điểm thanh toán</th>
+              <th scope="col" class="ui-td--numeric">Số tiền (₫)</th>
+            </tr></thead>
+            <tbody>
+              <tr *ngFor="let payment of result.content">
+                <th scope="row">{{ payment.orderCode }}</th><td>{{ payment.transactionCode }}</td>
+                <td>{{ channelLabel(payment.paymentMethod) }}</td><td>{{ payment.paidAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="ui-td--numeric">{{ payment.amount | number:'1.0-2' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <app-admin-pagination [page]="result.page" [totalPages]="result.totalPages" [totalItems]="result.totalElements"
+                              [pageSize]="result.size" [disabled]="loading" itemLabel="giao dịch"
+                              (pageChange)="loadPayments($event)" (pageSizeChange)="paymentPageSize = +$event; loadPayments(0)">
+        </app-admin-pagination>
+      </ng-container>
+    </ng-container>
+
+    <ng-container *ngIf="view === 'closing' && daily">
+      <ng-container *ngIf="closing?.status === 'APPROVED' || !branch?.canSubmit; else editClosing">
+        <ng-container *ngIf="closing as saved; else noClosing">
+          <ng-container *ngTemplateOutlet="closingTable; context: { $implicit: saved.channels }"></ng-container>
+          <p class="ui-summary closing-note" *ngIf="saved.note"><strong>Ghi chú</strong> {{ saved.note }}</p>
+        </ng-container>
+        <ng-template #noClosing><p class="ui-summary">Ngày này chưa có phiếu chốt quỹ.</p></ng-template>
+      </ng-container>
+      <ng-template #editClosing>
+        <ng-container *ngIf="branch?.canApprove && closing as saved">
+          <h2 class="closing-subtitle">Số liệu phiếu đang chờ duyệt</h2>
+          <ng-container *ngTemplateOutlet="closingTable; context: { $implicit: saved.channels }"></ng-container>
+          <p class="ui-summary closing-note" *ngIf="saved.note"><strong>Ghi chú</strong> {{ saved.note }}</p>
+        </ng-container>
+        <form #closingForm="ngForm" (ngSubmit)="closingForm.valid && submit()">
+          <div class="ui-toolbar opening-toolbar">
+            <label for="opening-cash">Tiền mặt đầu ngày (₫)</label>
+            <input id="opening-cash" name="openingCash" class="ui-input amount-input" type="number"
+                   [(ngModel)]="openingCash" required min="0" max="999999999999.99" step="0.01" [disabled]="loading">
+          </div>
+          <div class="ui-table-wrap">
+            <table class="ui-table closing-table" aria-label="Nhập số tiền thực nhận">
+              <thead><tr>
+                <th scope="col">Kênh thanh toán</th><th scope="col" class="ui-td--numeric">Dự kiến (₫)</th>
+                <th scope="col" class="ui-td--numeric">Thực nhận (₫)</th><th scope="col" class="ui-td--numeric">Chênh lệch (₫)</th>
+              </tr></thead>
+              <tbody>
+                <tr *ngFor="let channel of channels">
+                  <th scope="row"><label [attr.for]="'actual-' + channel">{{ labels[channel] }}</label></th>
+                  <td class="ui-td--numeric">{{ expected(channel) | number:'1.0-2' }}</td>
+                  <td class="ui-td--numeric">
+                    <input class="ui-input amount-input" [id]="'actual-' + channel" [name]="channel" type="number"
+                           [attr.aria-label]="'Thực nhận ' + labels[channel]" [(ngModel)]="actualAmounts[channel]"
+                           [required]="channel === 'CASH' || !!total(channel)" [disabled]="loading"
+                           min="0" max="999999999999.99" step="0.01" placeholder="—">
+                  </td>
+                  <td class="ui-td--numeric" [class.has-difference]="difference(channel)">{{ (difference(channel) | number:'1.0-2') ?? '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="ui-field note-field">
+            <label for="closing-note">Ghi chú chênh lệch</label>
+            <textarea id="closing-note" name="note" class="ui-input" [(ngModel)]="note" maxlength="500" rows="2"
+                      placeholder="Ghi lý do nếu có khoản thiếu, thừa hoặc đang chờ thanh toán" [disabled]="loading"></textarea>
+          </div>
+          <div class="ui-toolbar closing-actions">
+            <button type="submit" class="ui-btn ui-btn--primary" [disabled]="loading || closingForm.invalid">
+              {{ closing ? 'Cập nhật và gửi lại' : 'Gửi duyệt' }}
+            </button>
+          </div>
+        </form>
+      </ng-template>
+      <div class="ui-toolbar closing-actions" *ngIf="closing?.status === 'PENDING' && branch?.canApprove">
+        <button type="button" class="ui-btn ui-btn--primary" [disabled]="loading || daily.transactionsChanged"
+                (click)="approve()">Duyệt phiếu đã gửi</button>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="view === 'history' && historyRangeApplied && history as result">
+      <div class="ui-table-wrap">
+        <table class="ui-table closing-table" aria-label="Lịch sử chốt quỹ">
+          <thead><tr>
+            <th scope="col">Ngày đối soát</th><th scope="col">Trạng thái</th><th scope="col">Người gửi</th>
+            <th scope="col">Người duyệt</th><th scope="col" class="ui-td--numeric">Tiền mặt thực tế (₫)</th>
+            <th scope="col" class="ui-td--numeric">Chênh lệch quỹ (₫)</th>
+            <th scope="col" class="ui-td--numeric">Kênh lệch</th><th scope="col">Thao tác</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let row of result.content">
+              <th scope="row">{{ row.businessDate | date:'dd/MM/yyyy' }}</th>
+              <td><span class="ui-badge" [class.ui-badge--success]="row.status === 'APPROVED'"
+                        [class.ui-badge--warning]="row.status === 'PENDING'">{{ statusLabel(row) }}</span></td>
+              <td>{{ row.submittedBy }}</td><td>{{ row.approvedBy || '—' }}</td>
+              <td class="ui-td--numeric">{{ cash(row)?.actualAmount | number:'1.0-2' }}</td>
+              <td class="ui-td--numeric" [class.has-difference]="cash(row)?.difference">{{ cash(row)?.difference | number:'1.0-2' }}</td>
+              <td class="ui-td--numeric">{{ differenceCount(row) }}</td>
+              <td><button type="button" class="ui-btn ui-btn--default" (click)="openClosing(row)"
+                          [disabled]="loading || exporting">Mở phiếu</button></td>
+            </tr>
+            <tr *ngIf="!result.content.length"><td colspan="8" class="closing-empty">Khoảng ngày đã chọn chưa có phiếu chốt quỹ.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <app-admin-pagination *ngIf="result.totalElements" [page]="result.page" [totalPages]="result.totalPages"
+                            [totalItems]="result.totalElements" [pageSize]="result.size" [disabled]="loading || exporting"
+                            itemLabel="phiếu" (pageChange)="loadHistory($event)"
+                            (pageSizeChange)="historyPageSize = +$event; loadHistory(0)">
+      </app-admin-pagination>
+    </ng-container>
+  </app-card>
+</section>
+
+<ng-template #closingTable let-rows>
+  <div class="ui-table-wrap">
+    <table class="ui-table closing-table" aria-label="Số liệu phiếu chốt quỹ">
+      <thead><tr>
+        <th scope="col">Kênh thanh toán</th><th scope="col" class="ui-td--numeric">Đầu ngày (₫)</th>
+        <th scope="col" class="ui-td--numeric">Dự kiến (₫)</th>
+        <th scope="col" class="ui-td--numeric">Thực nhận (₫)</th><th scope="col" class="ui-td--numeric">Chênh lệch (₫)</th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let row of rows">
+          <th scope="row">{{ channelLabel(row.channel) }}</th>
+          <td class="ui-td--numeric">{{ row.channel === 'CASH' ? (closing?.openingCash | number:'1.0-2') : '—' }}</td>
+          <td class="ui-td--numeric">{{ row.expectedAmount | number:'1.0-2' }}</td>
+          <td class="ui-td--numeric">{{ row.actualAmount | number:'1.0-2' }}</td>
+          <td class="ui-td--numeric" [class.has-difference]="row.difference">{{ row.difference | number:'1.0-2' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</ng-template>

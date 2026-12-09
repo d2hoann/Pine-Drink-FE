@@ -7,9 +7,7 @@
           <h2>Đơn hàng {{ order?.orderCode }}</h2>
           <span class="time">Tạo lúc {{ order?.createdAt }}</span>
         </div>
-        <button class="btn-close" (click)="close.emit()">
-          <span class="material-symbols-outlined">close</span>
-        </button>
+        <button appAdminAction="close" [iconOnly]="true" (click)="close.emit()" aria-label="Đóng chi tiết đơn hàng" title="Đóng chi tiết đơn hàng"></button>
       </div>
       <div class="status-row" *ngIf="order">
         <app-order-status-badge [status]="order.status"></app-order-status-badge>
@@ -63,7 +61,7 @@
             </div>
           </div>
         </div>
-        
+
         <div class="payment-summary">
           <div class="summary-row">
             <span>Tạm tính</span>
@@ -97,26 +95,13 @@
     </div>
 
     <footer class="drawer-footer" *ngIf="order">
-      <button class="btn-secondary danger" (click)="statusChange.emit({order: order, status: 'REJECTED'})">
-        Từ chối đơn
-      </button>
+      <button appAdminAction="delete" (click)="statusChange.emit({order: order, status: 'REJECTED'})">Từ chối đơn</button>
       <div class="main-actions">
-        <button class="btn-secondary">
-          <span class="material-symbols-outlined">print</span>
-          In
-        </button>
-        <button *ngIf="order.status === 'PENDING'" class="btn-primary" (click)="statusChange.emit({order: order, status: 'CONFIRMED'})">
-          Xác nhận đơn
-        </button>
-        <button *ngIf="order.status === 'CONFIRMED'" class="btn-primary" (click)="statusChange.emit({order: order, status: 'PREPARING'})">
-          Bắt đầu pha chế
-        </button>
-        <button *ngIf="order.status === 'PREPARING'" class="btn-primary success" (click)="statusChange.emit({order: order, status: 'READY'})">
-          Đánh dấu đã chuẩn bị
-        </button>
-        <button *ngIf="order.status === 'READY'" class="btn-primary success" (click)="statusChange.emit({order: order, status: 'COMPLETED'})">
-          Hoàn tất đơn
-        </button>
+        <button appAdminAction="print" title="In">In</button>
+        <button appAdminAction="confirm" *ngIf="order.status === 'PENDING'" (click)="statusChange.emit({order: order, status: 'CONFIRMED'})">Xác nhận đơn</button>
+        <button appAdminAction="confirm" *ngIf="order.status === 'CONFIRMED'" (click)="statusChange.emit({order: order, status: 'PREPARING'})">Bắt đầu pha chế</button>
+        <button appAdminAction="confirm" *ngIf="order.status === 'PREPARING'" (click)="statusChange.emit({order: order, status: 'READY'})">Đánh dấu đã chuẩn bị</button>
+        <button appAdminAction="confirm" *ngIf="order.status === 'READY'" (click)="statusChange.emit({order: order, status: 'COMPLETED'})">Hoàn tất đơn</button>
       </div>
     </footer>
   </div>

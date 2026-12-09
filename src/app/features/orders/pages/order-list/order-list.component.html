@@ -1,113 +1,101 @@
-<div class="pos-container" [class.has-selection]="selectedOrder !== null">
-  
-  <!-- BACKDROP FOR TABLET/DESKTOP TIMELINE DRAWER -->
-  <div class="timeline-backdrop" *ngIf="showTimelineDrawer" (click)="toggleTimelineDrawer()"></div>
-
-  <!-- COLUMN 1: ORDER INBOX -->
-  <aside class="col-inbox">
-    <!-- Inbox Header -->
-    <div class="inbox-header">
+<section class="orders-workspace" [class.has-selection]="selectedOrder !== null">
+  <app-page-header title="Đơn hàng">
+    <button appAdminAction="refresh" actions type="button" (click)="refreshData()" [disabled]="isLoading" title="Làm mới danh sách">{{ isLoading ? 'Đang tải…' : 'Làm mới' }}</button>
+  </app-page-header>
+    <div class="inbox-header" aria-label="Bộ lọc đơn hàng">
+      <div class="order-filter-fields">
       <div class="inbox-search">
-        <span class="material-symbols-outlined">search</span>
-        <input type="text" 
-               [value]="searchQuery" 
-               (input)="onSearch($event)" 
-               placeholder="Tìm theo mã đơn, tên khách hoặc số điện thoại...">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        <input id="order-search" type="search" class="ui-input" aria-label="Tìm đơn theo mã, khách hàng, số điện thoại hoặc chi nhánh"
+               [value]="searchQuery"
+               (input)="onSearch($event)"
+               placeholder="Mã đơn, khách hàng, số điện thoại, chi nhánh">
       </div>
-      
+
       <div class="inbox-date-filter">
         <label for="orderDateFilter">
           <span class="material-symbols-outlined">calendar_month</span>
           Ngày đặt
         </label>
         <input id="orderDateFilter"
+               class="ui-input"
                type="date"
                [value]="selectedDate"
                (change)="onDateFilterChange($event)">
-        <button *ngIf="selectedDate"
-                type="button"
-                class="date-clear-btn"
-                (click)="clearDateFilter()"
-                title="Xóa lọc ngày">
-          <span class="material-symbols-outlined">close</span>
-        </button>
       </div>
-      
-      <!-- Filters list (Horizontal Scrollable Chips) -->
-      <div class="inbox-filters">
-        <button *ngFor="let tab of tabs" 
-                class="filter-chip" 
-                [class.active]="activeTab === tab.value"
+      <button appAdminAction="today" id="order-filter-today" type="button" (click)="filterToday()">Hôm nay</button>
+      <button appAdminAction="reset" id="order-reset-filters" *ngIf="searchQuery || selectedDate || activeTab !== 'ALL'" type="button" (click)="resetFilters()">Xóa bộ lọc</button>
+      </div>
+
+      <div class="inbox-filters" role="group" aria-label="Lọc theo trạng thái đơn hàng">
+        <button *ngFor="let tab of tabs"
+                type="button" class="ui-btn ui-btn--default"
+                [class.ui-btn--primary]="activeTab === tab.value" [attr.aria-pressed]="activeTab === tab.value"
                 (click)="onTabChange(tab.value)">
           <span class="chip-label">{{ tab.label }}</span>
           <span class="chip-count">{{ tab.count }}</span>
         </button>
       </div>
     </div>
+  <p class="order-list-summary" *ngIf="!isLoading && !loadError" role="status" aria-live="polite">
+    {{ selectedOrder ? 'Đang xem 1 đơn' : orders.length + ' đơn phù hợp' }}
+    <span *ngIf="!selectedOrder && pageData.totalElements > allOrders.length"> · Đang tra cứu {{ allOrders.length }} / {{ pageData.totalElements }} đơn gần nhất</span>
+  </p>
 
-    <!-- Inbox List -->
+<div class="pos-container" [class.has-selection]="selectedOrder !== null">
+  <aside class="col-inbox" aria-label="Danh sách đơn hàng">
     <div class="inbox-list">
-      <div *ngIf="isLoading && orders.length === 0" class="list-state">
+      <div *ngIf="!selectedOrder && isLoading && orders.length === 0" class="list-state" role="status">
         <div class="spinner"></div>
         <p>Đang tải đơn hàng...</p>
       </div>
-      <div *ngIf="!isLoading && orders.length === 0" class="list-state">
-        <span class="material-symbols-outlined state-icon">inbox_customize</span>
-        <p>Không tìm thấy đơn hàng</p>
+      <div *ngIf="!selectedOrder && loadError" class="list-state" role="alert">
+        <span class="material-symbols-outlined state-icon" aria-hidden="true">cloud_off</span>
+        <p>{{ loadError }}</p>
+        <button appAdminAction="retry" type="button" (click)="refreshData()">Thử lại</button>
       </div>
-      
-      <div *ngFor="let order of paginatedOrders" 
-           class="inbox-item"
-           [class.active]="selectedOrder?.id === order.id"
-           [class.unread]="!readOrderIds.has(order.id)"
-           [class.new-order]="!readOrderIds.has(order.id)"
-           (click)="openDetail(order)">
-        
-        <!-- Dot indicator at start -->
-        <span class="status-dot-indicator" [class]="order.status.toLowerCase()"></span>
+      <div *ngIf="!selectedOrder && !isLoading && !loadError && orders.length === 0" class="list-state">
+        <span class="material-symbols-outlined state-icon" aria-hidden="true">receipt_long</span>
+        <p>{{ allOrders.length ? 'Không có đơn khớp bộ lọc' : 'Chưa có đơn hàng' }}</p>
+        <button appAdminAction="reset" *ngIf="searchQuery || selectedDate || activeTab !== 'ALL'" type="button" (click)="resetFilters()">Xóa bộ lọc</button>
+      </div>
 
-        <div class="item-main-content">
-          <!-- Top row: Code & Time -->
-          <div class="item-row item-header-row">
-            <span class="item-code">{{ order.orderCode }}</span>
-            <div class="item-header-actions">
-              <span *ngIf="!readOrderIds.has(order.id)" class="new-order-badge">
-                <span class="material-symbols-outlined">bolt</span>
-                Đơn mới
-              </span>
-              <span class="item-time">{{ getRelativeTime(order.createdAt) }}</span>
-            </div>
-          </div>
-
-          <!-- Middle row: Customer & Type Badge -->
-          <div class="item-row item-customer-row">
-            <span class="item-customer">{{ order.customerName || 'Khách vãng lai' }}</span>
-            <span class="type-badge" [class]="order.type?.toLowerCase() || ''">
-              <span class="material-symbols-outlined">{{ getTypeIcon(order.type) }}</span>
-              {{ order.type | businessLabel:'fulfillment' }}
-            </span>
-          </div>
-
-          <!-- Item brief summary -->
-          <div class="item-brief">
-            {{ getItemsBrief(order) }}
-          </div>
-
-          <!-- Bottom row: Total & Payment Badge -->
-          <div class="item-row item-footer-row">
-            <span class="item-amount">{{ order.totalAmount | number }} đ</span>
-            <div class="item-badges">
-              <span class="p-badge-mini" [class]="order.paymentStatus.toLowerCase()">
-                {{ order.paymentStatus }}
-              </span>
-            </div>
-          </div>
-        </div>
+      <div class="ui-table-wrap" *ngIf="selectedOrder || paginatedOrders.length">
+        <table class="ui-table order-inbox-table">
+          <thead><tr>
+            <th scope="col">Đơn hàng / Khách hàng</th>
+            <th scope="col" class="list-extra">Món đã đặt</th>
+            <th scope="col" class="list-extra">Ngày đặt</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col" class="list-extra">Tổng tiền</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let order of selectedOrder ? [selectedOrder] : paginatedOrders" [class.is-current]="selectedOrder?.id === order.id"
+                (click)="openDetail(order)">
+              <td>
+                <button type="button" class="order-inbox-link" [attr.aria-label]="'Xem đơn ' + order.orderCode" [attr.aria-pressed]="selectedOrder?.id === order.id" (click)="$event.stopPropagation(); openDetail(order)">{{ order.orderCode }}</button>
+                <span class="ui-badge ui-badge--info" *ngIf="!readOrderIds.has(order.id)">Đơn mới</span>
+                <span class="order-inbox-secondary">{{ order.customerName || 'Khách vãng lai' }}<span *ngIf="order.customerPhone"> · {{ order.customerPhone }}</span></span>
+                <span class="order-inbox-secondary">{{ order.branchName }}</span>
+                <span class="order-inbox-secondary compact-only">{{ getRelativeTime(order.createdAt) }} · {{ getItemsBrief(order) }}</span>
+              </td>
+              <td class="list-extra">{{ getItemsBrief(order) }}</td>
+              <td class="list-extra">{{ order.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <app-status-badge [status]="order.status"></app-status-badge>
+                <span class="order-inbox-secondary">{{ order.type | businessLabel:'fulfillment' }}</span>
+                <span class="order-inbox-secondary">{{ order.paymentStatus | businessLabel:'payment' }}</span>
+                <strong class="compact-only">{{ order.totalAmount | number }} đ</strong>
+              </td>
+              <td class="list-extra ui-td--numeric">{{ order.totalAmount | number }} đ</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
     <app-admin-pagination
-      *ngIf="paginatedOrders.length > 0"
+      *ngIf="!selectedOrder && paginatedOrders.length > 0"
       [page]="currentPage - 1"
       [totalPages]="totalPages"
       [totalItems]="orders.length"
@@ -120,50 +108,37 @@
   </aside>
 
   <!-- COLUMN 2: ORDER DETAIL -->
-  <main class="col-detail">
-    <div *ngIf="!selectedOrder" class="detail-empty-state">
-      <span class="material-symbols-outlined">receipt_long</span>
-      <h3>Chọn một đơn hàng</h3>
-      <p>Chọn đơn hàng từ danh sách để xử lý và theo dõi chi tiết.</p>
-    </div>
-
-    <div *ngIf="selectedOrder" class="detail-content-wrapper">
+  <main class="col-detail" *ngIf="selectedOrder" aria-label="Chi tiết đơn hàng">
+    <div class="detail-content-wrapper">
       <!-- Detail Header -->
       <header class="detail-header">
         <div class="header-left">
-          <!-- Mobile Back Button -->
-          <button class="btn-icon mobile-only" (click)="clearSelection()" title="Về danh sách đơn hàng">
-            <span class="material-symbols-outlined">arrow_back</span>
-          </button>
-          
+          <button appAdminAction="back" [iconOnly]="true" type="button" (click)="clearSelection()" title="Về danh sách đơn hàng" aria-label="Về danh sách đơn hàng"></button>
+
           <div class="order-identity">
             <div class="code-row">
               <h2>{{ selectedOrder.orderCode }}</h2>
-              <button class="btn-icon-small" (click)="copyToClipboard(selectedOrder.orderCode)" title="Sao chép mã">
-                <span class="material-symbols-outlined">content_copy</span>
-              </button>
+              <button appAdminAction="copy" [iconOnly]="true" (click)="copyToClipboard(selectedOrder.orderCode)" title="Sao chép mã"></button>
             </div>
             <div class="meta-row">
               <span class="type-badge" [class]="selectedOrder.type?.toLowerCase() || ''">
                 <span class="material-symbols-outlined">{{ getTypeIcon(selectedOrder.type) }}</span>
                 {{ selectedOrder.type | businessLabel:'fulfillment' }}
               </span>
-              <span class="time-meta">Created: {{ selectedOrder.createdAt | date:'medium' }}</span>
+              <span class="time-meta">Tạo lúc: {{ selectedOrder.createdAt | date:'medium' }}</span>
             </div>
           </div>
         </div>
 
         <div class="header-actions">
-          <button class="btn-icon" (click)="printReceipt(selectedOrder)" title="In hóa đơn">
-            <span class="material-symbols-outlined">print</span>
-          </button>
-          <!-- Drawer toggle button on tablet/desktop -->
-          <button class="btn-icon tablet-desktop-only" 
+          <button appAdminAction="print" [iconOnly]="true" (click)="printReceipt(selectedOrder)" title="In hóa đơn"></button>
+          <button appAdminAction="history" type="button" class="timeline-toggle"
                   [class.active]="showTimelineDrawer"
-                  (click)="toggleTimelineDrawer()" 
-                  title="Mở hoặc thu lịch sử">
-            <span class="material-symbols-outlined">history</span>
-          </button>
+                  [attr.aria-expanded]="showTimelineDrawer"
+                  aria-haspopup="dialog"
+                  aria-label="Mở hoặc thu lịch sử"
+                  (click)="toggleTimelineDrawer()"
+                  title="Mở hoặc thu lịch sử"><span>Lịch sử</span></button>
         </div>
       </header>
 
@@ -175,7 +150,7 @@
             <div class="stage-progress-line" [style.width.%]="getStageProgressPercent(selectedOrder)"></div>
           </div>
           <div class="stage-steps">
-            <div class="stage-step" 
+            <div class="stage-step"
                  *ngFor="let step of getStagesForOrder(selectedOrder)"
                  [class.completed]="isStepCompleted(selectedOrder, step.value)"
                  [class.active]="selectedOrder.status === step.value">
@@ -300,12 +275,12 @@
             <h3>Thanh toán</h3>
             <div class="payment-badges-row">
               <!-- Method Badge -->
-              <span class="method-badge" [class]="selectedOrder.paymentMethod.toLowerCase()">
-                {{ selectedOrder.paymentMethod }}
+              <span class="method-badge" [class]="(selectedOrder.paymentMethod || '').toLowerCase()">
+                {{ getPaymentMethodLabel(selectedOrder.paymentMethod) }}
               </span>
               <!-- Status Badge -->
               <span class="status-badge" [class]="selectedOrder.paymentStatus.toLowerCase()">
-                {{ selectedOrder.paymentStatus }}
+                {{ selectedOrder.paymentStatus | businessLabel:'payment' }}
               </span>
             </div>
           </div>
@@ -315,7 +290,7 @@
               <span class="material-symbols-outlined">{{ isOrderPaid(selectedOrder) ? 'verified' : 'priority_high' }}</span>
             </div>
             <div class="payment-status-copy">
-              <strong>{{ isOrderPaid(selectedOrder) ? 'Đã thanh toán' : 'Chờ xác nhận thanh toán' }}</strong>
+              <strong>{{ isOrderPaid(selectedOrder) ? 'Đã thanh toán' : isCashOnDelivery(selectedOrder) ? 'Thu tiền khi nhận hàng' : 'Chờ xác nhận thanh toán' }}</strong>
               <span>{{ getPaymentHint(selectedOrder) }}</span>
             </div>
           </div>
@@ -329,13 +304,10 @@
               </div>
               <p>Bước bắt buộc: xác nhận khoản thanh toán thực tế. Sau khi xác nhận, trạng thái sẽ hiển thị <strong>Đã thanh toán</strong> và mới được xác nhận đơn:</p>
               <div class="payment-options offline-only" *ngIf="canRecordOfflinePayment(selectedOrder); else manualPaymentUnavailable">
-                <button
-                  class="btn-pay-option cash"
+                <button appAdminAction="payment"
+
                   [disabled]="recordingPaymentOrderId === selectedOrder.id"
-                  (click)="confirmCounterPayment(selectedOrder, selectedOrder.paymentMethod)">
-                  <span class="material-symbols-outlined">payments</span>
-                  <span>{{ recordingPaymentOrderId === selectedOrder.id ? 'Đang xử lý...' : 'Xác nhận ' + getPaymentMethodLabel(selectedOrder.paymentMethod) }}</span>
-                </button>
+                  (click)="confirmCounterPayment(selectedOrder, selectedOrder.paymentMethod)"><span>{{ recordingPaymentOrderId === selectedOrder.id ? 'Đang xử lý...' : 'Xác nhận ' + getPaymentMethodLabel(selectedOrder.paymentMethod) }}</span></button>
               </div>
               <ng-template #manualPaymentUnavailable>
                 <div class="payment-unavailable-note">
@@ -368,20 +340,6 @@
           </div>
         </section>
 
-        <!-- Mobile timeline version (accordion / bottom list) -->
-        <section class="detail-section mobile-only mobile-timeline-section">
-          <h3>Lịch sử hoạt động</h3>
-          <div class="mobile-timeline-list">
-            <div *ngFor="let step of selectedOrder.timeline" class="mobile-timeline-item">
-              <div class="item-circle" [class]="step.status.toLowerCase()"></div>
-              <div class="item-info">
-                <div class="status-name">{{ step.status | businessLabel:'order' }}</div>
-                <div class="status-time">{{ step.time | date:'short' }}</div>
-                <div class="status-note" *ngIf="step.note">{{ step.note }}</div>
-              </div>
-            </div>
-          </div>
-        </section>
       </div>
 
       <!-- Footer Sticky Action Bar -->
@@ -390,42 +348,35 @@
         <div class="ended-status-msg" *ngIf="selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'CANCELLED' || selectedOrder.status === 'REJECTED'">
           <span class="material-symbols-outlined">info</span>
           <span>Đơn hàng đã kết thúc với trạng thái: <strong>{{ selectedOrder.status | businessLabel:'order' }}</strong></span>
-          <button class="btn-print-receipt-secondary" (click)="printReceipt(selectedOrder)">
-            <span class="material-symbols-outlined">print</span> In hoá đơn
-          </button>
+          <button appAdminAction="print" (click)="printReceipt(selectedOrder)" title="In hoá đơn">In hoá đơn</button>
         </div>
 
         <!-- Normal actions -->
         <div class="action-buttons-group" *ngIf="selectedOrder.status !== 'COMPLETED' && selectedOrder.status !== 'CANCELLED' && selectedOrder.status !== 'REJECTED'">
           <!-- Secondary Action (Cancel/Reject) -->
-          <button class="btn-action-secondary" (click)="handleSecondaryAction(selectedOrder)">
-            {{ selectedOrder.status === 'PENDING' ? 'Từ chối đơn' : 'Huỷ đơn hàng' }}
-          </button>
+          <button [appAdminAction]="selectedOrder.status === 'PENDING' ? 'delete' : 'cancel'" (click)="handleSecondaryAction(selectedOrder)">{{ selectedOrder.status === 'PENDING' ? 'Từ chối đơn' : 'Huỷ đơn hàng' }}</button>
 
           <!-- Primary Action -->
-          <button class="btn-action-primary" [disabled]="!canAdvanceOrder(selectedOrder)" (click)="handlePrimaryAction(selectedOrder)">
-            {{ getPrimaryActionLabel(selectedOrder) }}
-          </button>
+          <button appAdminAction="confirm" [disabled]="!canAdvanceOrder(selectedOrder)" (click)="handlePrimaryAction(selectedOrder)">{{ getPrimaryActionLabel(selectedOrder) }}</button>
         </div>
       </footer>
     </div>
   </main>
 
-  <!-- COLUMN 3: ACTIVITY TIMELINE -->
-  <aside class="col-timeline" [class.open]="showTimelineDrawer">
-    <div class="timeline-header">
-      <h3>Lịch sử hoạt động</h3>
-      <button class="btn-icon drawer-close-btn" (click)="toggleTimelineDrawer()" title="Đóng lịch sử">
-        <span class="material-symbols-outlined">close</span>
-      </button>
+  </div>
+  <dialog *ngIf="selectedOrder && showTimelineDrawer" id="order-timeline" #timelineDialog appAdminDialog class="ui-modal admin-form-modal timeline-panel" aria-labelledby="order-timeline-title"
+    (cancel)="$event.preventDefault(); toggleTimelineDrawer()" (click)="$event.target === timelineDialog ? toggleTimelineDrawer() : undefined">
+    <div class="ui-modal__head">
+      <h3 id="order-timeline-title">Lịch sử hoạt động</h3>
+      <button appAdminAction="close" [iconOnly]="true" type="button" class="drawer-close-btn" (click)="toggleTimelineDrawer()" title="Đóng lịch sử" aria-label="Đóng lịch sử"></button>
     </div>
-    
+
     <div class="timeline-scroll-container" *ngIf="selectedOrder">
       <div class="vertical-timeline">
         <div *ngFor="let step of selectedOrder.timeline" class="timeline-event-item">
           <!-- Timeline connector line -->
           <div class="timeline-line"></div>
-          
+
           <!-- Event dot colored by status -->
           <div class="timeline-dot" [class]="step.status.toLowerCase()">
             <span class="material-symbols-outlined" *ngIf="step.status === 'COMPLETED' || step.status === 'PAID'">check</span>
@@ -444,8 +395,8 @@
         </div>
       </div>
     </div>
-    <div class="timeline-empty" *ngIf="!selectedOrder">
-      <p>Chưa chọn đơn hàng</p>
+    <div class="timeline-empty" *ngIf="!selectedOrder?.timeline?.length">
+      <p>Chưa có hoạt động cho đơn hàng này</p>
     </div>
-  </aside>
-</div>
+  </dialog>
+</section>

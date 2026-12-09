@@ -31,6 +31,11 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
   @Input() inputId = 'pine-combobox-' + ++nextId;
   @Input() label = 'Chọn giá trị';
   @Input() placeholder = 'Chọn giá trị';
+  @Input() searchable = true;
+  @Input() remoteSearch = false;
+  @Input() selectedLabel = '';
+  @Input() optionsLoading = false;
+  @Input() optionsLoadFailed = false;
   @Input() multiple = false;
   @Input() required: boolean | '' = false;
   @Input() set disabled(value: boolean) {
@@ -40,6 +45,9 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
   @Input() set interactionDisabled(value: boolean) { this.disabled = value; }
 
   @Output() selectionChange = new EventEmitter<void>();
+  @Output() queryChange = new EventEmitter<string>();
+  @Output() endReached = new EventEmitter<void>();
+  @Output() retryOptions = new EventEmitter<void>();
 
   open = false;
   query = '';
@@ -60,13 +68,13 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
 
   get displayValue(): string {
     const options = this.options?.toArray() ?? [];
-    if (!this.multiple) return options.find(option => this.isSelected(option))?.label ?? '';
+    if (!this.multiple) return options.find(option => this.isSelected(option))?.label ?? this.selectedLabel;
     const selected = options.filter(option => this.isSelected(option));
     return selected.length <= 2 ? selected.map(option => option.label).join(', ') : 'Đã chọn ' + selected.length + ' mục';
   }
 
   get results(): ComboboxOptionDirective[] {
-    const query = normalizeSearchText(this.query.trim());
+    const query = this.remoteSearch ? '' : normalizeSearchText(this.query.trim());
     const terms = query ? query.split(/\s+/) : [];
     return (this.options?.toArray() ?? []).filter(option => {
       if (option.disabled && (option.value == null || option.value === '')) return false;
@@ -100,19 +108,23 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
 
   optionId(index: number): string { return this.listId + '-' + index; }
 
-  begin(): void {
+  begin(query = ''): void {
     if (this.isDisabled || this.open) return;
     this.open = true;
-    this.query = '';
+    this.query = query;
     this.highlighted = this.results.find(option => !option.disabled && this.isSelected(option));
     const popup = this.popup.nativeElement;
     popup.hidden = false;
     // Đưa danh sách lên lớp nổi của trình duyệt để tránh bị cắt trong vùng cuộn hoặc hộp thoại.
     popup.showPopover?.();
+    if (this.remoteSearch) {
+      popup.scrollTop = 0;
+      this.queryChange.emit(query);
+    }
     this.position();
     document.addEventListener('scroll', this.reposition, true);
     this.field.nativeElement.focus();
-    this.field.nativeElement.value = '';
+    this.field.nativeElement.value = this.searchable ? query : this.displayValue;
   }
 
   toggle(): void {
@@ -123,14 +135,35 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
   search(event: Event): void {
     const input = event.target as HTMLInputElement;
     const query = input.value;
-    // Giữ ký tự vừa gõ vì thao tác mở danh sách sẽ xóa nội dung đang hiển thị.
-    this.begin();
+    const wasOpen = this.open;
+    this.begin(query);
     this.query = input.value = query;
+    if (this.remoteSearch) {
+      this.highlighted = undefined;
+      this.popup.nativeElement.scrollTop = 0;
+      if (wasOpen) this.queryChange.emit(query);
+      return;
+    }
     this.highlighted = this.results.find(option => !option.disabled);
   }
 
+  onScroll(): void {
+    const popup = this.popup.nativeElement;
+    if (this.open && this.remoteSearch && !this.optionsLoading && !this.optionsLoadFailed
+        && popup.scrollHeight - popup.scrollTop - popup.clientHeight <= 48) {
+      this.endReached.emit();
+    }
+  }
+
+  retry(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.field.nativeElement.focus();
+    this.retryOptions.emit();
+  }
+
   selectText(): void {
-    if (!this.open) this.field.nativeElement.select();
+    if (this.searchable && !this.open) this.field.nativeElement.select();
   }
 
   select(option: ComboboxOptionDirective): void {
@@ -152,7 +185,8 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
     this.selectionChange.emit();
   }
 
-  onBlur(): void {
+  onBlur(event: FocusEvent): void {
+    if (this.remoteSearch && this.host.nativeElement.contains(event.relatedTarget as Node | null)) return;
     this.close();
     this.onTouched();
   }
@@ -180,6 +214,9 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
     const current = this.highlighted && wasOpen ? enabled.indexOf(this.highlighted) : -1;
     const direction = event.key === 'ArrowDown' ? 1 : -1;
     const next = current < 0 ? (direction === 1 ? 0 : enabled.length - 1) : current + direction;
+    if (this.remoteSearch && !this.optionsLoading && !this.optionsLoadFailed && direction === 1 && next >= enabled.length) {
+      this.endReached.emit();
+    }
     this.highlighted = enabled[Math.max(0, Math.min(next, enabled.length - 1))];
     if (this.activeId) {
       const element = this.popup.nativeElement.querySelector('[id="' + this.activeId + '"]');
@@ -196,7 +233,7 @@ export class ComboboxComponent implements ControlValueAccessor, OnDestroy {
   position(): void {
     if (!this.open) return;
     const rect = this.host.nativeElement.getBoundingClientRect();
-    const width = Math.min(Math.max(rect.width, 120), window.innerWidth - 16);
+    const width = Math.min(this.searchable ? Math.max(rect.width, 120) : rect.width, window.innerWidth - 16);
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
     const below = window.innerHeight - rect.bottom;
     const above = rect.top;

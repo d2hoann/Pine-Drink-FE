@@ -1,257 +1,42 @@
-:host {
-  display: block;
-  width: 100%;
-  container-type: inline-size;
-}
+:host { display: block; width: 100%; container-type: inline-size; }
 
 .admin-pagination {
-  min-height: 58px;
-  display: grid;
-  grid-template-columns: minmax(160px, 0.75fr) minmax(180px, auto) minmax(300px, auto);
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-top: 1px solid rgba(220, 232, 212, 0.9);
-  background:
-    radial-gradient(circle at 0 0, rgba(220, 252, 231, 0.52), transparent 34%),
-    linear-gradient(135deg, #fffdf8, #f8fff4);
-  color: #31513a;
-  font-size: 13px;
-  font-weight: 850;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-gap);
+  padding: 8px 12px;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-muted);
+  font-size: var(--ui-fs-sm);
 }
 
-.admin-pagination__status {
-  min-width: 0;
-  color: #64705d;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mobile-status {
-  display: none;
-}
-
-.admin-pagination__size {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 0;
-  color: #64705d;
-  white-space: nowrap;
-}
-
-.admin-pagination__size app-combobox {
-  width: 80px;
-  --combobox-height: 34px;
-}
-
-.admin-pagination__actions button:focus-visible {
-  outline: 3px solid rgba(34, 197, 94, 0.18);
-  border-color: #22c55e;
-}
-
-.admin-pagination__actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-}
-
+.admin-pagination__actions, .admin-pagination__size { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.admin-pagination__size app-combobox { width: 76px; }
 .admin-pagination__actions button {
-  width: 36px;
-  height: 36px;
   display: grid;
   place-items: center;
-  border: 1px solid #dce8d4;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #166534;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  color: var(--ui-primary);
   cursor: pointer;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
-.admin-pagination__actions button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  background: #f0fdf4;
-  box-shadow: 0 10px 20px rgba(15, 47, 28, 0.08);
-}
+.admin-pagination__actions button:hover:not(:disabled) { background: var(--ui-primary-hover-bg); }
+.admin-pagination__actions button:disabled { opacity: .5; cursor: not-allowed; }
+.admin-pagination__actions button.is-active { background: var(--ui-primary); color: var(--ui-surface); opacity: 1; }
+.admin-pagination__actions button:focus-visible { outline: 0; box-shadow: var(--ui-focus); }
+.material-symbols-outlined { font-size: 18px; }
+.mobile-status { display: none; }
 
-.admin-pagination__actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.42;
-  background: #f8faf7;
-  color: #94a39a;
-}
-
-.admin-pagination__actions .admin-pagination__page {
-  min-width: 36px;
-  padding: 0 10px;
-  color: #31513a;
-  font-size: 13px;
-  font-weight: 950;
-}
-
-.admin-pagination__actions .admin-pagination__page.is-active {
-  border-color: #22c55e;
-  background: linear-gradient(135deg, #22c55e, #16a34a);
-  color: #ffffff;
-  box-shadow: 0 12px 22px rgba(22, 163, 74, 0.2);
-  opacity: 1;
-}
-
-.admin-pagination__actions .material-symbols-outlined {
-  font-size: 20px;
-}
-
-@media (max-width: 768px) {
-  .admin-pagination {
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "status status"
-      "size actions";
-    min-height: auto;
-    padding: 12px;
-    gap: 10px 12px;
-  }
-
-  .admin-pagination__status {
-    grid-area: status;
-    white-space: normal;
-  }
-
-  .desktop-status {
-    display: none;
-  }
-
-  .mobile-status {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .mobile-status strong {
-    color: #163d28;
-    font-size: 13px;
-    font-weight: 950;
-  }
-
-  .mobile-status small {
-    color: #64705d;
-    font-size: 12px;
-    font-weight: 850;
-    text-align: right;
-  }
-
-  .admin-pagination__size {
-    grid-area: size;
-    justify-content: flex-start;
-    font-size: 12px;
-  }
-
-  .admin-pagination__actions {
-    grid-area: actions;
-  }
-
-  .admin-pagination__actions button {
-    width: 42px;
-    height: 42px;
-    border-radius: 14px;
-  }
-}
-
-@media (max-width: 480px) {
-  .admin-pagination {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "status"
-      "size"
-      "actions";
-  }
-
-  .admin-pagination__size,
-  .admin-pagination__actions {
-    width: 100%;
-  }
-
-  .admin-pagination__actions {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .admin-pagination__actions button {
-    width: 100%;
-  }
-}
-
-@container (max-width: 430px) {
-  .admin-pagination {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "status"
-      "size"
-      "actions";
-    min-height: auto;
-    padding: 10px 12px;
-    gap: 8px;
-  }
-
-  .admin-pagination__status {
-    grid-area: status;
-    white-space: normal;
-  }
-
-  .desktop-status {
-    display: none;
-  }
-
-  .mobile-status {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .mobile-status strong {
-    color: #163d28;
-    font-size: 13px;
-    font-weight: 950;
-  }
-
-  .mobile-status small {
-    color: #64705d;
-    font-size: 12px;
-    font-weight: 850;
-    text-align: right;
-  }
-
-  .admin-pagination__size {
-    grid-area: size;
-    justify-content: flex-start;
-    font-size: 12px;
-  }
-
-  .admin-pagination__actions {
-    grid-area: actions;
-    width: 100%;
-    justify-content: flex-start;
-    gap: 6px;
-    overflow: hidden;
-  }
-
-  .admin-pagination__actions button {
-    width: 34px;
-    height: 34px;
-    border-radius: 12px;
-  }
-
-  .admin-pagination__actions .admin-pagination__page {
-    min-width: 34px;
-    padding: 0 8px;
-  }
+@container (max-width: 440px) {
+  .desktop-status { display: none; }
+  .mobile-status { display: flex; gap: 4px; }
+  .admin-pagination__status { flex-basis: 100%; }
 }

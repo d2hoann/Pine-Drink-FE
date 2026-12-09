@@ -1,0 +1,39 @@
+.reconciliation-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.reconciliation-tabs button {
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ui-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reconciliation-tabs button[aria-current] {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+
+.branch-filter { min-width: min(100%, 260px); }
+.export-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.closing-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 12px; }
+.closing-table { min-width: 640px; }
+.closing-table tbody th { font-weight: 600; }
+.closing-empty { text-align: center; padding: 18px !important; }
+.closing-actions { justify-content: flex-end; }
+.closing-subtitle { margin: 0; padding: 8px 12px; font-size: 14px; }
+.opening-toolbar { flex-wrap: wrap; gap: 8px; }
+.amount-input { width: 145px; text-align: right; }
+.note-field { max-width: 580px; margin: 10px 12px; }
+.closing-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.has-difference { color: var(--ui-danger-ink); font-weight: 600; }
+.closing-notice { margin: 0; padding: 8px 12px; background: var(--ui-bg); }
+.closing-notice--warning { color: var(--ui-warning-ink); }

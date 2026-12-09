@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 
 import { PageResponse } from '../../../../shared/models/page-response.model';
 import { Order, OrderStatus, PaymentMethod, TimelineStatus } from '../../models/order.model';
@@ -10,7 +10,9 @@ import { OrderService } from '../../services/order.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PromptDialogService } from '../../../../shared/components/prompt-dialog/prompt-dialog.service';
+import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { PaymentService } from '../../services/payment.service';
+import { normalizeSearchText } from '../../../../shared/utils/normalize-search-text';
 
 @Component({
   selector: 'app-order-list',
@@ -22,6 +24,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
   viewMode: 'table' | 'kanban' = 'table'; // Kept for compatibility, though we don't use it anymore
   isDrawerOpen = false; // Kept for compatibility
   isLoading = false;
+  loadError = '';
   selectedOrder: Order | null = null;
   activeTab: OrderStatus | 'ALL' = 'ALL';
   showTimelineDrawer = false;
@@ -67,7 +70,8 @@ export class OrderListComponent implements OnInit, OnDestroy {
     private readonly toastService: ToastService,
     private readonly authService: AuthService,
     private readonly promptDialog: PromptDialogService,
-    private readonly paymentService: PaymentService
+    private readonly paymentService: PaymentService,
+    private readonly confirmDialog: ConfirmDialogService
   ) {}
 
   ngOnInit(): void {
@@ -111,8 +115,11 @@ export class OrderListComponent implements OnInit, OnDestroy {
 
   refreshData(): void {
     this.isLoading = true;
+    this.loadError = '';
     // Fetch all orders (page 0, size 200) to filter locally and keep counts accurate
-    this.orderService.getOrders(0, 200, 'ALL').subscribe({
+    this.orderService.getOrders(0, 200, 'ALL').pipe(
+      finalize(() => this.isLoading = false)
+    ).subscribe({
       next: (response) => {
         this.pageData = response;
         this.allOrders = (response.content ?? [])
@@ -128,7 +135,6 @@ export class OrderListComponent implements OnInit, OnDestroy {
         this.applyLocalFilters();
         this.subscribeLoadedBranches();
         this.updateStats();
-        this.updateTabCounts();
 
         // Keep selectedOrder in sync with refreshed data
         if (this.selectedOrder) {
@@ -140,12 +146,10 @@ export class OrderListComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         console.error('Load orders failed', error);
-        this.orders = [];
         this.allOrders = [];
+        this.applyLocalFilters();
+        this.loadError = 'Không tải được danh sách đơn hàng. Vui lòng thử lại.';
         this.toastService.error('Không tải được danh sách đơn hàng');
-      },
-      complete: () => {
-        this.isLoading = false;
       }
     });
   }
@@ -174,32 +178,39 @@ export class OrderListComponent implements OnInit, OnDestroy {
     this.applyLocalFilters();
   }
 
-  clearDateFilter(): void {
+  filterToday(): void {
+    this.selectedDate = this.toDateInputValue(new Date());
+    this.applyLocalFilters();
+  }
+
+  resetFilters(): void {
+    this.searchQuery = '';
     this.selectedDate = '';
+    this.activeTab = 'ALL';
     this.applyLocalFilters();
   }
 
   applyLocalFilters(): void {
     let filtered = this.allOrders;
 
-    // 1. Filter by status tab
-    if (this.activeTab !== 'ALL') {
-      filtered = filtered.filter(o => o.status === this.activeTab);
-    }
-
-    // 2. Filter by search keyword
-    const keyword = this.searchQuery.trim().toLowerCase();
+    const keyword = normalizeSearchText(this.searchQuery.trim());
     if (keyword) {
       filtered = filtered.filter(o =>
         [o.orderCode, o.customerName, o.customerPhone, o.branchName]
           .filter(Boolean)
-          .some(val => val!.toLowerCase().includes(keyword))
+          .some(val => normalizeSearchText(val!).includes(keyword))
       );
     }
 
-    // 3. Filter by created date
     if (this.selectedDate) {
       filtered = filtered.filter(o => this.toDateInputValue(o.createdAt) === this.selectedDate);
+    }
+
+    this.tabs.forEach(tab => {
+      tab.count = tab.value === 'ALL' ? filtered.length : filtered.filter(o => o.status === tab.value).length;
+    });
+    if (this.activeTab !== 'ALL') {
+      filtered = filtered.filter(o => o.status === this.activeTab);
     }
 
     this.orders = filtered;
@@ -294,12 +305,11 @@ export class OrderListComponent implements OnInit, OnDestroy {
           ? this.markOrderAsPaid(this.normalizeOrder(updatedOrder), existingOrder.paymentMethod)
           : this.normalizeOrder(updatedOrder);
         this.allOrders = this.allOrders.map(o => o.id === order.id ? normalized : o);
-        this.orders = this.orders.map(o => o.id === order.id ? normalized : o);
+        this.applyLocalFilters();
         if (this.selectedOrder?.id === order.id) {
           this.selectedOrder = normalized;
         }
         this.updateStats();
-        this.updateTabCounts();
         this.toastService.success(`Đã cập nhật trạng thái đơn sang ${status}`);
       },
       error: (error) => {
@@ -316,6 +326,17 @@ export class OrderListComponent implements OnInit, OnDestroy {
     }
 
     const nextStatus = this.getNextStatus(order);
+    if (nextStatus === 'COMPLETED' && this.isCashOnDelivery(order) && !this.isOrderPaid(order)) {
+      this.confirmDialog.confirm({
+        title: 'Xác nhận đã giao hàng và thu tiền?',
+        message: `Chỉ hoàn tất đơn ${order.orderCode || order.id} sau khi đã thu đủ ${Number(order.totalAmount || 0).toLocaleString('vi-VN')} đ từ khách.`,
+        confirmText: 'Đã giao và thu đủ tiền',
+        cancelText: 'Chưa thu tiền'
+      }).subscribe(confirmed => {
+        if (confirmed) this.updateOrderStatusWithReason(order, nextStatus);
+      });
+      return;
+    }
     if (nextStatus) {
       this.updateOrderStatusWithReason(order, nextStatus);
     }
@@ -369,12 +390,12 @@ export class OrderListComponent implements OnInit, OnDestroy {
     this.paymentService.recordOfflinePayment({
       orderId: order.id,
       paymentMethod: method
-    }).subscribe({
+    }).pipe(finalize(() => this.recordingPaymentOrderId = null)).subscribe({
       next: (transaction) => {
         const normalized = this.markOrderAsPaid(order, transaction.paymentMethod || method);
 
         this.allOrders = this.allOrders.map(o => o.id === order.id ? normalized : o);
-        this.orders = this.orders.map(o => o.id === order.id ? normalized : o);
+        this.applyLocalFilters();
         this.selectedOrder = normalized;
 
         this.toastService.success(`Đã xác nhận thanh toán ${Number(transaction.amount || normalized.totalAmount || 0).toLocaleString('vi-VN')} đ qua ${this.getPaymentMethodLabel(normalized.paymentMethod)}`);
@@ -382,9 +403,6 @@ export class OrderListComponent implements OnInit, OnDestroy {
       error: (error) => {
         console.error('Record offline payment failed', error);
         this.toastService.error('Không thể xác nhận thanh toán. Vui lòng thử lại.');
-      },
-      complete: () => {
-        this.recordingPaymentOrderId = null;
       }
     });
   }
@@ -398,13 +416,16 @@ export class OrderListComponent implements OnInit, OnDestroy {
     return ['CASH', 'COD', 'BANK_TRANSFER'].includes(method);
   }
 
-  needsPaymentBeforeConfirm(order: Order): boolean {
-    return order.status === 'PENDING' && !this.isOrderPaid(order);
+  isCashOnDelivery(order: Order): boolean {
+    return (order.paymentMethod || '').toUpperCase() === 'COD';
+  }
+
+  needsUpfrontPayment(order: Order): boolean {
+    return !this.isCashOnDelivery(order) && !this.isOrderPaid(order);
   }
 
   canAdvanceOrder(order: Order): boolean {
-    return !this.needsPaymentBeforeConfirm(order)
-      && !(order.status === 'COMPLETED' || order.status === 'CANCELLED' || order.status === 'REJECTED');
+    return !this.needsUpfrontPayment(order) && this.getNextStatus(order) !== null;
   }
 
   getPaymentMethodLabel(method?: string): string {
@@ -424,7 +445,11 @@ export class OrderListComponent implements OnInit, OnDestroy {
       return `Đã thanh toán qua ${this.getPaymentMethodLabel(order.paymentMethod)}`;
     }
 
-    if (order.status === 'PENDING') {
+    if (this.isCashOnDelivery(order)) {
+      return 'Có thể xác nhận, pha chế và giao hàng trước khi thu tiền. Khi khách nhận hàng, thu đủ tiền rồi hoàn tất đơn.';
+    }
+
+    if (this.needsUpfrontPayment(order)) {
       return this.canRecordOfflinePayment(order)
         ? 'Xác nhận thanh toán thực tế qua hệ thống trước khi xác nhận đơn.'
         : 'Đang chờ cổng thanh toán xác nhận, không thể xác nhận thủ công.';
@@ -457,15 +482,18 @@ export class OrderListComponent implements OnInit, OnDestroy {
     const isDelivery = order.type === 'DELIVERY';
     const baseStages: { label: string; value: TimelineStatus }[] = [
       { label: 'Tạo đơn', value: 'PENDING' },
-      { label: 'Thanh toán', value: 'PAID' },
+      ...(!this.isCashOnDelivery(order) ? [{ label: 'Thanh toán', value: 'PAID' as const }] : []),
       { label: 'Xác nhận', value: 'CONFIRMED' },
       { label: 'Pha chế', value: 'PREPARING' },
       { label: 'Sẵn sàng', value: 'READY' }
     ];
 
-    return isDelivery
-      ? [...baseStages, { label: 'Đang giao', value: 'DELIVERING' }, { label: 'Hoàn tất', value: 'COMPLETED' }]
-      : [...baseStages, { label: 'Hoàn tất', value: 'COMPLETED' }];
+    return [
+      ...baseStages,
+      ...(isDelivery ? [{ label: 'Đang giao', value: 'DELIVERING' as const }] : []),
+      ...(this.isCashOnDelivery(order) ? [{ label: 'Thu tiền', value: 'PAID' as const }] : []),
+      { label: 'Hoàn tất', value: 'COMPLETED' }
+    ];
   }
 
   isStepCompleted(order: Order, stepValue: TimelineStatus): boolean {
@@ -489,7 +517,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
   }
 
   getPrimaryActionLabel(order: Order): string {
-    if (this.needsPaymentBeforeConfirm(order)) {
+    if (this.needsUpfrontPayment(order)) {
       return 'Chưa thể xác nhận - cần thanh toán';
     }
 
@@ -503,7 +531,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
       case 'READY':
         return order.type === 'DELIVERY' ? 'Bắt đầu giao' : 'Hoàn tất đơn';
       case 'DELIVERING':
-        return 'Hoàn tất đơn';
+        return this.isCashOnDelivery(order) && !this.isOrderPaid(order) ? 'Đã giao và thu tiền' : 'Hoàn tất đơn';
       default:
         return '';
     }
@@ -567,9 +595,9 @@ export class OrderListComponent implements OnInit, OnDestroy {
     const diffMs = now - created;
     const diffMins = Math.floor(diffMs / 60000);
     if (diffMins < 1) return 'Vừa xong';
-    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffMins < 60) return `${diffMins} phút trước`;
     const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 24) return `${diffHours} giờ trước`;
     return new Date(createdAt).toLocaleDateString('vi-VN');
   }
 
@@ -730,7 +758,6 @@ export class OrderListComponent implements OnInit, OnDestroy {
 
     this.applyLocalFilters();
     this.updateStats();
-    this.updateTabCounts();
   }
 
   private updateStats(): void {
@@ -747,12 +774,6 @@ export class OrderListComponent implements OnInit, OnDestroy {
       { label: 'Doanh thu đơn hoàn tất', value: revenue },
       { label: 'Tổng đơn hàng', value: this.allOrders.length }
     ];
-  }
-
-  private updateTabCounts(): void {
-    this.tabs.forEach(tab => {
-      tab.count = tab.value === 'ALL' ? this.allOrders.length : this.allOrders.filter(o => o.status === tab.value).length;
-    });
   }
 
   private normalizeOrder(order: Order): Order {

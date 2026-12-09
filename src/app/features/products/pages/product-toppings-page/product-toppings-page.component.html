@@ -1,158 +1,93 @@
 <section class="pt-page" aria-label="Phần thêm theo sản phẩm">
-  <section class="pt-overview" aria-label="Tổng quan phần thêm theo sản phẩm">
-    <div class="pt-overview-main">
-      <div class="pt-title-block">
-        <h1>Phần thêm theo sản phẩm</h1>
-        <p>Chọn sản phẩm → xem phần thêm đã gắn → gắn phần thêm → sửa/ẩn/xóa.</p>
-      </div>
+  <app-card [flush]="true">
+    <app-page-header title="Phần thêm theo sản phẩm" aria-label="Tổng quan phần thêm theo sản phẩm"></app-page-header>
 
-      <div class="pt-header-actions">
-        <button id="refresh-product-toppings-btn" type="button" class="pt-btn pt-btn-ghost" (click)="refresh()" [disabled]="loading || productLoading || toppingLoading">
-          <span class="material-symbols-outlined">refresh</span>
-          Làm mới
-        </button>
-        <button id="open-assign-topping-btn" type="button" class="pt-btn pt-btn-primary" (click)="openCreateDrawer()" [disabled]="!selectedProductId || toppingLoading">
-          <span class="material-symbols-outlined">add_circle</span>
-          Gắn phần thêm
-        </button>
+    <div toolbar class="ui-toolbar ui-toolbar--fields pt-toolbar">
+      <div class="pt-toolbar-actions">
+        <button appAdminAction="refresh" id="refresh-product-toppings-btn" type="button" (click)="refresh()" [disabled]="loading || productPicker.loading || toppingLoading" title="Làm mới">Làm mới</button>
+        <button appAdminAction="add" id="open-assign-topping-btn" type="button" (click)="openCreateDrawer()" [disabled]="!selectedProductId || toppingLoading" title="Gắn phần thêm">Gắn phần thêm</button>
+      </div>
+      <div class="pt-toolbar-filters">
+        <label class="ui-field" for="product-topping-product-select">
+          <span>Sản phẩm</span>
+          <app-product-picker #productPicker inputId="product-topping-product-select"
+            (productChange)="onProductChange($event)"></app-product-picker>
+        </label>
+        <label class="ui-field" for="product-topping-search-input">
+          <span>Tìm phần thêm</span>
+          <input class="ui-input" id="product-topping-search-input" type="search" [(ngModel)]="searchTerm" placeholder="Tên, mã hoặc nhóm">
+        </label>
+        <label class="ui-field" for="product-topping-status-filter">
+          <span>Trạng thái</span>
+          <app-combobox inputId="product-topping-status-filter" [(ngModel)]="statusFilter" label="Trạng thái phần thêm" placeholder="Trạng thái phần thêm">
+            <ng-template comboOption value="ALL" label="Tất cả trạng thái"></ng-template>
+            <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
+            <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
+          </app-combobox>
+        </label>
       </div>
     </div>
-
-    <div class="pt-summary" aria-label="Tổng quan phần thêm">
-      <article>
-        <span class="material-symbols-outlined">link</span>
-        <div>
-          <small>Đã gắn</small>
-          <strong>{{ pageData.totalElements }}</strong>
-        </div>
-      </article>
-      <article>
-        <span class="material-symbols-outlined">storefront</span>
-        <div>
-          <small>Đang bán</small>
-          <strong>{{ activeCount }}</strong>
-        </div>
-      </article>
-      <article>
-        <span class="material-symbols-outlined">star</span>
-        <div>
-          <small>Mặc định</small>
-          <strong>{{ defaultCount }}</strong>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <div class="pt-alert" *ngIf="errorMessage">
-    <span class="material-symbols-outlined">error</span>
+    <p class="ui-summary" aria-label="Tổng quan phần thêm">Đã gắn: {{ pageData.totalElements }} · Trang này: {{ activeCount }} đang bán, {{ defaultCount }} mặc định</p>
+    <div class="ui-alert--error" role="alert" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error</span>
     {{ errorMessage }}
-  </div>
-
-  <section class="pt-board" [class.is-loading]="loading">
-    <div class="pt-flow">
-      <label class="pt-product-select">
-        <span>1. Chọn sản phẩm</span>
-        <app-combobox inputId="product-topping-product-select" [ngModel]="selectedProductId" (ngModelChange)="onProductChange($event)" [disabled]="productLoading" label="Sản phẩm" placeholder="Sản phẩm">
-          <ng-template comboOption value="" [disabled]="true" label="Chọn sản phẩm"></ng-template>
-          <ng-template comboOption *ngFor="let product of products; trackBy: trackProduct" [value]="product.id" label="{{ product.name }} · {{ product.code }}" [keywords]="product.categoryName || ''"></ng-template>
-        </app-combobox>
-      </label>
-
-      <div class="pt-selected-product" *ngIf="selectedProduct as product">
-        <div>
-          <span>Đang cấu hình</span>
-          <strong>{{ product.name }}</strong>
-          <small>{{ product.categoryName || 'Chưa gắn danh mục' }} · {{ formatCurrency(product.price) }}</small>
-        </div>
-        <em>{{ product.code }}</em>
-      </div>
     </div>
-
-    <div class="pt-toolbar">
-      <label class="pt-search">
-        <span class="material-symbols-outlined">search</span>
-        <input id="product-topping-search-input" type="search" [(ngModel)]="searchTerm" placeholder="Tìm phần thêm, mã, nhóm...">
-      </label>
-
-      <app-combobox inputId="product-topping-status-filter" class="pt-filter" [(ngModel)]="statusFilter" label="Trạng thái phần thêm" placeholder="Trạng thái phần thêm">
-        <ng-template comboOption value="ALL" label="Tất cả trạng thái"></ng-template>
-        <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
-        <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
-      </app-combobox>
-
-      <span class="pt-loading" *ngIf="loading || productLoading || toppingLoading">Đang tải...</span>
+    <p class="ui-summary" *ngIf="loading || (!selectedProductId && productPicker.loading) || toppingLoading" role="status">Đang tải…</p>
+    <div class="ui-alert--error" role="alert" *ngIf="!selectedProductId && productPicker.loadFailed">
+      Không tải được danh sách sản phẩm.
     </div>
 
     <div class="pt-empty" *ngIf="!loading && selectedProductId && !productToppings.length">
       <span class="material-symbols-outlined">icecream</span>
       <strong>Sản phẩm chưa có phần thêm</strong>
       <p>Thêm phần đang bán từ danh mục để khách có thêm lựa chọn.</p>
-      <button type="button" class="pt-btn pt-btn-primary" (click)="openCreateDrawer()">
-        <span class="material-symbols-outlined">add</span>
-        Gắn phần thêm
-      </button>
+      <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Gắn phần thêm">Gắn phần thêm</button>
     </div>
 
-    <div class="pt-empty" *ngIf="!productLoading && !products.length">
+    <div class="pt-empty" *ngIf="productPicker.emptyCatalog">
       <span class="material-symbols-outlined">local_cafe</span>
       <strong>Chưa có sản phẩm</strong>
       <p>Cần tạo sản phẩm trước khi cấu hình phần thêm.</p>
     </div>
 
-    <div class="pt-table-card" *ngIf="visibleProductToppings.length">
-      <div class="pt-table-head">
-        <span>Phần thêm</span>
-        <span>Nhóm</span>
-        <span>Giá</span>
-        <span>Thiết lập</span>
-        <span>Trạng thái</span>
-        <span>Thao tác</span>
-      </div>
-
-      <article class="pt-row" *ngFor="let item of visibleProductToppings; trackBy: trackProductTopping">
-        <div class="pt-cell pt-topping-main" data-label="Phần thêm">
-          <div class="pt-avatar">
-            <img *ngIf="item.toppingImageUrl" [src]="item.toppingImageUrl" [alt]="item.toppingName">
-            <span *ngIf="!item.toppingImageUrl" class="material-symbols-outlined">icecream</span>
-          </div>
-          <div>
-            <strong>{{ item.toppingName }}</strong>
-            <small>{{ item.toppingCode }}</small>
-          </div>
-        </div>
-
-        <div class="pt-cell" data-label="Nhóm">
-          <span class="pt-chip">{{ item.toppingGroupName || 'Khác' }}</span>
-        </div>
-
-        <div class="pt-cell pt-price" data-label="Giá">
+    <div class="topping-links-table" *ngIf="visibleProductToppings.length">
+      <div class="ui-table-wrap">
+        <table class="ui-table admin-list-table">
+          <thead><tr><th scope="col">Phần thêm</th><th scope="col">Nhóm</th><th scope="col">Giá</th><th scope="col">Thiết lập</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+          <tbody>
+            <tr  *ngFor="let item of visibleProductToppings; trackBy: trackProductTopping">
+              <td><div class="pt-cell pt-topping-main" data-label="Phần thêm">
+                  <div class="pt-avatar">
+                    <img *ngIf="item.toppingImageUrl" [src]="item.toppingImageUrl" [alt]="item.toppingName">
+                    <span *ngIf="!item.toppingImageUrl" class="material-symbols-outlined">icecream</span>
+                  </div>
+                  <div>
+                    <strong>{{ item.toppingName }}</strong>
+                    <small>{{ item.toppingCode }}</small>
+                  </div>
+                </div></td>
+              <td><div class="pt-cell" data-label="Nhóm">
+                  <span class="pt-chip">{{ item.toppingGroupName || 'Khác' }}</span>
+                </div></td>
+              <td><div class="pt-cell pt-price" data-label="Giá">
           {{ formatCurrency(item.toppingPrice) }}
-        </div>
+                </div></td>
+              <td><div class="pt-cell pt-settings" data-label="Thiết lập">
+                  <span *ngIf="item.isDefault" class="pt-chip pt-chip-yellow">Mặc định</span>
+                  <span class="pt-chip">Tối đa {{ item.maxQuantity }}</span>
+                </div></td>
+              <td class="ui-td--center"><div class="pt-cell" data-label="Trạng thái">
+                  <app-status-badge [status]="item.status" [labels]="{ ACTIVE: 'Đang bán', INACTIVE: 'Tạm ẩn' }"></app-status-badge>
+                </div></td>
+              <td class="ui-td--center"><div class="ui-actions" data-label="Thao tác">
+                  <button appAdminAction="edit" [iconOnly]="true" id="edit-product-topping-{{ item.id }}" type="button" aria-label="Sửa" (click)="openEditDrawer(item)" title="Sửa"></button>
 
-        <div class="pt-cell pt-settings" data-label="Thiết lập">
-          <span *ngIf="item.isDefault" class="pt-chip pt-chip-yellow">Mặc định</span>
-          <span class="pt-chip">Tối đa {{ item.maxQuantity }}</span>
-        </div>
-
-        <div class="pt-cell" data-label="Trạng thái">
-          <span class="pt-status" [class.inactive]="item.status === 'INACTIVE'">
-            {{ item.status === 'ACTIVE' ? 'Đang bán' : 'Tạm ẩn' }}
-          </span>
-        </div>
-
-        <div class="pt-cell pt-actions" data-label="Thao tác">
-          <button id="edit-product-topping-{{ item.id }}" type="button" class="pt-icon-btn" (click)="openEditDrawer(item)" title="Sửa">
-            <span class="material-symbols-outlined">edit</span>
-          </button>
-          <button id="toggle-product-topping-{{ item.id }}" type="button" class="pt-state-btn" (click)="toggleStatus(item)">
-            <span class="material-symbols-outlined">{{ item.status === 'ACTIVE' ? 'visibility_off' : 'visibility' }}</span>
-            {{ item.status === 'ACTIVE' ? 'Ẩn' : 'Bật' }}
-          </button>
-          <button id="delete-product-topping-{{ item.id }}" type="button" class="pt-icon-btn danger" (click)="deleteProductTopping(item)" title="Xóa cấu hình phần thêm">
-            <span class="material-symbols-outlined">delete</span>
-          </button>
-        </div>
-      </article>
+                  <button appAdminAction="delete" [iconOnly]="true" id="delete-product-topping-{{ item.id }}" type="button" aria-label="Xóa cấu hình phần thêm" (click)="deleteProductTopping(item)" title="Xóa cấu hình phần thêm"></button>
+                </div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <app-admin-pagination
@@ -167,20 +102,16 @@
       (pageChange)="changePage($event)"
       (pageSizeChange)="changePageSize($event)">
     </app-admin-pagination>
-  </section>
+  </app-card>
 </section>
 
-<div class="drawer-backdrop" *ngIf="drawerOpen" (click)="closeDrawer()"></div>
-<aside class="topping-drawer" [class.open]="drawerOpen" aria-label="Biểu mẫu thêm lựa chọn cho sản phẩm">
-  <form [formGroup]="form" (ngSubmit)="saveProductTopping()">
-    <div class="drawer-head">
+<dialog #adminDialog *ngIf="drawerOpen" appAdminDialog class="ui-modal admin-form-modal" (click)="$event.target === adminDialog ? closeDrawer() : undefined" (cancel)="$event.preventDefault(); closeDrawer()" aria-label="Biểu mẫu thêm lựa chọn cho sản phẩm">
+  <form [formGroup]="form" (ngSubmit)="saveProductTopping()" class="admin-modal-form">
+    <div class="ui-modal__head">
       <div>
-        <span class="eyebrow">{{ selectedProductTopping ? 'Cập nhật' : 'Gắn mới' }}</span>
         <h2>{{ selectedProductTopping ? selectedProductTopping.toppingName : 'Gắn phần thêm' }}</h2>
       </div>
-      <button id="close-product-topping-drawer-btn" type="button" class="pt-icon-btn" (click)="closeDrawer()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
+      <button appAdminAction="close" [iconOnly]="true" id="close-product-topping-drawer-btn" type="button" aria-label="Đóng biểu mẫu phần thêm" (click)="closeDrawer()" title="Đóng biểu mẫu phần thêm"></button>
     </div>
 
     <label>Danh mục phần thêm
@@ -188,12 +119,19 @@
         <ng-template comboOption value="" [disabled]="true" label="Chọn phần thêm"></ng-template>
         <ng-template comboOption *ngFor="let topping of availableToppings; trackBy: trackTopping" [value]="topping.id" label="{{ topping.name }} · {{ formatCurrency(topping.price) }} · {{ topping.groupName || 'Khác' }}"></ng-template>
       </app-combobox>
-      <small *ngIf="form.controls.toppingId.touched && form.controls.toppingId.invalid">Vui lòng chọn phần thêm.</small>
+      <small class="field-error" *ngIf="form.controls.toppingId.touched && form.controls.toppingId.invalid">Vui lòng chọn phần thêm.</small>
     </label>
 
     <label>Số lượng tối đa mỗi ly
       <input id="product-topping-max-quantity-input" type="number" min="1" max="20" formControlName="maxQuantity" />
-      <small *ngIf="form.controls.maxQuantity.touched && form.controls.maxQuantity.invalid">Số lượng từ 1 đến 20.</small>
+      <small class="field-error" *ngIf="form.controls.maxQuantity.touched && form.controls.maxQuantity.invalid">Số lượng từ 1 đến 20.</small>
+    </label>
+
+    <label *ngIf="selectedProductTopping">Trạng thái
+      <app-combobox inputId="product-topping-status-input" formControlName="status" label="Trạng thái phần thêm" placeholder="Trạng thái phần thêm">
+        <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
+        <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
+      </app-combobox>
     </label>
 
     <label class="switch-row">
@@ -204,12 +142,9 @@
       </span>
     </label>
 
-    <div class="drawer-actions">
-      <button type="button" class="pt-btn pt-btn-ghost" (click)="closeDrawer()" [disabled]="saving">Hủy</button>
-      <button id="save-product-topping-btn" type="submit" class="pt-btn pt-btn-primary" [disabled]="saving">
-        <span class="material-symbols-outlined">save</span>
-        {{ saving ? 'Đang lưu...' : 'Lưu cấu hình' }}
-      </button>
+    <div class="ui-modal__foot">
+      <button appAdminAction="cancel" type="button" (click)="closeDrawer()" [disabled]="saving" title="Hủy">Hủy</button>
+      <button appAdminAction="save" id="save-product-topping-btn" type="submit" [disabled]="saving" title="Lưu cấu hình">{{ saving ? 'Đang lưu...' : 'Lưu cấu hình' }}</button>
     </div>
   </form>
-</aside>
+</dialog>

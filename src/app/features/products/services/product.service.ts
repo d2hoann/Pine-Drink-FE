@@ -27,8 +27,20 @@ export class ProductService {
     if (categoryId) { params = params.set('categoryId', categoryId); }
     if (status) { params = params.set('status', status); }
 
+    return this.getSummaryPage(params, page, size);
+  }
+
+  getProductPickerPage(page: number, keyword: string, showPageLoading: boolean): Observable<PageResponse<ProductSummary>> {
+    const size = 20;
+    let params = new HttpParams().set('page', page).set('size', size).set('pickerSearch', true);
+    if (keyword) { params = params.set('keyword', keyword); }
+    const headers = showPageLoading ? undefined : { 'X-Skip-Loading': 'true' };
+    return this.getSummaryPage(params, page, size, headers);
+  }
+
+  private getSummaryPage(params: HttpParams, page: number, size: number, headers?: Record<string, string>): Observable<PageResponse<ProductSummary>> {
     return this.http
-      .get<BaseResponse<PageResponse<ProductSummary>>>(`${this.apiUrl}/summaries`, { params })
+      .get<BaseResponse<PageResponse<ProductSummary>>>(`${this.apiUrl}/summaries`, { params, headers })
       .pipe(map((response) => this.normalizeProductSummaryPage(response.data, page, size)));
   }
 
@@ -84,11 +96,6 @@ export class ProductService {
     return this.http.delete<BaseResponse<null>>(`${this.apiUrl}/${id}`).pipe(map(() => void 0));
   }
 
-  updateProductStatus(id: string, status: Product['status']): Observable<Product> {
-    return this.http
-      .patch<BaseResponse<Product>>(`${this.apiUrl}/${id}/status`, { status })
-      .pipe(map((response) => this.normalizeProduct(response.data)));
-  }
 
   private toBackendRequest(request: ProductCreateRequest | ProductUpdateRequest): Record<string, unknown> {
     const { price, ...rest } = request;

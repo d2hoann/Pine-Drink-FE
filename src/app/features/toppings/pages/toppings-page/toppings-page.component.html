@@ -1,205 +1,152 @@
 <section class="topping-page">
-  <header class="page-header" aria-label="Tiêu đề danh mục phần thêm">
-    <div class="title-block">
-      <span class="eyebrow">Danh mục phần thêm</span>
-      <h1>Kho phần thêm</h1>
-      <p>Quản lý phần thêm gốc dùng để gắn vào sản phẩm.</p>
-    </div>
+  <app-card [flush]="true">
+    <app-page-header title="Danh mục phần thêm" aria-label="Tiêu đề danh mục phần thêm"></app-page-header>
 
-    <div class="header-actions">
-      <button id="refresh-topping-master-btn" type="button" class="btn ghost" (click)="refresh()" [disabled]="loading">
-        <span class="material-symbols-outlined">refresh</span>
-        Làm mới
-      </button>
-      <button id="create-topping-master-btn" type="button" class="btn primary" (click)="openCreateDrawer()">
-        <span class="material-symbols-outlined">add</span>
-        Thêm phần thêm
-      </button>
-    </div>
-  </header>
-
-  <div class="alert" *ngIf="errorMessage">
-    <span class="material-symbols-outlined">error</span>
+    <div class="ui-alert--error" role="alert" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error</span>
     {{ errorMessage }}
-  </div>
-
-  <section class="stats-row" aria-label="Thống kê phần thêm">
-    <article class="stat-card">
-      <span>Tổng</span>
-      <strong>{{ pageData.totalElements }}</strong>
-    </article>
-    <article class="stat-card active">
-      <span>Đang bán</span>
-      <strong>{{ activeCount }}</strong>
-    </article>
-    <article class="stat-card muted">
-      <span>Tạm ẩn</span>
-      <strong>{{ inactiveCount }}</strong>
-    </article>
-  </section>
-
-  <section class="filter-card" aria-label="Bộ lọc phần thêm">
-    <label class="search-field">
-      <span class="material-symbols-outlined">search</span>
-      <input id="topping-master-search-input" type="search" [(ngModel)]="searchTerm" placeholder="Tìm tên, mã, nhóm...">
-    </label>
-
-    <label class="select-field">
-      <app-combobox inputId="topping-master-status-filter" [(ngModel)]="statusFilter" label="Lọc trạng thái phần thêm" placeholder="Lọc trạng thái phần thêm">
-        <ng-template comboOption value="ALL" label="Tất cả trạng thái"></ng-template>
-        <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
-        <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
-      </app-combobox>
-    </label>
-
-    <label class="select-field">
-      <app-combobox inputId="topping-master-group-filter" [(ngModel)]="groupFilter" label="Lọc nhóm phần thêm" placeholder="Lọc nhóm phần thêm">
-        <ng-template comboOption value="ALL" label="Tất cả nhóm"></ng-template>
-        <ng-template comboOption *ngFor="let group of groupOptions" [value]="group" label="{{ group }}"></ng-template>
-      </app-combobox>
-    </label>
-
-    <button id="clear-topping-master-filters-btn" type="button" class="btn filter-clear" (click)="searchTerm = ''; statusFilter = 'ALL'; groupFilter = 'ALL'">
-      <span class="material-symbols-outlined">filter_alt_off</span>
-      Xóa lọc
-    </button>
-  </section>
-
-  <section class="list-card" [class.is-loading]="loading">
-    <div class="list-head">
-      <div>
-        <h2>Danh sách phần thêm</h2>
-        <p>{{ visibleToppings.length }} kết quả trên trang này</p>
-      </div>
-      <span class="loading-pill" *ngIf="loading">Đang tải...</span>
     </div>
 
-    <div class="table-wrap" *ngIf="visibleToppings.length; else emptyState">
-      <table>
-        <thead>
-          <tr>
-            <th>Phần thêm</th>
-            <th>Nhóm</th>
-            <th>Giá</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            *ngFor="let topping of visibleToppings; trackBy: trackTopping"
-            class="topping-row"
-            tabindex="0"
-            role="button"
-            [attr.aria-label]="'Xem chi tiết ' + topping.name"
-            (click)="openEditDrawer(topping)"
-            (keydown.enter)="openEditDrawer(topping)"
-            (keydown.space)="openEditDrawer(topping); $event.preventDefault()">
-            <td>
-              <div class="topping-cell">
-                <div class="avatar">
-                  <img *ngIf="topping.imageUrl" [src]="topping.imageUrl" [alt]="topping.name">
-                  <span *ngIf="!topping.imageUrl" class="material-symbols-outlined">icecream</span>
+    <p class="ui-summary" aria-label="Thống kê phần thêm">Tổng: {{ pageData.totalElements }} · Trang này: {{ activeCount }} đang bán, {{ inactiveCount }} tạm ẩn</p>
+
+    <section toolbar class="ui-toolbar" aria-label="Bộ lọc phần thêm">
+      <button appAdminAction="refresh" id="refresh-topping-master-btn" type="button" (click)="refresh()" [disabled]="loading" title="Làm mới">Làm mới</button>
+      <button appAdminAction="add" id="create-topping-master-btn" type="button" (click)="openCreateDrawer()" title="Thêm phần thêm">Thêm phần thêm</button>
+      <label class="search-field">
+        <input class="ui-input" id="topping-master-search-input" type="search" [(ngModel)]="searchTerm" placeholder="Tìm tên, mã, nhóm...">
+      </label>
+
+      <label class="select-field">
+        <app-combobox inputId="topping-master-status-filter" [(ngModel)]="statusFilter" label="Lọc trạng thái phần thêm" placeholder="Lọc trạng thái phần thêm">
+          <ng-template comboOption value="ALL" label="Tất cả trạng thái"></ng-template>
+          <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
+          <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
+        </app-combobox>
+      </label>
+
+      <label class="select-field">
+        <app-combobox inputId="topping-master-group-filter" [(ngModel)]="groupFilter" label="Lọc nhóm phần thêm" placeholder="Lọc nhóm phần thêm">
+          <ng-template comboOption value="ALL" label="Tất cả nhóm"></ng-template>
+          <ng-template comboOption *ngFor="let group of groupOptions" [value]="group" label="{{ group }}"></ng-template>
+        </app-combobox>
+      </label>
+
+      <button appAdminAction="reset" id="clear-topping-master-filters-btn" type="button" (click)="searchTerm = ''; statusFilter = 'ALL'; groupFilter = 'ALL'" title="Xóa bộ lọc đang áp dụng">Xóa lọc</button>
+    </section>
+
+    <section class="list-card" [class.is-loading]="loading">
+      <p class="ui-summary" *ngIf="loading" role="status">Đang tải…</p>
+      <div class="ui-table-wrap" *ngIf="visibleToppings.length; else emptyState">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Phần thêm</th>
+              <th>Nhóm</th>
+              <th>Giá</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let topping of visibleToppings; trackBy: trackTopping"
+              class="topping-row"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'Xem chi tiết ' + topping.name"
+              (click)="openEditDrawer(topping)"
+              (keydown.enter)="openEditDrawer(topping)"
+              (keydown.space)="openEditDrawer(topping); $event.preventDefault()">
+              <td>
+                <div class="topping-cell">
+                  <div class="avatar">
+                    <img *ngIf="topping.imageUrl" [src]="topping.imageUrl" [alt]="topping.name">
+                    <span *ngIf="!topping.imageUrl" class="material-symbols-outlined">icecream</span>
+                  </div>
+                  <div>
+                    <strong>{{ topping.name }}</strong>
+                    <small>{{ topping.code }}</small>
+                  </div>
                 </div>
-                <div>
-                  <strong>{{ topping.name }}</strong>
-                  <small>{{ topping.code }}</small>
+              </td>
+              <td><span class="group-pill">{{ topping.groupName || 'Khác' }}</span></td>
+              <td><strong class="price">{{ formatCurrency(topping.price) }}</strong></td>
+              <td>
+                <app-status-badge [status]="topping.status" [labels]="{ ACTIVE: 'Đang bán', INACTIVE: 'Tạm ẩn' }"></app-status-badge>
+              </td>
+              <td>
+                <div class="ui-actions" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+                  <button appAdminAction="edit" [rowAction]="true" id="edit-topping-master-{{ topping.id }}" type="button" (click)="openEditDrawer(topping)" title="Sửa">Sửa</button>
+
+                  <button appAdminAction="delete" [rowAction]="true" id="delete-topping-master-{{ topping.id }}" type="button" (click)="deleteTopping(topping)" [disabled]="loading" title="Xóa">Xóa</button>
                 </div>
-              </div>
-            </td>
-            <td><span class="group-pill">{{ topping.groupName || 'Khác' }}</span></td>
-            <td><strong class="price">{{ formatCurrency(topping.price) }}</strong></td>
-            <td>
-              <span class="status-badge" [class.inactive]="topping.status === 'INACTIVE'">
-                {{ topping.status === 'ACTIVE' ? 'Đang bán' : 'Tạm ẩn' }}
-              </span>
-            </td>
-            <td>
-              <div class="row-actions">
-                <button id="edit-topping-master-{{ topping.id }}" type="button" class="mini-btn" (click)="$event.stopPropagation(); openEditDrawer(topping)">Sửa</button>
-                <button id="toggle-topping-master-{{ topping.id }}" type="button" class="mini-btn" (click)="$event.stopPropagation(); toggleStatus(topping)" [disabled]="loading">
-                  {{ topping.status === 'ACTIVE' ? 'Ẩn' : 'Bật' }}
-                </button>
-                <button id="delete-topping-master-{{ topping.id }}" type="button" class="mini-btn danger" (click)="$event.stopPropagation(); deleteTopping(topping)" [disabled]="loading">Xóa</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="mobile-list" *ngIf="visibleToppings.length">
-      <article
-        class="mobile-card"
-        *ngFor="let topping of visibleToppings; trackBy: trackTopping"
-        tabindex="0"
-        role="button"
-        [attr.aria-label]="'Xem chi tiết ' + topping.name"
-        (click)="openEditDrawer(topping)"
-        (keydown.enter)="openEditDrawer(topping)"
-        (keydown.space)="openEditDrawer(topping); $event.preventDefault()">
-        <div class="mobile-main">
-          <div class="avatar">
-            <img *ngIf="topping.imageUrl" [src]="topping.imageUrl" [alt]="topping.name">
-            <span *ngIf="!topping.imageUrl" class="material-symbols-outlined">icecream</span>
-          </div>
-          <div>
-            <h3>{{ topping.name }}</h3>
-            <p>{{ topping.code }} · {{ topping.groupName || 'Khác' }}</p>
-          </div>
-        </div>
-        <div class="mobile-meta">
-          <strong>{{ formatCurrency(topping.price) }}</strong>
-          <span class="status-badge" [class.inactive]="topping.status === 'INACTIVE'">
-            {{ topping.status === 'ACTIVE' ? 'Đang bán' : 'Tạm ẩn' }}
-          </span>
-        </div>
-        <div class="row-actions compact">
-          <button type="button" class="mini-btn" (click)="$event.stopPropagation(); openEditDrawer(topping)">Sửa</button>
-          <button type="button" class="mini-btn" (click)="$event.stopPropagation(); toggleStatus(topping)" [disabled]="loading">{{ topping.status === 'ACTIVE' ? 'Ẩn' : 'Bật' }}</button>
-          <button type="button" class="mini-btn danger" (click)="$event.stopPropagation(); deleteTopping(topping)" [disabled]="loading">Xóa</button>
-        </div>
-      </article>
-    </div>
-
-    <ng-template #emptyState>
-      <div class="empty-state">
-        <span class="material-symbols-outlined">icecream</span>
-        <h3>Không có phần thêm phù hợp</h3>
-        <p>Thử đổi bộ lọc hoặc tạo phần thêm mới.</p>
-        <button type="button" class="btn primary" (click)="openCreateDrawer()">
-          <span class="material-symbols-outlined">add</span>
-          Thêm phần thêm
-        </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </ng-template>
-  </section>
 
-  <app-admin-pagination
-    *ngIf="pageData.totalElements > 0"
-    [page]="pageData.page"
-    [totalPages]="pageData.totalPages"
-    [totalItems]="pageData.totalElements"
-    [pageSize]="pageData.size"
-    [pageSizeOptions]="pageSizeOptions"
-    itemLabel="phần thêm"
-    [disabled]="loading"
-    (pageChange)="changePage($event)"
-    (pageSizeChange)="changePageSize($event)">
-  </app-admin-pagination>
+      <div class="mobile-list" *ngIf="visibleToppings.length">
+        <article
+          class="mobile-card"
+          *ngFor="let topping of visibleToppings; trackBy: trackTopping"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="'Xem chi tiết ' + topping.name"
+          (click)="openEditDrawer(topping)"
+          (keydown.enter)="openEditDrawer(topping)"
+          (keydown.space)="openEditDrawer(topping); $event.preventDefault()">
+          <div class="mobile-main">
+            <div class="avatar">
+              <img *ngIf="topping.imageUrl" [src]="topping.imageUrl" [alt]="topping.name">
+              <span *ngIf="!topping.imageUrl" class="material-symbols-outlined">icecream</span>
+            </div>
+            <div>
+              <h3>{{ topping.name }}</h3>
+              <p>{{ topping.code }} · {{ topping.groupName || 'Khác' }}</p>
+            </div>
+          </div>
+          <div class="mobile-meta">
+            <strong>{{ formatCurrency(topping.price) }}</strong>
+            <app-status-badge [status]="topping.status" [labels]="{ ACTIVE: 'Đang bán', INACTIVE: 'Tạm ẩn' }"></app-status-badge>
+          </div>
+          <div class="ui-actions" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+            <button appAdminAction="edit" [rowAction]="true" type="button" (click)="openEditDrawer(topping)" title="Sửa">Sửa</button>
+
+            <button appAdminAction="delete" [rowAction]="true" type="button" (click)="deleteTopping(topping)" [disabled]="loading" title="Xóa">Xóa</button>
+          </div>
+        </article>
+      </div>
+
+      <ng-template #emptyState>
+        <app-empty-state title="Chưa có phần thêm phù hợp" icon="icecream">
+          <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Thêm">Thêm</button>
+        </app-empty-state>
+      </ng-template>
+    </section>
+
+    <app-admin-pagination
+      *ngIf="pageData.totalElements > 0"
+      [page]="pageData.page"
+      [totalPages]="pageData.totalPages"
+      [totalItems]="pageData.totalElements"
+      [pageSize]="pageData.size"
+      [pageSizeOptions]="pageSizeOptions"
+      itemLabel="phần thêm"
+      [disabled]="loading"
+      (pageChange)="changePage($event)"
+      (pageSizeChange)="changePageSize($event)">
+    </app-admin-pagination>
+  </app-card>
 </section>
 
-<div class="drawer-backdrop" *ngIf="drawerOpen" (click)="closeDrawer()"></div>
-<aside class="drawer" [class.open]="drawerOpen" aria-label="Biểu mẫu phần thêm">
-  <form [formGroup]="form" (ngSubmit)="saveTopping()">
-    <header>
+<dialog #adminDialog *ngIf="drawerOpen" appAdminDialog class="ui-modal admin-form-modal" (click)="$event.target === adminDialog ? closeDrawer() : undefined" (cancel)="$event.preventDefault(); closeDrawer()" aria-label="Biểu mẫu phần thêm">
+  <form [formGroup]="form" (ngSubmit)="saveTopping()" class="admin-modal-form">
+    <header class="ui-modal__head">
       <div>
-        <span class="eyebrow">{{ selectedTopping ? 'Cập nhật' : 'Tạo mới' }}</span>
         <h2>{{ selectedTopping ? selectedTopping.name : 'Phần thêm mới' }}</h2>
       </div>
-      <button id="close-topping-master-drawer-btn" type="button" class="icon-btn" (click)="closeDrawer()">
-        <span class="material-symbols-outlined">close</span>
-      </button>
+      <button appAdminAction="close" [iconOnly]="true" id="close-topping-master-drawer-btn" type="button" (click)="closeDrawer()" title="Đóng" aria-label="Đóng biểu mẫu"></button>
     </header>
 
     <label>
@@ -222,11 +169,17 @@
       <input id="topping-master-image-input" type="url" formControlName="imageUrl" placeholder="https://...">
     </label>
 
-    <footer>
-      <button type="button" class="btn ghost" (click)="closeDrawer()" [disabled]="saving">Hủy</button>
-      <button id="save-topping-master-btn" type="submit" class="btn primary" [disabled]="saving">
-        {{ saving ? 'Đang lưu...' : 'Lưu phần thêm' }}
-      </button>
+    <label *ngIf="selectedTopping">
+      <span>Trạng thái</span>
+      <app-combobox inputId="topping-master-status-input" formControlName="status" label="Trạng thái phần thêm" placeholder="Trạng thái phần thêm">
+        <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
+        <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
+      </app-combobox>
+    </label>
+
+    <footer class="ui-modal__foot">
+      <button appAdminAction="cancel" type="button" (click)="closeDrawer()" [disabled]="saving" title="Hủy">Hủy</button>
+      <button appAdminAction="save" id="save-topping-master-btn" type="submit" [disabled]="saving" title="Lưu phần thêm">{{ saving ? 'Đang lưu...' : 'Lưu phần thêm' }}</button>
     </footer>
   </form>
-</aside>
+</dialog>

@@ -1,36 +1,108 @@
-<app-page-header title="Mã giảm giá" description="Quản trị mã giảm giá, thời gian chạy, giới hạn sử dụng và phạm vi chi nhánh.">
-  <button id="createVoucherBtn" type="button" class="voucher-main-btn create" (click)="openCreate()"><span>＋</span> Tạo mã giảm giá</button>
-</app-page-header>
+<app-card [flush]="true">
+  <app-page-header title="Mã giảm giá"></app-page-header>
+  <section toolbar class="ui-toolbar">
+    <button appAdminAction="add" id="createVoucherBtn" type="button" (click)="openCreate()" title="Thêm">Thêm</button>
+    <input class="ui-input" id="voucherKeyword" type="search" placeholder="Tìm theo mã hoặc tên ưu đãi..." [(ngModel)]="keyword" (keyup.enter)="applyFilters()" />
+    <app-combobox inputId="voucherStatus" [(ngModel)]="status" (selectionChange)="applyFilters()" label="Trạng thái ưu đãi" placeholder="Trạng thái ưu đãi">
+      <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
+      <ng-template comboOption value="ACTIVE" label="Đang áp dụng"></ng-template>
+      <ng-template comboOption value="INACTIVE" label="Đã tắt"></ng-template>
+      <ng-template comboOption value="EXPIRED" label="Đã hết hạn"></ng-template>
+    </app-combobox>
+    <app-combobox inputId="voucherDiscountType" [(ngModel)]="discountType" (selectionChange)="applyFilters()" label="Loại giảm giá" placeholder="Loại giảm giá">
+      <ng-template comboOption value="" label="Tất cả loại giảm"></ng-template>
+      <ng-template comboOption value="PERCENTAGE" label="Theo %"></ng-template>
+      <ng-template comboOption value="FIXED_AMOUNT" label="Tiền cố định"></ng-template>
+    </app-combobox>
+    <button appAdminAction="filter" id="voucherFilterBtn" type="button" (click)="applyFilters()" title="Lọc">Lọc</button>
+  </section>
 
-<section class="voucher-toolbar">
-  <input id="voucherKeyword" type="search" placeholder="Tìm theo mã hoặc tên ưu đãi..." [(ngModel)]="keyword" (keyup.enter)="applyFilters()" />
-  <app-combobox inputId="voucherStatus" [(ngModel)]="status" (selectionChange)="applyFilters()" label="Trạng thái ưu đãi" placeholder="Trạng thái ưu đãi">
-    <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
-    <ng-template comboOption value="ACTIVE" label="Đang áp dụng"></ng-template>
-    <ng-template comboOption value="INACTIVE" label="Đã tắt"></ng-template>
-    <ng-template comboOption value="EXPIRED" label="Đã hết hạn"></ng-template>
-  </app-combobox>
-  <app-combobox inputId="voucherDiscountType" [(ngModel)]="discountType" (selectionChange)="applyFilters()" label="Loại giảm giá" placeholder="Loại giảm giá">
-    <ng-template comboOption value="" label="Tất cả loại giảm"></ng-template>
-    <ng-template comboOption value="PERCENTAGE" label="Theo %"></ng-template>
-    <ng-template comboOption value="FIXED_AMOUNT" label="Tiền cố định"></ng-template>
-  </app-combobox>
-  <button id="voucherFilterBtn" type="button" class="voucher-main-btn filter" (click)="applyFilters()"><span>⌕</span> Lọc</button>
-</section>
+  <div *ngIf="loading && !vouchers.length" class="ui-summary" role="status">Đang tải mã giảm giá...</div>
 
-<section *ngIf="showForm" class="voucher-form-panel">
-  <div class="form-head">
+  <section class="voucher-list" *ngIf="vouchers.length">
+    <div class="ui-table-wrap">
+      <table class="ui-table admin-list-table">
+        <thead><tr><th scope="col">Mã giảm giá</th><th scope="col">Giảm giá</th><th scope="col">Điều kiện</th><th scope="col">Sử dụng</th><th scope="col">Hiệu lực</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+        <tbody>
+          <tr
+            *ngFor="let voucher of vouchers"
+            [class.is-muted]="voucher.status !== 'ACTIVE'"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'Xem chi tiết mã giảm giá ' + voucher.name"
+            (click)="openEdit(voucher)"
+            (keydown.enter)="openEdit(voucher)"
+            (keydown.space)="openEdit(voucher); $event.preventDefault()">
+            <td><div class="voucher-main-info">
+                <span class="ticket-code">{{ voucher.code }}</span>
+                <div>
+                  <strong>{{ voucher.name }}</strong>
+                  <p>{{ voucher.description || 'Không có mô tả' }}</p>
+                </div>
+              </div></td>
+            <td><div class="voucher-cell discount-cell">
+                <strong>{{ formatDiscount(voucher) }}</strong>
+                <small>{{ voucher.discountType === 'PERCENTAGE' ? 'Theo phần trăm' : 'Tiền cố định' }}</small>
+              </div></td>
+            <td><div class="voucher-cell">
+                <span>Đơn từ {{ voucher.minOrderAmount || 0 | number:'1.0-0' }}đ</span>
+                <small>Giảm tối đa {{ voucher.maxDiscountAmount || 0 | number:'1.0-0' }}đ</small>
+              </div></td>
+            <td><div class="voucher-cell usage-cell">
+                <div class="usage-text"><strong>{{ voucher.usedCount }}</strong><span>/ {{ voucher.usageLimit || '∞' }}</span></div>
+
+              </div></td>
+            <td><div class="voucher-cell time-cell">
+                <span>{{ voucher.startAt | date:'dd/MM/yyyy' }}</span>
+                <small>→ {{ voucher.endAt | date:'dd/MM/yyyy' }}</small>
+              </div></td>
+            <td class="ui-td--center"><div class="voucher-cell">
+                <app-status-badge [status]="voucher.status" [labels]="{ ACTIVE: 'Đang áp dụng', INACTIVE: 'Đã tắt', EXPIRED: 'Đã hết hạn' }"></app-status-badge>
+              </div></td>
+            <td class="ui-td--center"><div class="ui-actions" (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()">
+                <button appAdminAction="edit" [rowAction]="true" [iconOnly]="true" type="button" title="Sửa" aria-label="Sửa mã giảm giá" (click)="openEdit(voucher)"></button>
+
+                <button appAdminAction="delete" [rowAction]="true" [iconOnly]="true" type="button" title="Xóa" aria-label="Xóa mã giảm giá" (click)="remove(voucher)"></button>
+              </div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <app-empty-state *ngIf="!loading && !vouchers.length" icon="confirmation_number" title="Chưa có mã giảm giá" description="Tạo mã giảm giá đầu tiên để bắt đầu áp dụng ưu đãi."></app-empty-state>
+
+  <app-admin-pagination
+    *ngIf="totalElements > 0"
+    [page]="page"
+    [totalPages]="totalPages"
+    [totalItems]="totalElements"
+    [pageSize]="size"
+    [pageSizeOptions]="pageSizeOptions"
+    itemLabel="mã giảm giá"
+    [disabled]="loading"
+    (pageChange)="changePage($event)"
+    (pageSizeChange)="changePageSize($event)">
+  </app-admin-pagination>
+</app-card>
+<dialog #adminDialog *ngIf="showForm" appAdminDialog class="ui-modal admin-form-modal admin-form-modal--wide" aria-label="Biểu mẫu mã giảm giá" (click)="$event.target === adminDialog ? showForm = false : undefined" (cancel)="$event.preventDefault(); showForm = false">
+  <div class="ui-modal__head">
     <div>
-      <span class="eyebrow">{{ editing ? 'Chỉnh sửa' : 'Tạo mới' }}</span>
       <h2>{{ editing ? editing.code : 'Chương trình ưu đãi' }}</h2>
     </div>
-    <button id="closeVoucherFormBtn" type="button" class="ghost-btn" (click)="showForm = false">✕</button>
+    <button appAdminAction="close" [iconOnly]="true" id="closeVoucherFormBtn" type="button" (click)="showForm = false" title="Đóng" aria-label="Đóng biểu mẫu mã giảm giá"></button>
   </div>
 
-  <form [formGroup]="form" (ngSubmit)="submit()" class="voucher-form">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="admin-modal-form">
     <label>Mã giảm giá<input id="voucherCode" formControlName="code" placeholder="PINE20" /></label>
     <label>Tên chiến dịch<input id="voucherName" formControlName="name" placeholder="Giảm 20% trà dứa" /></label>
     <label class="wide">Mô tả<input id="voucherDescription" formControlName="description" placeholder="Áp dụng cho đơn từ..." /></label>
+    <label *ngIf="editing">Trạng thái
+      <app-combobox inputId="voucherFormStatus" formControlName="status" label="Trạng thái ưu đãi" placeholder="Trạng thái ưu đãi">
+        <ng-template comboOption value="ACTIVE" label="Đang áp dụng"></ng-template>
+        <ng-template comboOption value="INACTIVE" label="Đã tắt"></ng-template>
+      </app-combobox>
+    </label>
     <label>Loại giảm
       <app-combobox inputId="voucherFormDiscountType" formControlName="discountType" label="Loại giảm giá" placeholder="Loại giảm giá">
         <ng-template comboOption value="PERCENTAGE" label="Theo phần trăm"></ng-template>
@@ -42,15 +114,17 @@
     <label>Đơn tối thiểu<input id="voucherMinOrder" type="number" formControlName="minOrderAmount" min="0" /></label>
     <label>Giới hạn lượt<input id="voucherUsageLimit" type="number" formControlName="usageLimit" min="1" /></label>
     <label>Lượt / khách<input id="voucherPerCustomer" type="number" formControlName="usageLimitPerCustomer" min="1" /></label>
-    <label>Bắt đầu<input id="voucherStartAt" type="datetime-local" formControlName="startAt" /></label>
-    <label>Kết thúc<input id="voucherEndAt" type="datetime-local" formControlName="endAt" /></label>
+    <div class="voucher-dates wide">
+      <label>Bắt đầu<input id="voucherStartAt" type="datetime-local" formControlName="startAt" /></label>
+      <label>Kết thúc<input id="voucherEndAt" type="datetime-local" formControlName="endAt" /></label>
+    </div>
     <div class="branch-scope wide">
       <div class="branch-scope-head">
         <div>
           <span>Phạm vi chi nhánh</span>
           <small>{{ selectedBranchIds.length ? ('Áp dụng cho ' + selectedBranchIds.length + ' chi nhánh') : 'Toàn hệ thống' }}</small>
         </div>
-        <button id="clearVoucherBranchesBtn" type="button" class="scope-clear" (click)="clearBranchScope()" [disabled]="!selectedBranchIds.length">Xóa bộ lọc</button>
+        <button appAdminAction="reset" id="clearVoucherBranchesBtn" type="button" title="Bỏ chọn chi nhánh" (click)="clearBranchScope()" [disabled]="!selectedBranchIds.length">Bỏ chọn</button>
       </div>
 
       <app-combobox inputId="voucherBranchIds" formControlName="branchIds" [multiple]="true"
@@ -61,84 +135,9 @@
           [keywords]="branch.address || ''"></ng-template>
       </app-combobox>
     </div>
-    <button id="saveVoucherBtn" type="submit" class="voucher-main-btn save wide" [disabled]="saving"><span>{{ saving ? '⏳' : '✓' }}</span> {{ saving ? 'Đang lưu...' : 'Lưu mã giảm giá' }}</button>
+    <footer class="ui-modal__foot">
+      <button appAdminAction="cancel" type="button" (click)="showForm = false" title="Hủy">Hủy</button>
+      <button appAdminAction="save" id="saveVoucherBtn" type="submit" [disabled]="saving" title="Lưu">{{ saving ? 'Đang lưu…' : 'Lưu' }}</button>
+    </footer>
   </form>
-</section>
-
-<div *ngIf="loading && !vouchers.length" class="loading-card">Đang tải mã giảm giá...</div>
-
-<section class="voucher-list" *ngIf="vouchers.length">
-  <div class="voucher-list-head">
-    <span>Mã giảm giá</span>
-    <span>Giảm giá</span>
-    <span>Điều kiện</span>
-    <span>Sử dụng</span>
-    <span>Hiệu lực</span>
-    <span>Trạng thái</span>
-    <span>Thao tác</span>
-  </div>
-
-  <article
-    class="voucher-row"
-    *ngFor="let voucher of vouchers"
-    [class.is-muted]="voucher.status !== 'ACTIVE'"
-    tabindex="0"
-    role="button"
-    [attr.aria-label]="'Xem chi tiết mã giảm giá ' + voucher.name"
-    (click)="openEdit(voucher)"
-    (keydown.enter)="openEdit(voucher)"
-    (keydown.space)="openEdit(voucher); $event.preventDefault()">
-    <div class="voucher-main-info">
-      <span class="ticket-code">{{ voucher.code }}</span>
-      <div>
-        <h3>{{ voucher.name }}</h3>
-        <p>{{ voucher.description || 'Không có mô tả' }}</p>
-      </div>
-    </div>
-
-    <div class="voucher-cell discount-cell">
-      <strong>{{ formatDiscount(voucher) }}</strong>
-      <small>{{ voucher.discountType === 'PERCENTAGE' ? 'Theo phần trăm' : 'Tiền cố định' }}</small>
-    </div>
-
-    <div class="voucher-cell">
-      <span>Đơn từ {{ voucher.minOrderAmount || 0 | number:'1.0-0' }}đ</span>
-      <small>Giảm tối đa {{ voucher.maxDiscountAmount || 0 | number:'1.0-0' }}đ</small>
-    </div>
-
-    <div class="voucher-cell usage-cell">
-      <div class="usage-text"><strong>{{ voucher.usedCount }}</strong><span>/ {{ voucher.usageLimit || '∞' }}</span></div>
-      <div class="usage"><span [style.width.%]="usagePercent(voucher)"></span></div>
-    </div>
-
-    <div class="voucher-cell time-cell">
-      <span>{{ voucher.startAt | date:'dd/MM/yyyy' }}</span>
-      <small>→ {{ voucher.endAt | date:'dd/MM/yyyy' }}</small>
-    </div>
-
-    <div class="voucher-cell">
-      <span class="status-pill" [class.active]="voucher.status === 'ACTIVE'" [class.inactive]="voucher.status === 'INACTIVE'" [class.expired]="voucher.status === 'EXPIRED'">{{ voucher.status | businessLabel:'promotion' }}</span>
-    </div>
-
-    <div class="ticket-actions">
-      <button type="button" class="ticket-btn edit" (click)="$event.stopPropagation(); openEdit(voucher)"><span>✎</span> Sửa</button>
-      <button type="button" class="ticket-btn toggle" (click)="$event.stopPropagation(); updateStatus(voucher, voucher.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')"><span>{{ voucher.status === 'ACTIVE' ? '⏸' : '▶' }}</span> {{ voucher.status === 'ACTIVE' ? 'Tắt' : 'Bật' }}</button>
-      <button type="button" class="ticket-btn danger" (click)="$event.stopPropagation(); remove(voucher)"><span>🗑</span></button>
-    </div>
-  </article>
-</section>
-
-<app-empty-state *ngIf="!loading && !vouchers.length" icon="confirmation_number" title="Chưa có mã giảm giá" description="Tạo mã giảm giá đầu tiên để bắt đầu áp dụng ưu đãi."></app-empty-state>
-
-<app-admin-pagination
-  *ngIf="totalElements > 0"
-  [page]="page"
-  [totalPages]="totalPages"
-  [totalItems]="totalElements"
-  [pageSize]="size"
-  [pageSizeOptions]="pageSizeOptions"
-  itemLabel="mã giảm giá"
-  [disabled]="loading"
-  (pageChange)="changePage($event)"
-  (pageSizeChange)="changePageSize($event)">
-</app-admin-pagination>
+</dialog>

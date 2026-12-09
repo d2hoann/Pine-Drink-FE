@@ -1,22 +1,6 @@
-<section class="dashboard-shell">
-    <section class="dashboard-overview" aria-label="Tổng quan Bảng điều khiển Pine Drink">
-      <div class="dashboard-overview__copy">
-        <span class="dashboard-badge">Quản trị Pine Drink</span>
-        <h1>Bảng điều khiển vận hành</h1>
-        <p>Dữ liệu doanh thu, đơn hàng, sản phẩm và chi nhánh theo thời gian thực từ hệ thống.</p>
-      </div>
-
-      <div class="dashboard-overview__meta" aria-label="Thông tin nhanh">
-        <div>
-          <span>Kỳ báo cáo</span>
-          <strong>{{ fromDate | date:'dd/MM' }} - {{ toDate | date:'dd/MM/yyyy' }}</strong>
-        </div>
-        <div>
-          <span>Phạm vi</span>
-          <strong>{{ selectedBranchId ? 'Theo chi nhánh' : 'Toàn hệ thống' }}</strong>
-        </div>
-      </div>
-    </section>
+<section class="dashboard-shell" aria-label="Tổng quan Bảng điều khiển Pine Drink">
+    <app-page-header title="Bảng điều khiển"></app-page-header>
+    <p class="ui-summary" aria-label="Thông tin nhanh">Kỳ báo cáo: {{ fromDate | date:"dd/MM" }} – {{ toDate | date:"dd/MM/yyyy" }} · Phạm vi: {{ selectedBranchId ? "Theo chi nhánh" : "Toàn hệ thống" }}</p>
 
     <form class="analytics-filters" (ngSubmit)="loadDashboard()" aria-label="Bộ lọc bảng điều khiển">
       <label>
@@ -44,14 +28,8 @@
         </app-combobox>
       </label>
       <div class="filter-actions">
-        <button id="dashboard-refresh" type="submit" class="primary-action" [disabled]="isLoading">
-          <span class="material-symbols-outlined">refresh</span>
-          {{ isLoading ? 'Đang tải...' : 'Cập nhật' }}
-        </button>
-        <button id="dashboard-reset" type="button" class="ghost-action" (click)="resetFilters()">
-          <span class="material-symbols-outlined">restart_alt</span>
-          Đặt lại
-        </button>
+        <button appAdminAction="refresh" id="dashboard-refresh" type="submit" [disabled]="isLoading" title="Cập nhật">{{ isLoading ? 'Đang tải...' : 'Cập nhật' }}</button>
+        <button appAdminAction="reset" id="dashboard-reset" type="button" (click)="resetFilters()" title="Đặt lại bộ lọc">Đặt lại</button>
       </div>
     </form>
 
@@ -73,7 +51,6 @@
       <article class="panel chart-panel">
         <div class="panel-heading">
           <div>
-            <span class="eyebrow">Phân tích doanh thu</span>
             <h2>Xu hướng doanh thu</h2>
           </div>
           <div class="period-filter" aria-label="Chọn kỳ doanh thu">
@@ -125,7 +102,6 @@
       <article class="panel orders-panel">
         <div class="panel-heading">
           <div>
-            <span class="eyebrow">Tổng quan đơn hàng</span>
             <h2>Trạng thái đơn hàng</h2>
           </div>
         </div>
@@ -152,7 +128,6 @@
       <article class="panel sales-panel">
         <div class="panel-heading">
           <div>
-            <span class="eyebrow">Sản phẩm bán chạy</span>
             <h2>Sản phẩm bán chạy</h2>
           </div>
           <span class="panel-note">Theo doanh thu</span>
@@ -176,7 +151,6 @@
       <article class="panel branch-panel">
         <div class="panel-heading">
           <div>
-            <span class="eyebrow">Hiệu quả chi nhánh</span>
             <h2>Hiệu suất chi nhánh</h2>
           </div>
           <span class="panel-note">Doanh thu và giá trị đơn trung bình</span>

@@ -10,7 +10,7 @@
   <label class="admin-pagination__size" *ngIf="showPageSize">
     <span>Hiển thị</span>
     <app-combobox [ngModel]="pageSize" (ngModelChange)="changePageSize($event)"
-      [disabled]="disabled" label="Số dòng mỗi trang" placeholder="Số dòng mỗi trang">
+      [disabled]="disabled" [searchable]="false" label="Số dòng mỗi trang">
       <ng-template comboOption *ngFor="let size of pageSizeOptions" [value]="size" label="{{ size }}"></ng-template>
     </app-combobox>
     <span>/ trang</span>
@@ -21,7 +21,7 @@
       <span class="material-symbols-outlined" aria-hidden="true">first_page</span>
     </button>
 
-    <button type="button" aria-label="Trang trước" (click)="previous()" [disabled]="previousDisabled">
+    <button type="button" aria-label="Trang trước" (click)="previous()" [disabled]="previousDisabled" title="Trang trước">
       <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
     </button>
 
@@ -37,7 +37,7 @@
       {{ pageItem + 1 }}
     </button>
 
-    <button type="button" aria-label="Trang sau" (click)="next()" [disabled]="nextDisabled">
+    <button type="button" aria-label="Trang sau" (click)="next()" [disabled]="nextDisabled" title="Trang sau">
       <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
     </button>
 

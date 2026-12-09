@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 
 import { SharedModule } from '../../shared/shared.module';
 import { ProductFormComponent } from './components/product-form/product-form.component';
+import { ProductPickerComponent } from './components/product-picker/product-picker.component';
 import { ProductTableComponent } from './components/product-table/product-table.component';
 import { DailyStocksPageComponent } from './pages/daily-stocks-page/daily-stocks-page.component';
 import { ProductDetailComponent } from './pages/product-detail/product-detail.component';
@@ -21,7 +22,7 @@ import { ProductService } from './services/product.service';
     ProductToppingsPageComponent,
     DailyStocksPageComponent
   ],
-  imports: [SharedModule, ProductsRoutingModule],
+  imports: [SharedModule, ProductsRoutingModule, ProductPickerComponent],
   providers: [ProductService]
 })
 export class ProductsModule {}

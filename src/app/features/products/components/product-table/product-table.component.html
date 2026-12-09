@@ -21,8 +21,8 @@
           <td>{{ product.price | number }} VND</td>
           <td><span class="status-chip" [class.inactive]="product.status === 'INACTIVE'">{{ product.status | businessLabel:'product' }}</span></td>
           <td class="actions-col">
-            <button type="button" class="btn btn-secondary btn-small" (click)="edit.emit(product.id)">Sửa</button>
-            <button type="button" class="btn btn-danger btn-small" (click)="delete.emit(product.id)">Xóa</button>
+            <button appAdminAction="edit" type="button" (click)="edit.emit(product.id)">Sửa</button>
+            <button appAdminAction="delete" type="button" (click)="delete.emit(product.id)">Xóa</button>
           </td>
         </tr>
       </tbody>

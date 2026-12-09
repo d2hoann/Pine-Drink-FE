@@ -1,0 +1,405 @@
+@use 'admin-tokens' as admin;
+
+@mixin buttons {
+  .ui-btn {
+    --ui-btn-bg: var(--ui-surface);
+    --ui-btn-ink: var(--ui-text);
+    --ui-btn-fg: var(--ui-text);
+    --ui-btn-border: var(--ui-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--ui-btn-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-btn-bg);
+    color: var(--ui-btn-fg);
+    font: inherit;
+    font-size: var(--ui-fs-base);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .ui-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ui-btn-bg) 15%, var(--ui-surface));
+    color: var(--ui-btn-ink);
+  }
+
+  .ui-btn--default:hover:not(:disabled) { background: var(--ui-th-bg); }
+
+  .ui-btn:is(.ui-btn--primary, .ui-btn--add, .ui-btn--warning, .ui-btn--danger) {
+    --ui-btn-bg: var(--ui-btn-ink);
+    --ui-btn-fg: var(--ui-surface);
+    --ui-btn-border: transparent;
+  }
+
+  .ui-btn--primary { --ui-btn-ink: var(--ui-primary); }
+  .ui-btn--add { --ui-btn-ink: var(--ui-success-ink); }
+  .ui-btn--warning { --ui-btn-ink: var(--ui-warning-ink); }
+  .ui-btn--danger { --ui-btn-ink: var(--ui-danger-ink); }
+
+  .ui-btn--icon {
+    min-height: 28px;
+    width: 28px;
+    flex-shrink: 0;
+    padding: 0;
+  }
+
+  .ui-btn .material-symbols-outlined { font-size: 18px; }
+  .ui-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .ui-btn:focus-visible { outline: 0; box-shadow: var(--ui-focus); }
+}
+
+@mixin modal {
+  .ui-modal {
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px);
+    padding: 0;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    box-shadow: var(--ui-shadow);
+    font: inherit;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 992px) {
+    .ui-modal { max-width: 60vw; }
+  }
+
+  .ui-modal::backdrop { background: var(--ui-overlay); }
+
+  .ui-modal__head, .ui-modal__foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .ui-modal__head {
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  .ui-modal__head > * { min-width: 0; }
+
+  .ui-modal__head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .ui-modal__body { padding: 16px; min-width: 0; }
+  .ui-modal__foot { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--ui-border); }
+  .ui-modal__foot .ui-btn { white-space: normal; text-align: center; }
+
+  .ui-modal .material-symbols-outlined {
+    flex-shrink: 0;
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  .ui-modal :where(.material-symbols-outlined) { font-size: 18px; }
+  .ui-modal .ui-btn { min-height: 34px; }
+  .ui-modal .ui-btn--icon { width: 32px; min-height: 32px; }
+  .ui-modal :is(.ui-field, .admin-modal-form label) { font-size: 13px; }
+  .ui-modal :is(.ui-input, .ui-select, .combo-field) { min-height: 34px; }
+  .ui-modal :is(.ui-input, .ui-select) { font-size: var(--ui-fs-base); }
+  .ui-modal :is(input, textarea):disabled { opacity: 1; color: var(--ui-text-muted); }
+  .ui-modal :where(small) { display: block; font-size: var(--ui-fs-sm); color: var(--ui-text-muted); }
+  .ui-modal .field-error { color: var(--ui-danger-ink); }
+  .ui-modal :is(.ui-modal__head p, .ui-modal__head small) { margin: 4px 0 0; color: var(--ui-text-muted); }
+}
+
+.admin-shell {
+  @include buttons;
+  @include modal;
+
+  .ui-page, app-card { display: block; min-width: 0; }
+
+  .ui-card {
+    margin-bottom: 16px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow);
+  }
+
+  .ui-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--ui-gap);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  .ui-card__title {
+    margin: 0;
+    color: var(--ui-text);
+    font-size: var(--ui-fs-title);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  app-page-header .ui-card__head { background: var(--ui-surface); }
+  app-page-header .ui-card__actions:empty { display: none; }
+
+  .ui-card__actions, .ui-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .ui-actions { justify-content: center; }
+  .ui-card__body { padding: 12px; min-width: 0; }
+  .ui-card__body--flush { padding: 0; }
+
+  .ui-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-gap);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  .ui-toolbar :is(.ui-btn, .ui-input, .combo-field) { min-height: 34px; }
+  .ui-toolbar--fields { align-items: end; }
+
+  .ui-toolbar__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-gap);
+    margin-inline-start: auto;
+    min-width: 0;
+  }
+
+  .ui-input, .ui-select {
+    min-height: 30px;
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font: inherit;
+  }
+
+  :is(.ui-input, .ui-select):focus {
+    border-color: var(--ui-primary);
+    outline: 0;
+    box-shadow: var(--ui-focus);
+  }
+
+  .ui-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--ui-text-muted);
+    font-size: var(--ui-fs-sm);
+  }
+
+  .ui-field :is(.ui-input, .ui-select, app-combobox) { width: 100%; }
+  .ui-field :is(.ui-input, .ui-select) { font-size: var(--ui-fs-base); }
+
+  .ui-table-wrap { overflow: auto; max-width: 100%; }
+  .admin-list-table { min-width: 720px; }
+  .admin-product-picker { width: min(288px, 100%); }
+
+  .admin-form-modal {
+    width: min(544px, calc(100% - 24px));
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 64px;
+  }
+
+  .admin-form-modal--wide { width: min(760px, calc(100% - 24px)); }
+  .admin-form-modal .ui-modal__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--ui-surface);
+  }
+  .admin-form-modal .ui-modal__foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--ui-surface);
+  }
+
+  .admin-modal-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+  .admin-modal-form > :is(.wide, .ui-modal__head, .ui-modal__foot) { grid-column: 1 / -1; }
+  .admin-modal-form > :is(.ui-modal__head, .ui-modal__foot) { margin-inline: -16px; }
+  .admin-modal-form > .ui-modal__head:first-child { margin-top: -16px; }
+  .admin-modal-form > .ui-modal__foot:last-child { margin-bottom: -16px; }
+  .ui-modal label:has(> :is(input:not([type=checkbox], [type=radio]), textarea, app-combobox)) {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    color: var(--ui-text-muted);
+    font-size: 13px;
+  }
+  .ui-modal label > :is(input:not([type=checkbox], [type=radio], [type=file]), textarea) {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    font: inherit;
+    font-size: var(--ui-fs-base);
+  }
+  .ui-modal label > :is(input, textarea):focus-visible { outline: 0; box-shadow: var(--ui-focus); }
+  .ui-modal label > :is(input, textarea).ng-invalid.ng-touched { border-color: var(--ui-danger); }
+  .ui-modal label > input[readonly] { background: var(--ui-row-stripe); }
+  .ui-modal textarea { min-height: 88px; resize: vertical; }
+  .admin-modal-form > *, .ui-modal__body > * { min-width: 0; }
+  .ui-modal :is(input[type=checkbox], input[type=radio]) {
+    appearance: auto;
+    accent-color: var(--ui-primary);
+    flex: none;
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    margin: 0;
+  }
+  .ui-modal :is(input[type=checkbox], input[type=radio]):focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  .ui-modal :is(.check-row, .switch-row) { display: flex; align-items: center; gap: 8px; }
+
+  .ui-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ui-fs-base);
+    color: var(--ui-text);
+  }
+
+  .ui-table :is(th, td) { padding: 4px 8px; border: 1px solid var(--ui-border); }
+  .ui-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ui-th-bg);
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .ui-table tbody tr:nth-child(even) { background: var(--ui-row-stripe); }
+  .ui-table tbody tr:hover { background: var(--ui-row-hover); }
+  .ui-table tr:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+  .ui-table .ui-td--center { text-align: center; }
+  .ui-table .ui-td--numeric { text-align: end; font-variant-numeric: tabular-nums; }
+
+  .ui-badge {
+    display: inline-block;
+    padding: 0 8px;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-badge-bg, var(--ui-th-bg));
+    color: var(--ui-badge-ink, var(--ui-text-muted));
+    font-size: var(--ui-fs-sm);
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .ui-badge--success { --ui-badge-ink: var(--ui-success-ink); --ui-badge-bg: color-mix(in srgb, var(--ui-success) 15%, var(--ui-surface)); }
+  .ui-badge--warning { --ui-badge-ink: var(--ui-warning-ink); --ui-badge-bg: color-mix(in srgb, var(--ui-warning) 15%, var(--ui-surface)); }
+  .ui-badge--danger { --ui-badge-ink: var(--ui-danger-ink); --ui-badge-bg: color-mix(in srgb, var(--ui-danger) 15%, var(--ui-surface)); }
+  .ui-badge--info { --ui-badge-ink: var(--ui-info-ink); --ui-badge-bg: color-mix(in srgb, var(--ui-info) 15%, var(--ui-surface)); }
+
+  .ui-badge[data-status="ACTIVE"] {
+    --ui-badge-ink: var(--ui-success-ink);
+    --ui-badge-bg: color-mix(in srgb, var(--ui-success) 15%, var(--ui-surface));
+  }
+  .ui-badge[data-status="OUT_OF_STOCK"] {
+    --ui-badge-ink: var(--ui-warning-ink);
+    --ui-badge-bg: color-mix(in srgb, var(--ui-warning) 15%, var(--ui-surface));
+  }
+  @each $code in pending, confirmed, preparing, ready, delivering, completed, cancelled, rejected {
+    .ui-badge[data-status="#{to-upper-case($code)}"] {
+      --ui-badge-bg: color-mix(in srgb, var(--ui-order-#{$code}) 15%, var(--ui-surface));
+      --ui-badge-ink: color-mix(in srgb, var(--ui-order-#{$code}) 50%, black);
+    }
+  }
+
+  app-combobox .combo-field, app-combobox .combo-popup {
+    border-color: var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font-size: var(--ui-fs-base);
+  }
+  app-combobox .combo-field { min-height: 30px; }
+  app-combobox .combo-field input { padding: 4px 8px; }
+  app-combobox .combo-field:focus-within { border-color: var(--ui-primary); box-shadow: var(--ui-focus); }
+  app-combobox .combo-field button { color: var(--ui-primary); }
+  app-combobox .combo-popup { box-shadow: var(--ui-shadow); }
+  app-combobox .combo-option[aria-selected="true"] { color: var(--ui-primary); }
+  app-combobox .combo-option:not([aria-disabled="true"]):hover,
+  app-combobox .combo-option.is-highlighted { background: var(--ui-primary-hover-bg); }
+  app-combobox .combo-popup p { color: var(--ui-text-muted); }
+
+  .ui-summary {
+    margin: 0;
+    padding: 8px 12px;
+    color: var(--ui-text-muted);
+    font-size: var(--ui-fs-sm);
+  }
+
+  .ui-alert--error {
+    margin: 8px 12px;
+    padding: 8px 12px;
+    border-inline-start: 3px solid var(--ui-danger);
+    background: color-mix(in srgb, var(--ui-danger) 10%, var(--ui-surface));
+    color: var(--ui-danger-ink);
+    font-weight: 600;
+  }
+
+  @media (max-width: 575px) {
+    .admin-form-modal { max-height: calc(100dvh - 24px); }
+    .ui-modal .ui-btn { min-height: 40px; }
+    .ui-modal .ui-btn--icon { width: 36px; min-height: 36px; }
+    .ui-toolbar--fields :is(.ui-input, .combo-field) { min-height: 46px; }
+    .ui-toolbar__filters { margin-inline-start: 0; width: 100%; }
+    .ui-toolbar__filters > * { max-width: 100%; }
+  }
+}
+// Hộp xác nhận được gắn ở app-root và cũng được giỏ hàng sử dụng.
+app-root:has(> app-admin-layout .admin-shell) > app-confirm-dialog {
+  @include admin.tokens;
+  @include modal;
+
+  font-family: var(--ui-font);
+  font-size: var(--ui-fs-base);
+
+  .confirm-shell, .confirm-shell::backdrop { animation: none; }
+  .confirm-shell {
+    @include buttons;
+    .confirm-btn { min-width: auto; }
+  }
+  .confirm-eyebrow { display: none; }
+  .confirm-icon { width: 28px; height: 28px; border-radius: var(--ui-radius-sm); }
+  .confirm-icon .material-symbols-outlined { font-size: 18px; }
+  .confirm-header, .confirm-footer { align-items: center; }
+  .confirm-header { justify-content: flex-start; }
+  .confirm-content, .confirm-footer { margin: 0; }
+  .confirm-heading h2, .confirm-message { color: var(--ui-text); font-size: var(--ui-fs-base); }
+  .confirm-description { color: var(--ui-text-muted); font-size: var(--ui-fs-sm); }
+}

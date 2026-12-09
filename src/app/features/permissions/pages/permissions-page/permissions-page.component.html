@@ -1,135 +1,106 @@
-<app-page-header title="Phân quyền" description="Quản lý vai trò, quyền thao tác và mức độ rủi ro."></app-page-header>
+<app-card [flush]="true">
+  <app-page-header title="Phân quyền"></app-page-header>
+  <p class="ui-summary">Quyền: {{ permissions.length }} · Vai trò: {{ roles.length }} · Rủi ro cao: {{ highRiskCount }} · Lượt gán: {{ totalAssigned }}</p>
 
-<section class="permission-hero">
-  <article class="hero-card featured">
-    <span class="material-symbols-outlined">admin_panel_settings</span>
-    <div>
-      <small>Quản lý phân quyền</small>
-      <h2>{{ permissions.length }} quyền hệ thống</h2>
-      <p>Kiểm soát quyền theo vai trò, tránh cấp nhầm thao tác nguy hiểm.</p>
-    </div>
-  </article>
-  <article class="hero-card">
-    <span class="material-symbols-outlined">groups</span>
-    <div>
-      <small>Vai trò</small>
-      <strong>{{ roles.length }}</strong>
-    </div>
-  </article>
-  <article class="hero-card warning">
-    <span class="material-symbols-outlined">warning</span>
-    <div>
-      <small>Quyền rủi ro cao</small>
-      <strong>{{ highRiskCount }}</strong>
-    </div>
-  </article>
-  <article class="hero-card">
-    <span class="material-symbols-outlined">done_all</span>
-    <div>
-      <small>Lượt gán quyền</small>
-      <strong>{{ totalAssigned }}</strong>
-    </div>
-  </article>
-</section>
-
-<section class="permission-workspace">
-  <aside class="role-panel">
-    <div class="panel-title">
-      <span class="material-symbols-outlined">badge</span>
-      <div>
-        <strong>Vai trò</strong>
-        <small>Chọn vai trò để xem quyền hiện có</small>
-      </div>
-    </div>
-
-    <button
-      *ngFor="let role of roles"
-      type="button"
-      class="role-card"
-      [class.active]="selectedRole === role.role"
-      [class.locked]="role.locked"
-      (click)="selectedRole = role.role"
-    >
-      <span class="role-icon material-symbols-outlined">{{ role.locked ? 'workspace_premium' : 'manage_accounts' }}</span>
-      <span>
-        <strong>{{ role.role | businessLabel:'role':role.label }}</strong>
-        <small>{{ role.permissions.length }} / {{ permissions.length }} quyền</small>
-      </span>
-      <em *ngIf="role.locked">Chỉ xem</em>
-    </button>
-  </aside>
-
-  <section class="matrix-panel">
-    <div class="matrix-toolbar">
-      <div>
-        <h2>{{ selectedRoleData?.role | businessLabel:'role':selectedRoleData?.label }}</h2>
-        <p *ngIf="selectedRoleData?.description">{{ selectedRoleData?.description }}</p>
+  <section class="permission-workspace">
+    <aside class="role-panel" aria-labelledby="permission-role-heading">
+      <div class="panel-title">
+        <div>
+          <h2 id="permission-role-heading">Vai trò</h2>
+          <small>Chọn vai trò để xem quyền hiện có</small>
+        </div>
       </div>
 
-      <div class="toolbar-controls">
-        <app-combobox
-          inputId="permission-module-filter"
-          [ngModel]="selectedModule"
-          (ngModelChange)="onModuleChange($event)" label="Phân hệ" placeholder="Phân hệ">
-          <ng-template comboOption *ngFor="let module of moduleOptions" [value]="module" label="{{ module | businessLabel:'module' }}"></ng-template>
-        </app-combobox>
-        <button
-          id="save-role-permissions-btn"
-          type="button"
-          class="save-btn"
-          [disabled]="!selectedRoleData || !canEditRole(selectedRoleData) || savingRole === selectedRole"
-          (click)="selectedRoleData && saveRole(selectedRoleData)"
-        >
-          <span class="material-symbols-outlined">save</span>
-          {{ savingRole === selectedRole ? 'Đang lưu...' : 'Lưu quyền' }}
-        </button>
-      </div>
-    </div>
+      <button
+        *ngFor="let role of roles"
+        type="button"
+        class="role-card"
+        [class.active]="selectedRole === role.role"
+        [attr.aria-pressed]="selectedRole === role.role"
+        (click)="selectedRole = role.role"
+      >
+        <span class="role-icon material-symbols-outlined" aria-hidden="true">manage_accounts</span>
+        <span class="role-copy">
+          <strong>{{ role.role | businessLabel:'role':role.label }}</strong>
+          <span class="role-meta">
+            <small>{{ role.permissions.length }} / {{ permissions.length }} quyền</small>
+            <span *ngIf="role.locked" class="ui-badge">Chỉ xem</span>
+          </span>
+        </span>
+      </button>
+    </aside>
 
-    <div class="success-banner" *ngIf="successMessage">
-      <span class="material-symbols-outlined">check_circle</span>
-      {{ successMessage }}
-    </div>
-
-    <div class="readonly-banner" *ngIf="selectedRoleData && !canEditRole(selectedRoleData)">
-      <span class="material-symbols-outlined">lock</span>
-      Vai trò này chỉ được xem hoặc tài khoản của bạn chưa có quyền gán hay gỡ quyền.
-    </div>
-
-    <div class="permission-groups">
-      <article class="permission-group" *ngFor="let group of filteredGroups">
-        <div class="group-head">
-          <div>
-            <small>Phân hệ</small>
-            <h3>{{ group.module | businessLabel:'module' }}</h3>
-          </div>
-          <strong>{{ group.permissions.length }} quyền</strong>
+    <section class="matrix-panel">
+      <div class="ui-toolbar ui-toolbar--fields matrix-toolbar">
+        <div class="matrix-heading">
+          <h2 *ngIf="selectedRoleData as role; else permissionHeading">Quyền của {{ role.role | businessLabel:'role':role.label }}</h2>
+          <ng-template #permissionHeading><h2>Danh sách quyền</h2></ng-template>
+          <p *ngIf="selectedRoleData?.description">{{ selectedRoleData?.description }}</p>
         </div>
 
-        <div class="permission-list">
-          <button
-            *ngFor="let permission of group.permissions"
+        <div class="toolbar-controls">
+          <label class="ui-field" for="permission-module-filter">
+            <span>Phân hệ</span>
+            <app-combobox inputId="permission-module-filter" [ngModel]="selectedModule"
+              (ngModelChange)="onModuleChange($event)" label="Phân hệ" placeholder="Phân hệ">
+              <ng-template comboOption *ngFor="let module of moduleOptions" [value]="module" label="{{ module | businessLabel:'module' }}"></ng-template>
+            </app-combobox>
+          </label>
+          <button appAdminAction="save"
+            id="save-role-permissions-btn"
             type="button"
-            class="permission-row"
-            [class.enabled]="selectedRoleData && hasPermission(selectedRoleData, permission.code)"
-            [class.danger]="permission.risk === 'HIGH'"
-            [disabled]="!selectedRoleData || !canEditRole(selectedRoleData)"
-            (click)="selectedRoleData && togglePermission(selectedRoleData, permission.code)"
-          >
-            <span class="check-indicator">
-              <span class="material-symbols-outlined">
-                {{ selectedRoleData && hasPermission(selectedRoleData, permission.code) ? 'check' : 'remove' }}
-              </span>
-            </span>
-            <span class="permission-copy">
-              <strong>{{ permission.name }}</strong>
-              <small>{{ permission.code }}</small>
-              <p *ngIf="permission.description">{{ permission.description }}</p>
-            </span>
-            <em [class]="permission.risk.toLowerCase()">{{ riskLabel(permission.risk) }}</em>
-          </button>
+
+            [disabled]="!selectedRoleData || !canEditRole(selectedRoleData) || savingRole === selectedRole"
+            (click)="selectedRoleData && saveRole(selectedRoleData)"
+            title="Lưu quyền"
+          >{{ savingRole === selectedRole ? 'Đang lưu…' : 'Lưu quyền' }}</button>
         </div>
-      </article>
-    </div>
+      </div>
+
+      <div class="success-banner" role="status" *ngIf="successMessage">
+        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        {{ successMessage }}
+      </div>
+
+      <div class="readonly-banner" *ngIf="selectedRoleData && !canEditRole(selectedRoleData)">
+        <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+        <span>{{ selectedRoleData.locked ? 'Vai trò này chỉ được xem.' : 'Tài khoản của bạn chưa có quyền thay đổi cấu hình.' }}</span>
+      </div>
+
+      <div class="permission-groups">
+        <article class="permission-group" *ngFor="let group of filteredGroups">
+          <div class="group-head">
+            <h3>{{ group.module | businessLabel:'module' }}</h3>
+            <span>{{ group.permissions.length }} quyền</span>
+          </div>
+
+          <div class="permission-list">
+            <button
+              *ngFor="let permission of group.permissions"
+              type="button"
+              class="permission-row"
+              [attr.aria-pressed]="selectedRoleData ? hasPermission(selectedRoleData, permission.code) : false"
+              [class.enabled]="selectedRoleData && hasPermission(selectedRoleData, permission.code)"
+              [disabled]="!selectedRoleData || !canEditRole(selectedRoleData)"
+              (click)="selectedRoleData && togglePermission(selectedRoleData, permission.code)"
+            >
+              <span class="check-indicator" aria-hidden="true">
+                <span class="material-symbols-outlined">
+                  {{ selectedRoleData && hasPermission(selectedRoleData, permission.code) ? 'check' : 'remove' }}
+                </span>
+              </span>
+              <span class="permission-copy">
+                <strong>{{ permission.name }}</strong>
+                <small>{{ permission.code }}</small>
+                <span *ngIf="permission.description" class="permission-description">{{ permission.description }}</span>
+              </span>
+              <span class="ui-badge" [class.ui-badge--danger]="permission.risk === 'HIGH'"
+                [class.ui-badge--warning]="permission.risk === 'MEDIUM'">Rủi ro {{ riskLabel(permission.risk) | lowercase }}</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
   </section>
-</section>
+
+</app-card>

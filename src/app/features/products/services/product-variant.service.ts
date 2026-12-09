@@ -9,7 +9,6 @@ import { PageResponse } from '../../../shared/models/page-response.model';
 import {
   ProductVariant,
   ProductVariantCreateRequest,
-  ProductVariantStatusRequest,
   ProductVariantSummary,
   ProductVariantUpdateRequest
 } from '../models/product-variant.model';
@@ -28,7 +27,10 @@ export class ProductVariantService {
       .set('sort', 'displayOrder,asc');
 
     return this.http
-      .get<BaseResponse<PageResponse<ProductVariantSummary>>>(this.variantsUrl(productId), { params })
+      .get<BaseResponse<PageResponse<ProductVariantSummary>>>(this.variantsUrl(productId), {
+        params,
+        headers: { 'X-Skip-Loading': 'true' }
+      })
       .pipe(map((response) => this.normalizeSummaryPage(response.data, page, size)));
   }
 
@@ -81,17 +83,6 @@ export class ProductVariantService {
       );
   }
 
-  updateVariantStatus(productId: string, variantId: string, request: ProductVariantStatusRequest): Observable<ProductVariant> {
-    return this.http
-      .patch<BaseResponse<ProductVariant>>(`${this.variantsUrl(productId)}/${variantId}/status`, request)
-      .pipe(
-        map((response) => this.normalizeVariant(response.data)),
-        map((variant) => {
-          this.invalidateCache(productId);
-          return variant;
-        })
-      );
-  }
 
   deleteVariant(productId: string, variantId: string): Observable<void> {
     return this.http.delete<BaseResponse<null>>(`${this.variantsUrl(productId)}/${variantId}`).pipe(

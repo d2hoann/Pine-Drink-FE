@@ -31,6 +31,30 @@
   margin: 0;
 }
 
+:host-context(.admin-shell) {
+  --chat-primary: var(--ui-primary);
+  --chat-primary-light: var(--ui-primary-hover-bg);
+  --chat-bg-glass: var(--ui-surface);
+  --chat-border: var(--ui-border);
+  --chat-shadow: var(--ui-shadow);
+}
+
+:host-context(.admin-shell) .support-chat-shell {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+
+:host-context(.admin-shell) .chat-topbar {
+  min-height: 44px;
+  padding: 4px 12px;
+
+  .brand-icon, .brand-text > span { display: none; }
+  .brand-text h1 { font-size: var(--ui-fs-title); text-transform: uppercase; }
+  .topbar-actions { flex-direction: row; gap: 8px; }
+  .connection-status, .refresh-btn { border-radius: var(--ui-radius-sm); }
+}
+
 /* Modern Header */
 .chat-topbar {
   display: flex;

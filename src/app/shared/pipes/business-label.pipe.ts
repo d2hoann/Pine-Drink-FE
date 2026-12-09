@@ -16,6 +16,7 @@ const labels: Record<string, Record<string, string>> = {
   fulfillment: { DELIVERY: 'Giao hàng', PICKUP: 'Nhận tại quầy', WALK_IN: 'Mua tại quầy' },
   priority: { NORMAL: 'Thông thường', HIGH: 'Cao', URGENT: 'Khẩn cấp' },
   product: { ACTIVE: 'Đang bán', INACTIVE: 'Tạm ẩn', OUT_OF_STOCK: 'Hết hàng' },
+  status: { ACTIVE: 'Đang bật', INACTIVE: 'Tạm ẩn', OUT_OF_STOCK: 'Hết hàng' },
   promotion: { ACTIVE: 'Đang áp dụng', INACTIVE: 'Đã tắt', EXPIRED: 'Đã hết hạn' },
   stock: {
     SET_QUOTA: 'Đặt hạn mức', COPY_QUOTA: 'Sao chép hạn mức', ADJUST: 'Điều chỉnh hạn mức',

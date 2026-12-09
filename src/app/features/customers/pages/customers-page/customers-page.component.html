@@ -1,87 +1,61 @@
-<app-page-header title="Khách hàng" description="Quản lý khách hàng và trạng thái tài khoản.">
-</app-page-header>
-
-<section class="customer-toolbar" aria-label="Công cụ quản lý khách hàng">
-  <label class="search-box" for="customer-search">
-    <span class="material-symbols-outlined">search</span>
-    <input id="customer-search" type="search" [(ngModel)]="searchTerm" (keyup.enter)="onSearch()" placeholder="Tìm theo tên, tên đăng nhập, thư điện tử hoặc mã khách...">
-  </label>
-  <button type="button" class="toolbar-action" (click)="onSearch()">
-    <span class="material-symbols-outlined">manage_search</span>
-    Tìm kiếm
-  </button>
-  <button type="button" class="toolbar-ghost" (click)="refresh()">
-    <span class="material-symbols-outlined">refresh</span>
-    Làm mới
-  </button>
-  <div class="status-filter" aria-label="Lọc trạng thái khách hàng">
-    <button
-      *ngFor="let status of statuses"
-      type="button"
-      [class.active]="selectedStatus === status"
-      (click)="filterByStatus(status)">
+<app-card [flush]="true">
+  <app-page-header title="Khách hàng"></app-page-header>
+  <section toolbar class="ui-toolbar" aria-label="Công cụ quản lý khách hàng">
+    <label class="search-box" for="customer-search">
+      <input class="ui-input" id="customer-search" type="search" [(ngModel)]="searchTerm" (keyup.enter)="onSearch()" placeholder="Tìm theo tên, tên đăng nhập, thư điện tử hoặc mã khách...">
+    </label>
+    <button appAdminAction="filter" type="button" (click)="onSearch()" title="Tìm kiếm">Tìm kiếm</button>
+    <button appAdminAction="refresh" type="button" (click)="refresh()" title="Làm mới">Làm mới</button>
+    <div class="status-filter" aria-label="Lọc trạng thái khách hàng">
+      <button
+        *ngFor="let status of statuses"
+        type="button" class="ui-btn" [class.ui-btn--primary]="selectedStatus === status"
+        (click)="filterByStatus(status)">
       {{ status | businessLabel:'account' }}
-    </button>
-  </div>
-  <div class="toolbar-summary" aria-label="Tổng quan khách hàng">
-    <span class="material-symbols-outlined">insights</span>
-    <strong>{{ customers.length }}</strong> khách hàng
-    <span class="dot"></span>
-    {{ activeCount }} hoạt động
-    <span class="dot"></span>
-    {{ pendingCount }} chờ
-    <span class="dot"></span>
-    {{ lockedCount }} khóa
-  </div>
-</section>
+      </button>
+    </div>
+  </section>
+  <p class="ui-summary" aria-label="Tổng quan khách hàng">Tổng: {{ totalElements }} · Trang này: {{ activeCount }} hoạt động, {{ pendingCount }} chờ, {{ lockedCount }} khóa</p>
 
-<section class="customer-table-card">
-  <div class="table-head">
-    <div>Khách hàng</div>
-    <div>Tên đăng nhập</div>
-    <div>Thư điện tử</div>
-    <div>Mã khách</div>
-    <div>Lần đăng nhập</div>
-    <div>Trạng thái</div>
-    <div>Thao tác</div>
-  </div>
-
-  <article class="customer-row" *ngFor="let customer of customers">
-    <div class="identity-cell">
-      <div class="avatar">{{ customer.initials }}</div>
-      <div>
-        <h3>{{ customer.displayName }}</h3>
-        <p>{{ (customer.roleCode || 'CUSTOMER') | businessLabel:'role' }}</p>
-      </div>
+  <section class="customer-table-card">
+    <p class="ui-summary" role="status" *ngIf="isLoading">Đang tải…</p>
+    <div class="ui-table-wrap">
+      <table class="ui-table admin-list-table">
+        <thead><tr><th scope="col">Khách hàng</th><th scope="col">Tên đăng nhập</th><th scope="col">Thư điện tử</th><th scope="col">Mã khách</th><th scope="col">Lần đăng nhập</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+        <tbody>
+          <tr  *ngFor="let customer of customers">
+            <td><div class="identity-cell">
+                <div class="avatar">{{ customer.initials }}</div>
+                <div>
+                  <strong>{{ customer.displayName }}</strong>
+                  <p>{{ (customer.roleCode || 'CUSTOMER') | businessLabel:'role' }}</p>
+                </div>
+              </div></td>
+            <td><div class="data-cell strong">{{ customer.username || '—' }}</div></td>
+            <td><div class="data-cell email">{{ customer.displayEmail }}</div></td>
+            <td><div class="data-cell code">{{ customer.customerCode }}</div></td>
+            <td><div class="data-cell muted">{{ customer.formattedLastLogin }}</div></td>
+            <td class="ui-td--center"><span class="ui-badge" [class.ui-badge--success]="customer.statusClass === 'active'" [class.ui-badge--warning]="customer.statusClass === 'pending'" [class.ui-badge--danger]="customer.statusClass === 'locked'">{{ customer.statusLabel | businessLabel:'account' }}</span></td>
+            <td class="ui-td--center"><button [appAdminAction]="customer.status === 'LOCKED' ? 'unlock' : 'lock'" [iconOnly]="true" type="button" title="Đổi trạng thái khóa" (click)="toggleCustomerLock(customer)" [aria-label]="customer.status === 'LOCKED' ? 'Mở khóa khách hàng' : 'Khóa khách hàng'"></button></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <div class="data-cell strong">{{ customer.username || '—' }}</div>
-    <div class="data-cell email">{{ customer.displayEmail }}</div>
-    <div class="data-cell code">{{ customer.customerCode }}</div>
-    <div class="data-cell muted">{{ customer.formattedLastLogin }}</div>
-    <em [class]="customer.statusClass">{{ customer.statusLabel | businessLabel:'account' }}</em>
+    <app-empty-state *ngIf="customers.length === 0 && !isLoading" title="Không tìm thấy khách hàng" description="Thử đổi từ khóa tìm kiếm." icon="person_search"></app-empty-state>
 
-    <button type="button" class="icon-action" (click)="toggleCustomerLock(customer)" [attr.aria-label]="customer.status === 'LOCKED' ? 'Mở khóa khách hàng' : 'Khóa khách hàng'">
-      <span class="material-symbols-outlined">{{ customer.status === 'LOCKED' ? 'lock_open' : 'lock' }}</span>
-    </button>
-  </article>
+    <app-admin-pagination
+      *ngIf="totalElements > 0"
+      [page]="currentPage"
+      [totalPages]="totalPages"
+      [totalItems]="totalElements"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      itemLabel="khách hàng"
+      [disabled]="isLoading"
+      (pageChange)="changePage($event)"
+      (pageSizeChange)="changePageSize($event)">
+    </app-admin-pagination>
+  </section>
 
-  <div class="empty-state" *ngIf="customers.length === 0 && !isLoading">
-    <span class="material-symbols-outlined">person_search</span>
-    <strong>Không tìm thấy khách hàng</strong>
-    <p>Thử đổi từ khóa tìm kiếm.</p>
-  </div>
-
-  <app-admin-pagination
-    *ngIf="totalElements > 0"
-    [page]="currentPage"
-    [totalPages]="totalPages"
-    [totalItems]="totalElements"
-    [pageSize]="pageSize"
-    [pageSizeOptions]="pageSizeOptions"
-    itemLabel="khách hàng"
-    [disabled]="isLoading"
-    (pageChange)="changePage($event)"
-    (pageSizeChange)="changePageSize($event)">
-  </app-admin-pagination>
-</section>
+</app-card>

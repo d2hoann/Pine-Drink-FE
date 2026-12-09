@@ -1,4 +1,4 @@
-import { Component, HostListener } from '@angular/core';
+import { Component } from '@angular/core';
 
 import { ConfirmDialogService, ConfirmDialogState, ConfirmDialogType } from './confirm-dialog.service';
 
@@ -62,13 +62,5 @@ export class ConfirmDialogComponent {
       success: 'check_circle'
     };
     return icons[type];
-  }
-
-  @HostListener('document:keydown.escape')
-  handleEscape(): void {
-    const dialog = this.confirmDialog.currentDialog;
-    if (dialog && !dialog.loading) {
-      this.cancel(dialog);
-    }
   }
 }

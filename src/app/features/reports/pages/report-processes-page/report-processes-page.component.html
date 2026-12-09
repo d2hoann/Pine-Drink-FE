@@ -1,0 +1,112 @@
+<section class="ui-page" aria-label="Tiến trình xuất báo cáo">
+  <app-card [flush]="true">
+    <app-page-header title="Tiến trình xuất báo cáo">
+      <a actions class="ui-btn ui-btn--default" routerLink="/admin/reports" title="Bảng kê bán hàng">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        Bảng kê bán hàng
+      </a>
+    </app-page-header>
+    <form toolbar [formGroup]="filterForm" class="ui-toolbar ui-toolbar--fields process-toolbar">
+      <button appAdminAction="refresh" type="button" (click)="refresh()" [disabled]="isLoading" title="Làm mới">Làm mới</button>
+      <div class="ui-field">
+        <label for="processFromDate">Từ ngày tạo</label>
+        <input id="processFromDate" class="ui-input" type="date" formControlName="fromDate" [max]="filterForm.value.toDate || null">
+      </div>
+      <div class="ui-field">
+        <label for="processToDate">Đến ngày tạo</label>
+        <input id="processToDate" class="ui-input" type="date" formControlName="toDate" [min]="filterForm.value.fromDate || null">
+      </div>
+      <div class="ui-field process-type">
+        <label for="processReportType">Loại báo cáo</label>
+        <app-combobox inputId="processReportType" formControlName="reportType" label="Loại báo cáo" placeholder="Tất cả loại">
+          <ng-template comboOption value="" label="Tất cả loại"></ng-template>
+          <ng-template comboOption value="SALES_DETAIL" label="Bảng kê chi tiết bán hàng"></ng-template>
+          <ng-template comboOption value="CASH_CLOSING" label="Biên bản chốt quỹ"></ng-template>
+          <ng-template comboOption value="PRODUCT_CATALOG" label="Danh mục sản phẩm"></ng-template>
+        </app-combobox>
+      </div>
+      <div class="ui-field">
+        <label for="processFormat">Định dạng</label>
+        <app-combobox inputId="processFormat" formControlName="fileFormat" label="Định dạng" placeholder="Tất cả định dạng">
+          <ng-template comboOption value="" label="Tất cả định dạng"></ng-template>
+          <ng-template comboOption value="PDF" label="PDF"></ng-template>
+          <ng-template comboOption value="XLSX" label="Excel"></ng-template>
+        </app-combobox>
+      </div>
+      <div class="ui-field">
+        <label for="processStatus">Trạng thái</label>
+        <app-combobox inputId="processStatus" formControlName="status" label="Trạng thái" placeholder="Tất cả trạng thái">
+          <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
+          <ng-template comboOption value="PENDING" label="Chờ xử lý"></ng-template>
+          <ng-template comboOption value="RUNNING" label="Đang xử lý"></ng-template>
+          <ng-template comboOption value="DONE" label="Hoàn tất"></ng-template>
+          <ng-template comboOption value="FAILED" label="Lỗi"></ng-template>
+        </app-combobox>
+      </div>
+      <div class="process-filter-actions">
+        <button appAdminAction="reset" type="button" (click)="resetFilter()" title="Đặt lại bộ lọc">Đặt lại</button>
+        <button appAdminAction="filter" type="button" (click)="applyFilter()" title="Lọc">Lọc</button>
+      </div>
+    </form>
+    <p class="ui-summary">
+      Tổng: {{ stats.total }} · Đang xử lý: {{ stats.running }} ·
+      Hoàn tất: {{ stats.completed }} · Lỗi: {{ stats.failed }}
+    </p>
+    <p class="ui-summary" role="status" *ngIf="isLoading">Đang tải danh sách tiến trình…</p>
+    <div class="ui-table-wrap" *ngIf="!isLoading && jobs.length">
+      <table class="ui-table process-table">
+        <thead>
+          <tr>
+            <th>Mã tiến trình</th>
+            <th>Loại báo cáo</th>
+            <th>Định dạng</th>
+            <th>Thời gian tạo</th>
+            <th>Bắt đầu</th>
+            <th>Hoàn tất</th>
+            <th>Trạng thái</th>
+            <th>Lỗi</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let job of jobs">
+            <td class="ui-td--center" [title]="job.id"><code>{{ job.id | slice:0:8 }}</code></td>
+            <td>{{ reportTypeLabel(job.reportType) }}</td>
+            <td class="ui-td--center">{{ job.fileFormat }}</td>
+            <td>{{ formatDate(job.requestedAt) }}</td>
+            <td>{{ formatDate(job.startedAt) }}</td>
+            <td>{{ formatDate(job.completedAt) }}</td>
+            <td class="ui-td--center">
+              <span class="ui-badge" [class.ui-badge--warning]="job.status === 'PENDING'" [class.ui-badge--info]="job.status === 'RUNNING'"
+                [class.ui-badge--success]="job.status === 'DONE'" [class.ui-badge--danger]="job.status === 'FAILED'">{{ statusLabel(job.status) }}</span>
+            </td>
+            <td class="process-error" [title]="job.errorMessage || ''">{{ job.errorMessage || '—' }}</td>
+            <td>
+              <div class="ui-actions">
+                <button appAdminAction="download" [iconOnly]="true" type="button" title="Tải tệp" aria-label="Tải tệp"
+                  [disabled]="job.status !== 'DONE' || isDownloading(job.id)" (click)="download(job)"></button>
+                <button appAdminAction="retry" [iconOnly]="true" type="button" title="Thử lại" aria-label="Thử lại"
+                  *ngIf="canCreateReport && job.status === 'FAILED'" [disabled]="isRetrying(job.id)" (click)="retry(job)"></button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-empty-state *ngIf="!isLoading && !jobs.length" title="Chưa có tiến trình phù hợp" icon="hourglass_empty"></app-empty-state>
+
+    <app-admin-pagination
+      *ngIf="totalElements > 0"
+      [page]="page"
+      [totalPages]="totalPages"
+      [totalItems]="totalElements"
+      [pageSize]="size"
+      [pageSizeOptions]="[10, 20, 50]"
+      itemLabel="tiến trình"
+      [disabled]="isLoading"
+      (pageChange)="goToPage($event)"
+      (pageSizeChange)="changePageSize($event)">
+    </app-admin-pagination>
+  </app-card>
+</section>

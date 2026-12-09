@@ -104,6 +104,12 @@ const routes: Routes = [
         loadChildren: () => import('./features/attendance-payroll/hr.routes').then(module => module.HR_ROUTES)
       },
       {
+        path: 'sales-reconciliation',
+        data: { permission: 'RECONCILIATION_VIEW' },
+        loadComponent: () => import('./features/sales-reconciliation/sales-reconciliation.component')
+          .then((m) => m.SalesReconciliationComponent)
+      },
+      {
         path: 'reports',
         data: { permission: 'REPORT_VIEW' },
         loadChildren: () => import('./features/reports/reports.module').then((m) => m.ReportsModule)

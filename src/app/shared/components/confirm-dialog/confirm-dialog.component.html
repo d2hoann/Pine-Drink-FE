@@ -1,11 +1,11 @@
 <ng-container *ngIf="(dialog$ | async) as rawDialog">
   <ng-container *ngIf="onDialogChange(rawDialog) as dialog">
-    <div class="confirm-backdrop" (click)="overlayClick(dialog)"></div>
-
-    <section class="confirm-shell" role="dialog" aria-modal="true" [attr.aria-labelledby]="'confirm-title-' + dialog.id">
-      <header class="confirm-header">
+    <dialog #confirmDialogElement appAdminDialog class="confirm-shell ui-modal" [attr.aria-labelledby]="'confirm-title-' + dialog.id"
+      (click)="$event.target === confirmDialogElement ? overlayClick(dialog) : undefined"
+      (cancel)="$event.preventDefault(); cancel(dialog)">
+      <header class="confirm-header ui-modal__head">
         <div class="confirm-icon" [class]="dialog.type || 'warning'">
-          <span class="material-symbols-outlined">{{ iconFor(dialog.type || 'warning') }}</span>
+          <span class="material-symbols-outlined" aria-hidden="true">{{ iconFor(dialog.type || 'warning') }}</span>
         </div>
 
         <div class="confirm-heading">
@@ -14,7 +14,7 @@
         </div>
       </header>
 
-      <div class="confirm-content">
+      <div class="confirm-content ui-modal__body">
         <p class="confirm-message" *ngIf="dialog.message">{{ dialog.message }}</p>
         <p class="confirm-description" *ngIf="dialog.description">{{ dialog.description }}</p>
 
@@ -39,8 +39,9 @@
         </div>
       </div>
 
-      <footer class="confirm-footer">
+      <footer class="confirm-footer ui-modal__foot">
         <button
+          appAdminAction="cancel"
           *ngIf="dialog.mode !== 'alert'"
           type="button"
           class="confirm-btn secondary"
@@ -51,6 +52,8 @@
         </button>
 
         <button
+          [appAdminAction]="dialog.type === 'danger' ? 'delete' : 'confirm'"
+          [title]="dialog.confirmText || 'Xác nhận'"
           type="button"
           class="confirm-btn primary"
           [class.danger]="dialog.type === 'danger'"
@@ -62,6 +65,6 @@
           {{ dialog.loading ? 'Đang xử lý...' : (dialog.confirmText || 'Xác nhận') }}
         </button>
       </footer>
-    </section>
+    </dialog>
   </ng-container>
 </ng-container>

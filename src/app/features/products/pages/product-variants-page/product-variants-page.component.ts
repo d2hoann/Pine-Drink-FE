@@ -1,11 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+import { Subscription, finalize, forkJoin } from 'rxjs';
 
 import { PageResponse } from '../../../../shared/models/page-response.model';
-import { ProductSummary } from '../../models/product.model';
+import { ProductPickerComponent } from '../../components/product-picker/product-picker.component';
 import { ProductVariantSummary } from '../../models/product-variant.model';
-import { ProductService } from '../../services/product.service';
 import { ProductVariantService } from '../../services/product-variant.service';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -15,7 +14,9 @@ import { ToastService } from '../../../../core/services/toast.service';
   templateUrl: './product-variants-page.component.html',
   styleUrls: ['./product-variants-page.component.scss']
 })
-export class ProductVariantsPageComponent implements OnInit {
+export class ProductVariantsPageComponent implements OnDestroy {
+  @ViewChild(ProductPickerComponent) private productPicker!: ProductPickerComponent;
+
   pageSize = 12;
   readonly pageSizeOptions = [6, 12, 24, 48];
   readonly defaultSizeSet = [
@@ -28,10 +29,10 @@ export class ProductVariantsPageComponent implements OnInit {
     variantName: ['', [Validators.required, Validators.maxLength(100)]],
     sizeLabel: ['', [Validators.maxLength(30)]],
     priceDelta: [0, [Validators.min(0)]],
-    displayOrder: [0, [Validators.min(0)]]
+    displayOrder: [0, [Validators.min(0)]],
+    status: ['ACTIVE' as ProductVariantSummary['status']]
   });
 
-  products: ProductSummary[] = [];
   selectedProductId = '';
   variants: ProductVariantSummary[] = [];
   pageData: PageResponse<ProductVariantSummary> = this.createEmptyPage();
@@ -39,24 +40,22 @@ export class ProductVariantsPageComponent implements OnInit {
   loading = false;
   loadingDetail = false;
   saving = false;
-  productLoading = false;
   drawerOpen = false;
   errorMessage = '';
 
+  private variantListRequest?: Subscription;
+  private variantDetailRequest?: Subscription;
+
   constructor(
     private readonly formBuilder: FormBuilder,
-    private readonly productService: ProductService,
     private readonly variantService: ProductVariantService,
     private readonly confirmDialog: ConfirmDialogService,
     private readonly toast: ToastService
   ) {}
 
-  ngOnInit(): void {
-    this.loadProducts();
-  }
-
-  get selectedProduct(): ProductSummary | undefined {
-    return this.products.find((product) => product.id === this.selectedProductId);
+  ngOnDestroy(): void {
+    this.variantListRequest?.unsubscribe();
+    this.variantDetailRequest?.unsubscribe();
   }
 
   get activeCount(): number {
@@ -73,7 +72,10 @@ export class ProductVariantsPageComponent implements OnInit {
   }
 
   onProductChange(productId: string): void {
+    this.variantDetailRequest?.unsubscribe();
     this.selectedProductId = productId;
+    this.variants = [];
+    this.pageData = this.createEmptyPage();
     this.closeDrawer();
     this.loadVariants(0);
   }
@@ -85,16 +87,17 @@ export class ProductVariantsPageComponent implements OnInit {
     }
 
     this.selectedVariant = null;
-    this.form.reset({ variantName: '', sizeLabel: '', priceDelta: 0, displayOrder: this.nextDisplayOrder });
+    this.form.reset({ variantName: '', sizeLabel: '', priceDelta: 0, displayOrder: this.nextDisplayOrder, status: 'ACTIVE' });
     this.drawerOpen = true;
   }
 
   openEditDrawer(variant: ProductVariantSummary): void {
     if (!this.selectedProductId) { return; }
 
+    this.variantDetailRequest?.unsubscribe();
     this.loadingDetail = true;
     this.errorMessage = '';
-    this.variantService.getVariant(this.selectedProductId, variant.id)
+    this.variantDetailRequest = this.variantService.getVariant(this.selectedProductId, variant.id)
       .pipe(finalize(() => (this.loadingDetail = false)))
       .subscribe({
         next: (detail) => {
@@ -103,7 +106,8 @@ export class ProductVariantsPageComponent implements OnInit {
             variantName: detail.variantName,
             sizeLabel: detail.sizeLabel || '',
             priceDelta: detail.priceDelta || 0,
-            displayOrder: detail.displayOrder || 0
+            displayOrder: detail.displayOrder || 0,
+            status: detail.status
           });
           this.drawerOpen = true;
         },
@@ -126,12 +130,12 @@ export class ProductVariantsPageComponent implements OnInit {
       return;
     }
 
-    const payload = this.form.getRawValue();
+    const { status, ...payload } = this.form.getRawValue();
     this.saving = true;
     this.errorMessage = '';
 
     const request$ = this.selectedVariant
-      ? this.variantService.updateVariant(this.selectedProductId, this.selectedVariant.id, payload)
+      ? this.variantService.updateVariant(this.selectedProductId, this.selectedVariant.id, { ...payload, status })
       : this.variantService.createVariant(this.selectedProductId, payload);
 
     request$
@@ -180,31 +184,15 @@ export class ProductVariantsPageComponent implements OnInit {
       });
   }
 
-  toggleStatus(variant: ProductVariantSummary): void {
-    if (!this.selectedProductId) { return; }
-
-    const nextStatus = variant.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    this.loading = true;
-    this.errorMessage = '';
-
-    this.variantService.updateVariantStatus(this.selectedProductId, variant.id, { status: nextStatus })
-      .pipe(finalize(() => (this.loading = false)))
-      .subscribe({
-        next: () => this.loadVariants(this.pageData.page),
-        error: () => {
-          this.errorMessage = 'Không đổi được trạng thái biến thể. Vui lòng thử lại.';
-        }
-      });
-  }
 
   deleteVariant(variant: ProductVariantSummary): void {
     if (!this.selectedProductId) { return; }
 
     this.confirmDialog.confirm({
       title: 'Xác nhận xóa biến thể?',
-      message: `Biến thể ${variant.variantName} sẽ bị xóa khỏi sản phẩm.`,
+      message: `Biến thể ${variant.variantName} sẽ bị xóa vĩnh viễn khỏi sản phẩm.`,
       description: 'Thao tác này không thể hoàn tác.',
-      confirmText: 'Xóa biến thể',
+      confirmText: 'Xóa vĩnh viễn',
       cancelText: 'Hủy',
       type: 'danger',
       affectedItems: [variant.variantName]
@@ -217,9 +205,9 @@ export class ProductVariantsPageComponent implements OnInit {
       this.variantService.deleteVariant(this.selectedProductId, variant.id)
         .pipe(finalize(() => (this.loading = false)))
         .subscribe({
-          next: () => this.loadVariants(this.pageData.page),
-          error: () => {
-            this.errorMessage = 'Không xóa được biến thể. Vui lòng thử lại.';
+          next: () => {
+            const page = this.variants.length === 1 && this.pageData.page > 0 ? this.pageData.page - 1 : this.pageData.page;
+            this.loadVariants(page);
           }
         });
     });
@@ -229,7 +217,8 @@ export class ProductVariantsPageComponent implements OnInit {
     if (this.selectedProductId) {
       this.loadVariants(this.pageData.page);
     } else {
-      this.loadProducts();
+      this.errorMessage = '';
+      this.productPicker.reload();
     }
   }
 
@@ -250,36 +239,12 @@ export class ProductVariantsPageComponent implements OnInit {
     return variant.id;
   }
 
-  trackProduct(_: number, product: ProductSummary): string {
-    return product.id;
-  }
-
   formatCurrency(value?: number): string {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value || 0);
   }
 
-  private loadProducts(): void {
-    this.productLoading = true;
-    this.errorMessage = '';
-
-    this.productService.getProductOptions()
-      .pipe(finalize(() => (this.productLoading = false)))
-      .subscribe({
-        next: (products) => {
-          this.products = products;
-          this.selectedProductId = this.selectedProductId || this.products[0]?.id || '';
-          if (this.selectedProductId) {
-            this.loadVariants(0);
-          }
-        },
-        error: () => {
-          this.products = [];
-          this.errorMessage = 'Không tải được danh sách sản phẩm.';
-        }
-      });
-  }
-
   private loadVariants(page = 0): void {
+    this.variantListRequest?.unsubscribe();
     if (!this.selectedProductId) {
       this.pageData = this.createEmptyPage(page);
       this.variants = [];
@@ -289,7 +254,7 @@ export class ProductVariantsPageComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.variantService.getVariants(this.selectedProductId, page, this.pageSize)
+    this.variantListRequest = this.variantService.getVariants(this.selectedProductId, page, this.pageSize)
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: (pageResponse) => {

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, OnDestroy, Output, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, catchError, of } from 'rxjs';
 
@@ -11,8 +11,9 @@ import { MapPickerResult } from '../../models/map-picker.model';
   templateUrl: './map-picker.component.html',
   styleUrls: ['./map-picker.component.scss']
 })
-export class MapPickerComponent implements OnInit, OnDestroy {
+export class MapPickerComponent implements AfterViewInit, OnDestroy {
   @Output() locationSelected = new EventEmitter<MapPickerResult>();
+  @ViewChild('mapContainer', { static: true }) private mapContainer!: ElementRef<HTMLDivElement>;
 
   map!: L.Map;
   marker!: L.Marker;
@@ -27,6 +28,7 @@ export class MapPickerComponent implements OnInit, OnDestroy {
   locationError = '';
 
   private searchSubject = new Subject<string>();
+  private mapResizeObserver?: ResizeObserver;
   private readonly defaultCenter: L.LatLngExpression = [21.028511, 105.804817]; // Hanoi
   private readonly defaultZoom = 13;
   private readonly defaultMarkerIcon = L.icon({
@@ -42,12 +44,15 @@ export class MapPickerComponent implements OnInit, OnDestroy {
 
   constructor(private readonly geocodingService: GeocodingService) { }
 
-  ngOnInit(): void {
+  ngAfterViewInit(): void {
     this.initMap();
+    this.mapResizeObserver = new ResizeObserver(() => this.map.invalidateSize());
+    this.mapResizeObserver.observe(this.mapContainer.nativeElement);
     this.setupSearch();
   }
 
   ngOnDestroy(): void {
+    this.mapResizeObserver?.disconnect();
     if (this.map) {
       this.map.remove();
     }
@@ -56,7 +61,7 @@ export class MapPickerComponent implements OnInit, OnDestroy {
 
   private initMap(): void {
     // Initialize map
-    this.map = L.map('map', {
+    this.map = L.map(this.mapContainer.nativeElement, {
       center: this.defaultCenter,
       zoom: this.defaultZoom
     });
