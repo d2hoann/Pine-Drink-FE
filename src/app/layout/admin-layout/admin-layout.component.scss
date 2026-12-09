@@ -65,7 +65,14 @@
 }
 .module-link.is-active { border-inline-start-color: var(--ui-success); font-weight: 700; }
 .module-link__icon, .logout-button .material-symbols-outlined { flex: 0 0 auto; font-size: 20px; }
-.module-trigger__label { flex: 1; }
+.module-trigger__label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ui-fs-sm);
+  font-weight: 700;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
 .module-trigger__chevron { margin-inline-start: auto; font-size: 18px; }
 .module-trigger[aria-expanded="true"] .module-trigger__chevron { transform: rotate(90deg); }
 .module-link__badge { margin-inline-start: auto; font-size: var(--ui-fs-sm); }
