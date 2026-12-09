@@ -14,9 +14,13 @@ import { ProductService } from '../../services/product.service';
   imports: [CommonModule, FormsModule, ComboboxComponent, ComboboxOptionDirective],
   template: `
     <app-combobox [inputId]="inputId" [ngModel]="selectedId" (ngModelChange)="selectProduct($event)"
-      label="Sản phẩm" placeholder="Chọn sản phẩm" [remoteSearch]="true" [selectedLabel]="selectedLabel"
+      label="Sản phẩm" [placeholder]="allowAll ? 'Tất cả sản phẩm' : 'Chọn sản phẩm'"
+      [remoteSearch]="true" [selectedLabel]="selectedLabel"
       [optionsLoading]="loading" [optionsLoadFailed]="loadFailed"
       (queryChange)="search($event)" (endReached)="loadMore()" (retryOptions)="retry()">
+      <ng-container *ngIf="allowAll && !query">
+        <ng-template comboOption value="" label="Tất cả sản phẩm"></ng-template>
+      </ng-container>
       <ng-template comboOption *ngFor="let product of products; trackBy: trackProduct"
         [value]="product.id" [label]="productLabel(product)"></ng-template>
     </app-combobox>
@@ -25,22 +29,27 @@ import { ProductService } from '../../services/product.service';
 })
 export class ProductPickerComponent implements OnInit, OnDestroy {
   @Input() inputId = 'product-picker';
+  @Input() allowAll = false;
+  @Input() selectedId = '';
   @Output() productChange = new EventEmitter<string>();
 
   products: ProductSummary[] = [];
-  selectedId = '';
-  selectedLabel = '';
   loading = true;
   loadFailed = false;
+  query = '';
 
-  private query = '';
+  private selectedProduct?: ProductSummary;
   private nextPage: number | null = 0;
   private request?: Subscription;
 
   constructor(private readonly productService: ProductService) {}
 
   ngOnInit(): void {
-    this.loadPage(0, true);
+    if (this.allowAll) {
+      this.loading = false;
+    } else {
+      this.loadPage(0, true);
+    }
   }
 
   ngOnDestroy(): void {
@@ -51,6 +60,11 @@ export class ProductPickerComponent implements OnInit, OnDestroy {
     return !this.query && this.nextPage === null && !this.products.length;
   }
 
+  get selectedLabel(): string {
+    if (!this.selectedId) return this.allowAll ? 'Tất cả sản phẩm' : '';
+    return this.selectedProduct?.id === this.selectedId ? this.productLabel(this.selectedProduct) : '';
+  }
+
   reload(): void {
     this.reset('');
     this.loadPage();
@@ -58,7 +72,10 @@ export class ProductPickerComponent implements OnInit, OnDestroy {
 
   search(value: string): void {
     const query = value.trim();
-    if (query === this.query) return;
+    if (query === this.query) {
+      if (!this.request) this.loadPage();
+      return;
+    }
     this.reset(query);
     this.loadPage(300);
   }
@@ -73,9 +90,9 @@ export class ProductPickerComponent implements OnInit, OnDestroy {
 
   selectProduct(productId: string): void {
     const product = this.products.find((item) => item.id === productId);
-    if (!product || this.selectedId === productId) return;
+    if (this.selectedId === productId || (!product && !(this.allowAll && productId === ''))) return;
+    this.selectedProduct = product;
     this.selectedId = productId;
-    this.selectedLabel = this.productLabel(product);
     this.productChange.emit(productId);
   }
 
@@ -109,7 +126,7 @@ export class ProductPickerComponent implements OnInit, OnDestroy {
         const existingIds = new Set(this.products.map((product) => product.id));
         this.products = [...this.products, ...result.content.filter((product) => !existingIds.has(product.id))];
         this.nextPage = result.last ? null : page + 1;
-        if (!query && !this.selectedId && this.products.length) {
+        if (!this.allowAll && !query && !this.selectedId && this.products.length) {
           this.selectProduct(this.products[0].id);
         }
       },

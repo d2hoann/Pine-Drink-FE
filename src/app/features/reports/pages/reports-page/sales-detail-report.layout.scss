@@ -1,5 +1,5 @@
 .report-filters .ui-field { width: 144px; }
-.report-filters .ui-field:has(app-combobox) { width: 224px; }
+.report-filters .ui-field:has(app-combobox, app-product-picker) { width: 224px; }
 .report-actions, .filter-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .report-export { justify-content: flex-end; }
 .report-export p { margin: 0; }

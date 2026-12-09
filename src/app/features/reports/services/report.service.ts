@@ -63,7 +63,10 @@ export class ReportService {
   ): Observable<PageResponse<SalesDetailReportRow>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http
-      .post<BaseResponse<PageResponse<SalesDetailReportRow>>>(`${this.salesDetailUrl}/preview`, request, { params })
+      .post<BaseResponse<PageResponse<SalesDetailReportRow>>>(`${this.salesDetailUrl}/preview`, request, {
+        params,
+        headers: { 'X-Skip-Loading': 'true' }
+      })
       .pipe(map((response) => response.data));
   }
 

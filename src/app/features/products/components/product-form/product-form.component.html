@@ -1,168 +1,184 @@
 <form [formGroup]="form" (ngSubmit)="submit()" class="product-editor">
-  <section class="editor-panel form-panel">
-    <div class="section-card">
-      <div class="section-title">
-        <span class="material-symbols-outlined">badge</span>
-        <div>
-          <h4>Thông tin chính</h4>
-
-        </div>
-      </div>
+  <div class="editor-fields">
+    <section class="section-card" aria-labelledby="product-basics-heading">
+      <header class="section-title">
+        <span class="section-icon material-symbols-outlined" aria-hidden="true">inventory_2</span>
+        <h2 id="product-basics-heading">Thông tin sản phẩm</h2>
+      </header>
 
       <div class="form-grid">
-        <label class="ui-field">
-          <span>Tên sản phẩm</span>
-          <input class="ui-input" id="product-name-input" type="text" formControlName="name" placeholder="VD: Matcha Latte Dứa" />
-          <small *ngIf="form.get('name')?.touched && form.get('name')?.invalid">Vui lòng nhập tên sản phẩm.</small>
-        </label>
+        <div class="ui-field full-field">
+          <label for="product-name-input">Tên sản phẩm <span class="required" aria-hidden="true">*</span></label>
+          <input class="ui-input" id="product-name-input" type="text" formControlName="name" placeholder="VD: Matcha Latte Dứa"
+            aria-required="true" [attr.aria-invalid]="form.get('name')?.touched && form.get('name')?.invalid"
+            [attr.aria-describedby]="form.get('name')?.touched && form.get('name')?.invalid ? 'product-name-error' : null" />
+          <small class="field-error" id="product-name-error" *ngIf="form.get('name')?.touched && form.get('name')?.invalid">
+            Vui lòng nhập tên sản phẩm.
+          </small>
+        </div>
 
-        <label class="ui-field">
-          <span>Giá bán</span>
-          <input class="ui-input" id="product-price-input" type="number" min="0" formControlName="price" placeholder="45000" />
-          <small *ngIf="form.get('price')?.touched && form.get('price')?.invalid">Giá bán phải lớn hơn 0.</small>
-        </label>
-
-        <label class="ui-field">
-          <span>Danh mục</span>
-          <app-combobox inputId="product-category-select" formControlName="categoryId" label="Danh mục" placeholder="Danh mục">
+        <div class="ui-field">
+          <label for="product-category-select">Danh mục <span class="required" aria-hidden="true">*</span></label>
+          <app-combobox inputId="product-category-select" formControlName="categoryId" label="Danh mục" placeholder="Chọn danh mục">
             <ng-template comboOption value="" label="Chọn danh mục"></ng-template>
-            <ng-template comboOption *ngFor="let category of categories" [value]="category.value" label="{{ category.label }}"></ng-template>
+            <ng-template comboOption *ngFor="let category of categories" [value]="category.value" [label]="category.label"></ng-template>
           </app-combobox>
-          <small *ngIf="form.get('categoryId')?.touched && form.get('categoryId')?.invalid">Vui lòng chọn danh mục.</small>
-        </label>
-      </div>
-    </div>
+          <small class="field-error" *ngIf="form.get('categoryId')?.touched && form.get('categoryId')?.invalid">
+            Vui lòng chọn danh mục.
+          </small>
+        </div>
 
-    <div class="section-card accent-card">
-      <div class="section-title">
-        <span class="material-symbols-outlined">tune</span>
-        <div>
-          <h4>Cấu hình bán hàng</h4>
-
+        <div class="ui-field">
+          <label for="product-price-input">Giá bán <span class="required" aria-hidden="true">*</span></label>
+          <div class="field-with-unit">
+            <input class="ui-input" id="product-price-input" type="number" min="1" formControlName="price" placeholder="45000"
+              aria-required="true" [attr.aria-invalid]="form.get('price')?.touched && form.get('price')?.invalid"
+              [attr.aria-describedby]="form.get('price')?.touched && form.get('price')?.invalid ? 'product-price-unit product-price-error' : 'product-price-unit'" />
+            <span id="product-price-unit">VND</span>
+          </div>
+          <small class="field-error" id="product-price-error" *ngIf="form.get('price')?.touched && form.get('price')?.invalid">
+            Giá bán phải lớn hơn 0.
+          </small>
         </div>
       </div>
+    </section>
 
-      <div class="form-grid">
-        <label class="ui-field">
-          <span>Thời gian pha chế (phút)</span>
-          <input class="ui-input" id="product-preparation-input" type="number" min="0" formControlName="preparationMinutes" placeholder="5" />
-        </label>
+    <section class="section-card" aria-labelledby="product-content-heading">
+      <header class="section-title">
+        <span class="section-icon material-symbols-outlined" aria-hidden="true">image</span>
+        <h2 id="product-content-heading">Ảnh và mô tả</h2>
+      </header>
 
-        <label class="ui-field" *ngIf="isEditMode">
-          <span>Trạng thái</span>
-          <app-combobox inputId="product-status-select" formControlName="status" label="Trạng thái sản phẩm" placeholder="Trạng thái sản phẩm">
+      <label class="image-uploader" for="product-image-file-input">
+        <input id="product-image-file-input" class="file-input" type="file" accept="image/*"
+          [attr.aria-label]="previewSource ? 'Đổi ảnh sản phẩm' : 'Chọn ảnh sản phẩm'"
+          aria-describedby="product-image-hint" (change)="selectImage($event)" />
+        <span class="upload-preview">
+          <img *ngIf="previewSource; else uploadPlaceholder" [src]="previewSource" alt="" />
+          <ng-template #uploadPlaceholder>
+            <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+          </ng-template>
+        </span>
+        <span class="upload-copy">
+          <strong>{{ previewSource ? 'Đổi ảnh sản phẩm' : 'Chọn ảnh sản phẩm' }}</strong>
+          <small id="product-image-hint">{{ selectedImageName || 'Khuyến nghị JPG, PNG hoặc WebP' }}</small>
+        </span>
+        <span class="upload-arrow material-symbols-outlined" aria-hidden="true">upload</span>
+      </label>
+
+      <div class="ui-field">
+        <label for="product-description-input">Mô tả</label>
+        <textarea class="ui-input" id="product-description-input" rows="3" formControlName="description"
+          placeholder="Mô tả hương vị, thành phần hoặc topping gợi ý"></textarea>
+      </div>
+    </section>
+
+    <section class="section-card" aria-labelledby="product-sales-heading">
+      <header class="section-title">
+        <span class="section-icon material-symbols-outlined" aria-hidden="true">tune</span>
+        <h2 id="product-sales-heading">Cấu hình bán hàng</h2>
+      </header>
+
+      <div class="form-grid sales-grid">
+        <div class="ui-field">
+          <label for="product-preparation-input">Thời gian pha chế</label>
+          <div class="field-with-unit">
+            <input class="ui-input" id="product-preparation-input" type="number" min="0" formControlName="preparationMinutes"
+              placeholder="5" aria-describedby="product-preparation-unit"
+              [attr.aria-invalid]="form.get('preparationMinutes')?.touched && form.get('preparationMinutes')?.invalid" />
+            <span id="product-preparation-unit">phút</span>
+          </div>
+          <small class="field-error" *ngIf="form.get('preparationMinutes')?.touched && form.get('preparationMinutes')?.invalid">
+            Thời gian pha chế không được âm.
+          </small>
+        </div>
+
+        <div class="ui-field">
+          <label for="product-ice-levels-input">Mức đá (%)</label>
+          <input class="ui-input" id="product-ice-levels-input" type="text" formControlName="availableIceLevels"
+            placeholder="0,30,50,70,100" aria-describedby="product-levels-hint" />
+        </div>
+
+        <div class="ui-field">
+          <label for="product-sugar-levels-input">Mức đường (%)</label>
+          <input class="ui-input" id="product-sugar-levels-input" type="text" formControlName="availableSugarLevels"
+            placeholder="0,30,50,70,100" aria-describedby="product-levels-hint" />
+        </div>
+
+        <p class="levels-hint full-field" id="product-levels-hint">Nhập các mức đá, đường cách nhau bằng dấu phẩy.</p>
+
+        <div class="ui-field full-field" *ngIf="isEditMode">
+          <label for="product-status-select">Trạng thái</label>
+          <app-combobox inputId="product-status-select" formControlName="status" label="Trạng thái sản phẩm" placeholder="Chọn trạng thái">
             <ng-template comboOption value="ACTIVE" label="Đang bán"></ng-template>
             <ng-template comboOption value="INACTIVE" label="Tạm ẩn"></ng-template>
             <ng-template comboOption value="OUT_OF_STOCK" label="Hết hàng"></ng-template>
           </app-combobox>
-        </label>
-
-        <label class="ui-field">
-          <span>Mức đá hỗ trợ</span>
-          <input class="ui-input" id="product-ice-levels-input" type="text" formControlName="availableIceLevels" placeholder="0,30,50,70,100" />
-        </label>
-
-        <label class="ui-field">
-          <span>Mức đường hỗ trợ</span>
-          <input class="ui-input" id="product-sugar-levels-input" type="text" formControlName="availableSugarLevels" placeholder="0,30,50,70,100" />
-        </label>
+        </div>
       </div>
 
-      <div class="toggle-grid">
+      <div class="toggle-grid" role="group" aria-label="Nhãn trên thực đơn">
         <label class="toggle-card">
+          <span class="toggle-icon material-symbols-outlined" aria-hidden="true">star</span>
+          <span><strong>Nổi bật</strong><small>Ưu tiên trong khu món nổi bật</small></span>
           <input id="product-featured-toggle" type="checkbox" formControlName="featured" />
-          <span class="toggle-visual material-symbols-outlined">workspace_premium</span>
-          <strong>Nổi bật</strong>
-          <em>Hiển thị sản phẩm trong khu vực nổi bật.</em>
         </label>
 
         <label class="toggle-card">
+          <span class="toggle-icon material-symbols-outlined" aria-hidden="true">local_fire_department</span>
+          <span><strong>Bán chạy</strong><small>Gắn nhãn bán chạy trên thực đơn</small></span>
           <input id="product-best-seller-toggle" type="checkbox" formControlName="bestSeller" />
-          <span class="toggle-visual material-symbols-outlined">local_fire_department</span>
-          <strong>Bán chạy</strong>
-          <em>Hiển thị nhãn bán chạy trên thực đơn.</em>
         </label>
       </div>
-    </div>
+    </section>
+  </div>
 
-    <div class="section-card">
-      <div class="section-title">
-        <span class="material-symbols-outlined">image</span>
-        <div>
-          <h4>Nội dung hiển thị</h4>
-
-        </div>
-      </div>
-
-      <div class="image-uploader">
-        <label class="upload-preview" for="product-image-file-input">
-          <img *ngIf="previewSource; else uploadPlaceholder" [src]="previewSource" [alt]="form.get('name')?.value || 'Ảnh sản phẩm'" />
-          <ng-template #uploadPlaceholder>
-            <span class="material-symbols-outlined">add_photo_alternate</span>
-            <strong>Chưa có ảnh</strong>
-            <em>Nhấn để chọn ảnh</em>
-          </ng-template>
-        </label>
-
-        <div class="upload-controls">
-          <div class="upload-copy">
-            <h5>Tải ảnh sản phẩm lên</h5>
-
-          </div>
-          <label class="ui-btn ui-btn--default" for="product-image-file-input">
-            <span class="material-symbols-outlined">upload</span>
-            Tải ảnh lên
-          </label>
-          <input id="product-image-file-input" class="file-input" type="file" accept="image/*" (change)="selectImage($event)" />
-          <p class="upload-hint">Hỗ trợ JPG, PNG, WebP. Nên dùng ảnh rõ nét, nền sạch.</p>
-        </div>
-      </div>
-
-      <label class="ui-field">
-        <span>Mô tả</span>
-        <textarea class="ui-input" id="product-description-input" rows="5" formControlName="description" placeholder="Mô tả hương vị, kích cỡ, phần thêm gợi ý..."></textarea>
-      </label>
-    </div>
-
-    <div class="ui-modal__foot">
-      <button appAdminAction="cancel" id="cancel-product-button" type="button" (click)="cancel()" [disabled]="submitting" title="Hủy">Hủy</button>
-      <button appAdminAction="save" id="save-product-button" type="submit" [disabled]="submitting"
-        [title]="isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm'">{{ submitting ? 'Đang lưu...' : (isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm') }}</button>
-    </div>
-  </section>
-
-  <aside class="editor-panel preview-panel" aria-label="Xem trước sản phẩm">
+  <aside class="preview-panel" aria-labelledby="product-preview-heading">
     <div class="preview-card">
+      <header class="preview-heading">
+        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+        <h2 id="product-preview-heading">Xem trước sản phẩm</h2>
+      </header>
       <div class="preview-media">
-        <img *ngIf="previewSource; else previewIcon" [src]="previewSource" [alt]="form.get('name')?.value || 'Xem trước sản phẩm'" />
-        <ng-template #previewIcon>
-          <div class="preview-mark">
-            <span class="material-symbols-outlined">local_cafe</span>
-          </div>
+        <img *ngIf="previewSource; else previewPlaceholder" [src]="previewSource" [alt]="form.get('name')?.value || 'Ảnh sản phẩm'" />
+        <ng-template #previewPlaceholder>
+          <span class="preview-placeholder">
+            <span class="material-symbols-outlined" aria-hidden="true">local_cafe</span>
+            <small>Chưa có ảnh sản phẩm</small>
+          </span>
         </ng-template>
-        <em>
-          {{ isEditMode && form.get('status')?.value === 'INACTIVE' ? 'Tạm ẩn' : (isEditMode && form.get('status')?.value === 'OUT_OF_STOCK' ? 'Hết hàng' : 'Đang bán') }}
-        </em>
+        <span class="preview-status" [attr.data-status]="form.get('status')?.value">
+          {{ form.get('status')?.value === 'INACTIVE' ? 'Tạm ẩn' : (form.get('status')?.value === 'OUT_OF_STOCK' ? 'Hết hàng' : 'Đang bán') }}
+        </span>
       </div>
       <div class="preview-body">
-        <span>{{ selectedCategoryLabel }}</span>
+        <p class="preview-category">{{ selectedCategoryLabel }}</p>
         <h3>{{ form.get('name')?.value || 'Tên sản phẩm' }}</h3>
-        <p>{{ form.get('description')?.value || 'Mô tả ngắn sẽ hiển thị tại đây để nhân viên xem nhanh trước khi lưu.' }}</p>
-        <strong>{{ (form.get('price')?.value || 0) | number }} VND</strong>
-        <div class="preview-tags">
-          <small *ngIf="form.get('preparationMinutes')?.value">{{ form.get('preparationMinutes')?.value }} phút</small>
-          <small *ngIf="form.get('featured')?.value">Nổi bật</small>
-          <small *ngIf="form.get('bestSeller')?.value">Bán chạy</small>
+        <p class="preview-description" *ngIf="form.get('description')?.value">{{ form.get('description')?.value }}</p>
+        <div class="preview-meta">
+          <strong *ngIf="form.get('price')?.value > 0; else missingPrice">{{ form.get('price')?.value | number }} ₫</strong>
+          <ng-template #missingPrice><small>Chưa nhập giá</small></ng-template>
+          <span class="preview-time" *ngIf="form.get('preparationMinutes')?.value > 0">
+            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+            {{ form.get('preparationMinutes')?.value }} phút
+          </span>
+        </div>
+        <div class="preview-tags" *ngIf="form.get('featured')?.value || form.get('bestSeller')?.value">
+          <span *ngIf="form.get('featured')?.value">Nổi bật</span>
+          <span *ngIf="form.get('bestSeller')?.value">Bán chạy</span>
         </div>
       </div>
     </div>
 
-    <div class="tips-box">
-      <span class="material-symbols-outlined">tips_and_updates</span>
-      <div>
-        <h4>Gợi ý nhập nhanh</h4>
-        <p>Mã sản phẩm được hệ thống tự sinh. Mức đá/đường nhập dạng số cách nhau bằng dấu phẩy, ví dụ 0,30,50,70,100.</p>
-      </div>
-    </div>
+    <p class="code-note" *ngIf="!isEditMode">
+      <span class="material-symbols-outlined" aria-hidden="true">info</span>
+      Mã sản phẩm được tạo tự động khi lưu.
+    </p>
   </aside>
+
+  <footer class="editor-actions" [attr.aria-busy]="submitting">
+    <button appAdminAction="cancel" id="cancel-product-button" type="button" (click)="cancel()" [disabled]="submitting" title="Hủy">Hủy</button>
+    <button appAdminAction="save" id="save-product-button" type="submit" [disabled]="submitting"
+      [title]="isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm'">{{ submitting ? 'Đang lưu…' : (isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm') }}</button>
+  </footer>
 </form>

@@ -26,10 +26,8 @@
 
       <div class="ui-field">
         <label for="reportProduct">Sản phẩm</label>
-        <app-combobox inputId="reportProduct" formControlName="productId" label="Sản phẩm" placeholder="Tất cả sản phẩm">
-          <ng-template comboOption value="" label="Tất cả sản phẩm"></ng-template>
-          <ng-template comboOption *ngFor="let product of products" [value]="product.id" [label]="product.code + ' - ' + product.name"></ng-template>
-        </app-combobox>
+        <app-product-picker inputId="reportProduct" [allowAll]="true" [selectedId]="filterForm.value.productId"
+          (productChange)="filterForm.patchValue({ productId: $event })"></app-product-picker>
       </div>
 
       <div class="filter-actions">

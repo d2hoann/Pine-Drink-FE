@@ -1,5 +1,7 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
 
 import { ProductSummary } from '../../../products/models/product.model';
 import { ProductService } from '../../../products/services/product.service';
@@ -14,82 +16,184 @@ import { VoucherService } from '../../../vouchers/services/voucher.service';
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss']
 })
-export class HomeComponent implements OnInit, OnDestroy {
-  bestSellerProducts: ProductSummary[] = [];
-  activeHeroIndex = 0;
-  private heroRotationTimer?: ReturnType<typeof setInterval>;
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  featuredProducts: ProductSummary[] = [];
+  featuredIndex = 0;
+  previousFeaturedIndex: number | null = null;
+  slideDirection = 0;
   vouchers: VoucherResponse[] = [];
   nearbyBranches: Branch[] = [];
   selectedBranch: Branch | null = null;
   loadingProducts = false;
-  productError = '';
-  branchError = '';
+  loadingBranches = false;
+  productError = false;
+  branchError = false;
   branchHoursByBranchId: Record<string, BranchHours[]> = {};
   orderMode: 'PICKUP' | 'DELIVERY' = 'PICKUP';
+  readonly failedProductImages = new Set<string>();
+  private readonly requests = new Subscription();
+  private revealObserver?: IntersectionObserver;
+  private removeScrollListener?: () => void;
+  private scrollFrame = 0;
+  private swipeStart?: { x: number; y: number };
 
   constructor(
     private readonly router: Router,
     private readonly productService: ProductService,
     private readonly branchService: BranchService,
-    private readonly voucherService: VoucherService
+    private readonly voucherService: VoucherService,
+    private readonly translate: TranslateService,
+    private readonly host: ElementRef<HTMLElement>,
+    private readonly zone: NgZone
   ) { }
 
   ngOnInit(): void {
-    this.loadData();
-  }
-
-  ngOnDestroy(): void {
-    this.stopHeroRotation();
-  }
-
-  loadData(): void {
     this.loadProducts();
     this.loadBranches();
   }
 
-  loadProducts(): void {
-    this.loadingProducts = true;
-    this.productError = '';
-    this.productService.getProductSummaries(0, 24, undefined, undefined, 'ACTIVE').subscribe({
-      next: page => {
-        const products = (page.content || []).filter(product => product.status === 'ACTIVE');
-        this.bestSellerProducts = products
-          .filter(product => this.isHighlightedProduct(product))
-          .sort((a, b) => this.highlightPriority(b) - this.highlightPriority(a))
-          .slice(0, 4);
-        this.startHeroRotation();
-        this.loadingProducts = false;
-      },
-      error: () => {
-        this.bestSellerProducts = [];
-        this.productError = 'Không tải được sản phẩm từ hệ thống.';
-        this.loadingProducts = false;
+  ngAfterViewInit(): void {
+    this.zone.runOutsideAngular(() => {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const root = this.host.nativeElement;
+      if ('IntersectionObserver' in window) {
+        this.revealObserver = new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.setAttribute('data-visible', '');
+            this.revealObserver?.unobserve(entry.target);
+          }
+        }, { threshold: 0.12 });
+        root.querySelectorAll('[data-reveal]').forEach(element => this.revealObserver?.observe(element));
+        root.setAttribute('data-scroll-effects', '');
       }
+
+      const hero = root.querySelector<HTMLElement>('.pine-hero')!;
+      let progress = 0;
+      let target = 0;
+      let lastFrame = 0;
+      const render = (time: number) => {
+        const elapsed = lastFrame ? time - lastFrame : 16;
+        lastFrame = time;
+        progress += (target - progress) * (1 - Math.exp(-elapsed / 95));
+        const moving = Math.abs(target - progress) > 0.001;
+        if (!moving) progress = target;
+        hero.style.setProperty('--hero-progress', progress.toFixed(4));
+        this.scrollFrame = moving ? window.requestAnimationFrame(render) : 0;
+        if (!moving) lastFrame = 0;
+      };
+      const update = () => {
+        const { top, height } = hero.getBoundingClientRect();
+        target = reducedMotion.matches ? 0 : Math.min(1, Math.max(0, -top / height));
+        if (!this.scrollFrame && target !== progress) this.scrollFrame = window.requestAnimationFrame(render);
+      };
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      reducedMotion.addEventListener('change', update);
+      this.removeScrollListener = () => {
+        window.removeEventListener('scroll', update);
+        window.removeEventListener('resize', update);
+        reducedMotion.removeEventListener('change', update);
+      };
+      update();
     });
   }
 
-  get heroProduct(): ProductSummary | null {
-    return this.bestSellerProducts[this.activeHeroIndex] || this.bestSellerProducts[0] || null;
+  ngOnDestroy(): void {
+    this.requests.unsubscribe();
+    this.revealObserver?.disconnect();
+    this.removeScrollListener?.();
+    window.cancelAnimationFrame(this.scrollFrame);
   }
 
-  private startHeroRotation(): void {
-    this.stopHeroRotation();
-    this.activeHeroIndex = 0;
-    if (this.bestSellerProducts.length <= 1) { return; }
-
-    this.heroRotationTimer = setInterval(() => {
-      this.activeHeroIndex = (this.activeHeroIndex + 1) % this.bestSellerProducts.length;
-    }, 3200);
+  loadProducts(): void {
+    this.loadingProducts = true;
+    this.productError = false;
+    this.slideDirection = 0;
+    this.previousFeaturedIndex = null;
+    this.failedProductImages.clear();
+    this.requests.add(this.productService.getProductSummaries(0, 24, undefined, undefined, 'ACTIVE', false).subscribe({
+      next: page => {
+        this.featuredProducts = (page.content || [])
+          .filter(product => product.status === 'ACTIVE')
+          .sort((a, b) => this.highlightPriority(b) - this.highlightPriority(a))
+          .slice(0, 4);
+        this.featuredIndex = 0;
+        this.loadingProducts = false;
+      },
+      error: () => {
+        this.featuredProducts = [];
+        this.productError = true;
+        this.loadingProducts = false;
+      }
+    }));
   }
 
-  private stopHeroRotation(): void {
-    if (!this.heroRotationTimer) { return; }
-    clearInterval(this.heroRotationTimer);
-    this.heroRotationTimer = undefined;
+  moveSlide(direction: number): void {
+    const count = this.featuredProducts.length;
+    if (count < 2) return;
+    this.changeSlide((this.featuredIndex + direction + count) % count, direction);
+  }
+
+  selectSlide(index: number): void {
+    if (index === this.featuredIndex) return;
+    this.changeSlide(index, index > this.featuredIndex ? 1 : -1);
+  }
+
+  private changeSlide(index: number, direction: number): void {
+    this.previousFeaturedIndex = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : this.featuredIndex;
+    this.slideDirection = direction;
+    this.featuredIndex = index;
+  }
+
+  finishSlide(event: AnimationEvent, index: number): void {
+    if (event.target === event.currentTarget && this.previousFeaturedIndex === index) this.previousFeaturedIndex = null;
+  }
+
+  moveSlideWithKey(event: Event, direction: number): void {
+    if (this.featuredProducts.length < 2) return;
+    event.preventDefault();
+    this.moveSlide(direction);
+  }
+
+  startSwipe(event: TouchEvent): void {
+    const touch = event.touches[0];
+    this.swipeStart = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : undefined;
+  }
+
+  endSwipe(event: TouchEvent): void {
+    const start = this.swipeStart;
+    this.swipeStart = undefined;
+    const end = event.changedTouches[0];
+    if (!start || !end) return;
+    const distance = end.clientX - start.x;
+    if (Math.abs(distance) > 45 && Math.abs(distance) > Math.abs(end.clientY - start.y) * 1.35) {
+      this.moveSlide(distance < 0 ? 1 : -1);
+    }
+  }
+
+  tiltCard(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const stage = event.currentTarget as HTMLElement;
+    const bounds = stage.getBoundingClientRect();
+    stage.style.setProperty('--tilt-x', ((0.5 - (event.clientY - bounds.top) / bounds.height) * 9) + 'deg');
+    stage.style.setProperty('--tilt-y', (((event.clientX - bounds.left) / bounds.width - 0.5) * 9) + 'deg');
+  }
+
+  resetTilt(event: PointerEvent): void {
+    const stage = event.currentTarget as HTMLElement;
+    stage.style.removeProperty('--tilt-x');
+    stage.style.removeProperty('--tilt-y');
+  }
+
+  trackProduct(_: number, product: ProductSummary): string {
+    return product.id;
   }
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
+    return new Intl.NumberFormat(this.translate.currentLang === 'en' ? 'en' : 'vi-VN', {
+      style: 'currency', currency: 'VND'
+    }).format(price);
   }
 
   navigateToMenu(): void {
@@ -103,11 +207,15 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.router.navigate(['/stores']);
   }
 
-  selectBranch(branch: Branch): void {
+  exploreFeatured(): void {
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    this.host.nativeElement.querySelector('#products')?.scrollIntoView({ behavior });
+  }
+
+  orderAtBranch(branch: Branch): void {
     this.selectedBranch = branch;
     this.ensureSupportedOrderMode();
-    this.persistOrderContext();
-    this.loadVouchers();
+    this.navigateToMenu();
   }
 
   selectOrderMode(mode: 'PICKUP' | 'DELIVERY'): void {
@@ -122,7 +230,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   applyVoucher(voucherCode: string): void {
-    navigator.clipboard?.writeText(voucherCode);
+    void navigator.clipboard?.writeText(voucherCode).catch(() => undefined);
     this.router.navigate(['/promotions']);
   }
 
@@ -133,28 +241,18 @@ export class HomeComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.voucherService.getAvailableForCustomer({ branchId, page: 0, size: 3, sort: 'createdAt,desc' }).subscribe({
-      next: res => this.vouchers = res.data.content || [],
+    this.requests.add(this.voucherService.getAvailableForCustomer({ branchId, page: 0, size: 3, sort: 'createdAt,desc' }, false).subscribe({
+      next: res => this.vouchers = res?.data?.content || [],
       error: () => this.vouchers = []
-    });
+    }));
   }
 
-  addToCart(product: ProductSummary): void {
+  openProduct(product: ProductSummary): void {
     this.persistOrderContext();
     const branchId = this.selectedBranch?.id || sessionStorage.getItem('selectedBranchId') || '';
     this.router.navigate(['/product', product.id], {
       queryParams: branchId ? { branchId, mode: this.orderMode } : { mode: this.orderMode }
     });
-  }
-
-  getProductBadge(product: ProductSummary): string {
-    if (this.isFlagEnabled(product.bestSeller)) { return 'Bán chạy'; }
-    if (this.isFlagEnabled(product.featured)) { return 'Nổi bật'; }
-    return '';
-  }
-
-  private isHighlightedProduct(product: ProductSummary): boolean {
-    return this.isFlagEnabled(product.bestSeller) || this.isFlagEnabled(product.featured);
   }
 
   private highlightPriority(product: ProductSummary): number {
@@ -165,11 +263,13 @@ export class HomeComponent implements OnInit, OnDestroy {
     return value === true || value === 1 || value === 'true' || value === '1';
   }
 
-  private loadBranches(): void {
-    this.branchError = '';
-    this.branchService.getActiveBranches(0, 6).subscribe({
+  loadBranches(): void {
+    this.loadingBranches = true;
+    this.branchError = false;
+    this.requests.add(this.branchService.getActiveBranches(0, 4, false).subscribe({
       next: page => {
-        this.nearbyBranches = (page.content || []).slice(0, 4);
+        this.loadingBranches = false;
+        this.nearbyBranches = page.content || [];
         const storedBranchId = sessionStorage.getItem('selectedBranchId') || '';
         const storedBranch = this.nearbyBranches.find(branch => branch.id === storedBranchId);
         this.selectedBranch = storedBranch || this.nearbyBranches[0] || null;
@@ -182,24 +282,21 @@ export class HomeComponent implements OnInit, OnDestroy {
       error: () => {
         this.nearbyBranches = [];
         this.selectedBranch = null;
-        this.branchError = 'Không tải được chi nhánh từ hệ thống.';
+        this.loadingBranches = false;
+        this.branchError = true;
       }
-    });
-  }
-
-  getBranchDistance(index: number): string {
-    return index === 0 ? 'Cửa hàng nổi bật' : `Chi nhánh ${index + 1}`;
+    }));
   }
 
   getBranchHours(branch: Branch): string {
     const hours = this.branchHoursByBranchId[branch.id] || [];
     if (hours.length === 0) {
-      return 'Chưa cập nhật giờ mở cửa';
+      return this.translate.instant('home.stores.hoursUnknown');
     }
 
     const openDays = hours.filter(item => !item.closed);
     if (openDays.length === 0) {
-      return 'Tạm đóng cả tuần';
+      return this.translate.instant('home.stores.closedWeek');
     }
 
     const first = openDays[0];
@@ -210,49 +307,30 @@ export class HomeComponent implements OnInit, OnDestroy {
       : openDays.map(item => `${this.dayLabel(item.dayOfWeek)} ${this.normalizeTime(item.openTime)}-${this.normalizeTime(item.closeTime)}`).join(' · ');
   }
 
-  getBranchServices(branch: Branch): string {
-    const services = [];
-    if (branch.supportsPickup) { services.push('Nhận tại quầy'); }
-    if (branch.supportsDelivery) { services.push('Giao hàng'); }
-    return services.length ? services.join(' · ') : 'Chưa bật dịch vụ';
-  }
-
-  getBranchContact(branch: Branch): string {
-    return [branch.phone, branch.email].filter(Boolean).join(' · ') || 'Chưa cập nhật liên hệ';
-  }
-
   private loadBranchHours(branches: Branch[]): void {
     this.branchHoursByBranchId = {};
     branches.forEach(branch => {
-      this.branchService.getBranchHours(branch.id).subscribe({
+      this.requests.add(this.branchService.getBranchHours(branch.id, false).subscribe({
         next: hours => {
           this.branchHoursByBranchId = {
             ...this.branchHoursByBranchId,
             [branch.id]: hours.sort((a, b) => a.dayOfWeek - b.dayOfWeek)
           };
-        }
-      });
+        },
+        error: () => undefined
+      }));
     });
   }
 
   private dayLabel(dayOfWeek: number): string {
-    const labels: Record<number, string> = {
-      1: 'T2',
-      2: 'T3',
-      3: 'T4',
-      4: 'T5',
-      5: 'T6',
-      6: 'T7',
-      7: 'CN'
-    };
-    return labels[dayOfWeek] || `Ngày ${dayOfWeek}`;
+    return this.translate.instant('home.stores.days')[dayOfWeek - 1] || String(dayOfWeek);
   }
 
   private compactDayRange(days: number[]): string {
     const sortedDays = [...days].sort((a, b) => a - b);
-    if (sortedDays.length === 7) { return 'Cả tuần'; }
-    if (sortedDays.join(',') === '1,2,3,4,5,6') { return 'T2 - T7'; }
-    if (sortedDays.join(',') === '6,7') { return 'Cuối tuần'; }
+    if (sortedDays.length === 7) { return this.translate.instant('home.stores.everyDay'); }
+    if (sortedDays.join(',') === '1,2,3,4,5,6') { return `${this.dayLabel(1)} - ${this.dayLabel(6)}`; }
+    if (sortedDays.join(',') === '6,7') { return this.translate.instant('home.stores.weekend'); }
     return sortedDays.map(day => this.dayLabel(day)).join(', ');
   }
 

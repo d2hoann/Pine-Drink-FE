@@ -29,13 +29,14 @@ export class VoucherService {
   }
 
   getAvailableForCustomer(
-    params: CustomerAvailableVoucherParams
+    params: CustomerAvailableVoucherParams, showPageLoading = true
   ): Observable<BaseResponse<PageResponse<VoucherResponse>>> {
     const url = `${this.apiUrl}/customer/available`;
     const httpParams = this.createCustomerAvailableParams(params);
 
     return this.http.get<BaseResponse<PageResponse<VoucherResponse>>>(url, {
-      params: httpParams
+      params: httpParams,
+      headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
     });
   }
 

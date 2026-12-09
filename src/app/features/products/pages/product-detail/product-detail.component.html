@@ -1,16 +1,17 @@
-<app-card>
-  <app-page-header
-    [title]="isEditMode ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm mới'"
-    >
-  </app-page-header>
+<header class="product-page-heading">
+  <a routerLink="/admin/products" class="back-link">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    Danh sách sản phẩm
+  </a>
+  <h1>{{ isEditMode ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm mới' }}</h1>
+</header>
 
-  <app-product-form
-    [form]="form"
-    [categories]="categoryOptions"
-    [submitting]="submitting"
-    [isEditMode]="isEditMode"
-    (submitted)="submit()"
-    (cancelled)="cancel()"
-    (imageSelected)="onImageSelected($event)">
-  </app-product-form>
-</app-card>
+<app-product-form
+  [form]="form"
+  [categories]="categoryOptions"
+  [submitting]="submitting"
+  [isEditMode]="isEditMode"
+  (submitted)="submit()"
+  (cancelled)="cancel()"
+  (imageSelected)="onImageSelected($event)">
+</app-product-form>

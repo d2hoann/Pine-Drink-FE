@@ -1,1 +1,22 @@
-:host { display: block; }
+:host { display: block; width: min(100%, 1280px); margin-inline: auto; padding-block: 2px 20px; }
+.product-page-heading { margin-bottom: clamp(14px, 2vw, 22px); }
+.product-page-heading h1 {
+  margin: 3px 0 0;
+  color: #192e24;
+  font-size: clamp(23px, 2.5vw, 31px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: #345e45;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.back-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.back-link:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.back-link .material-symbols-outlined { font-size: 17px; }

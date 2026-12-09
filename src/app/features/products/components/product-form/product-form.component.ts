@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 
 import { SelectOption } from '../../../../shared/models/select-option.model';
@@ -8,7 +8,7 @@ import { SelectOption } from '../../../../shared/models/select-option.model';
   templateUrl: './product-form.component.html',
   styleUrls: ['./product-form.component.scss']
 })
-export class ProductFormComponent {
+export class ProductFormComponent implements OnDestroy {
   @Input() form!: FormGroup;
   @Input() categories: SelectOption[] = [];
   @Input() submitting = false;
@@ -17,7 +17,8 @@ export class ProductFormComponent {
   @Output() cancelled = new EventEmitter<void>();
   @Output() imageSelected = new EventEmitter<File>();
 
-  previewImageUrl = '';
+  selectedImageName = '';
+  private previewImageUrl = '';
 
   get selectedCategoryLabel(): string {
     const categoryId = this.form?.get('categoryId')?.value;
@@ -37,11 +38,21 @@ export class ProductFormComponent {
     const file = input.files?.[0];
     if (!file) { return; }
 
+    this.releasePreview();
     this.previewImageUrl = URL.createObjectURL(file);
+    this.selectedImageName = file.name;
     this.imageSelected.emit(file);
+  }
+
+  ngOnDestroy(): void {
+    this.releasePreview();
   }
 
   get previewSource(): string {
     return this.previewImageUrl || this.form?.get('imageUrl')?.value || '';
+  }
+
+  private releasePreview(): void {
+    if (this.previewImageUrl) URL.revokeObjectURL(this.previewImageUrl);
   }
 }

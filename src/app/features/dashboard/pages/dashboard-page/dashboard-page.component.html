@@ -5,11 +5,11 @@
     <form class="analytics-filters" (ngSubmit)="loadDashboard()" aria-label="Bộ lọc bảng điều khiển">
       <label>
         <span>Từ ngày</span>
-        <input id="dashboard-from-date" type="date" name="fromDate" [(ngModel)]="fromDate">
+        <input class="ui-input" id="dashboard-from-date" type="date" name="fromDate" [(ngModel)]="fromDate">
       </label>
       <label>
         <span>Đến ngày</span>
-        <input id="dashboard-to-date" type="date" name="toDate" [(ngModel)]="toDate">
+        <input class="ui-input" id="dashboard-to-date" type="date" name="toDate" [(ngModel)]="toDate">
       </label>
       <label>
         <span>Chi nhánh</span>
