@@ -1,158 +1,217 @@
-<section class="daily-stock-page">
-  <app-card [flush]="true">
-    <app-page-header title="Tồn kho theo ngày"></app-page-header>
-
-    <div class="ui-alert--error" role="alert" *ngIf="errorMessage"><span class="material-symbols-outlined">error</span>{{ errorMessage }}
-    </div>
-    <div class="alert success" *ngIf="successMessage"><span class="material-symbols-outlined">check_circle</span>{{
-    successMessage }}</div>
-
-    <div toolbar class="ui-toolbar ui-toolbar--fields">
-      <button appAdminAction="refresh" id="refresh-daily-stock-btn" type="button" (click)="refresh()"
-        [disabled]="loading || bootLoading" title="Làm mới">Làm mới</button>
-      <button appAdminAction="copy" id="copy-daily-stock-btn" type="button" (click)="openCopyPanel()"
-        [disabled]="!selectedBranchId" title="Sao chép hạn mức">Sao chép hạn mức</button>
-      <button appAdminAction="add" id="open-daily-stock-drawer-btn" type="button" (click)="openCreateDrawer()"
-        [disabled]="!selectedBranchId" title="Đặt hạn mức">Đặt hạn mức</button>
-      <label class="ui-field">Chi nhánh
-        <app-combobox inputId="daily-stock-branch-select" [ngModel]="selectedBranchId" (ngModelChange)="onBranchChange($event)"
-          [disabled]="bootLoading || !branches.length" label="Chi nhánh" placeholder="Chi nhánh">
-          <ng-template comboOption value="" [disabled]="true" label="Chọn chi nhánh"></ng-template>
-          <ng-template comboOption *ngFor="let branch of branches; trackBy: trackBranch" [value]="branch.id" label="{{ branch.name }} · {{ branch.code || (branch.status | businessLabel:'branch') }}"></ng-template>
+<section class="daily-stock-page" aria-label="Tồn kho theo ngày">
+  <div class="stock-context">
+    <div class="context-fields">
+      <div class="ui-field branch-field">
+        <label for="daily-stock-branch-select">Chi nhánh</label>
+        <app-combobox inputId="daily-stock-branch-select" [ngModel]="selectedBranchId"
+          (ngModelChange)="changeContext($event, selectedDate)" [interactionDisabled]="branchLoading || !branches.length || contextLocked"
+          label="Chi nhánh" placeholder="Chọn chi nhánh">
+          <ng-template comboOption *ngFor="let branch of branches; trackBy: trackBranch"
+            [value]="branch.id" [label]="branch.name" [keywords]="branch.code || ''"></ng-template>
         </app-combobox>
-      </label>
-      <label class="ui-field">Ngày bán
-        <input class="ui-input" id="daily-stock-date-input" type="date" [ngModel]="selectedDate" (ngModelChange)="onDateChange($event)" />
-      </label>
+      </div>
+      <div class="ui-field">
+        <label for="daily-stock-date-input">Ngày bán</label>
+        <input class="ui-input" id="daily-stock-date-input" type="date" [ngModel]="selectedDate"
+          (ngModelChange)="changeContext(selectedBranchId, $event)" [disabled]="contextLocked" />
+      </div>
+      <button appAdminAction="today" class="today-button" type="button" title="Về ngày hôm nay"
+        [disabled]="contextLocked || selectedDate === today" (click)="changeContext(selectedBranchId, today)">Hôm nay</button>
+      <div class="page-tools">
+        <button appAdminAction="refresh" id="refresh-daily-stock-btn" type="button" (click)="loadStocks()"
+          [disabled]="!hasContext || stockLoading || saving" title="Làm mới">Làm mới</button>
+        <button appAdminAction="copy" id="copy-daily-stock-btn" type="button" (click)="openCopyPanel()"
+          [disabled]="!hasContext || isPastDate || contextLocked || stockLoading || !!stockError"
+          title="Sao chép từ ngày khác">Sao chép từ ngày khác</button>
+      </div>
     </div>
+    <p class="context-note" *ngIf="drafts.size">Lưu hoặc bỏ các thay đổi trước khi đổi chi nhánh hay ngày bán.</p>
+  </div>
 
-    <p class="ui-summary">Hạn mức: {{ totalQuota }} · Còn bán: {{ totalAvailable }} · Đang giữ: {{ totalReserved }} · Đã bán: {{ totalSold }}</p>
+  <div class="stock-message" *ngIf="successMessage" role="status">
+    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>{{ successMessage }}
+  </div>
+  <div class="stock-message error-message" *ngIf="branchError" role="alert">
+    <span>{{ branchError }}</span>
+    <button appAdminAction="retry" type="button" (click)="loadBranches()">Thử lại</button>
+  </div>
+  <div class="stock-message error-message" *ngIf="stockError" role="alert">
+    <span>{{ stockError }}</span>
+    <button appAdminAction="retry" type="button" (click)="loadStocks()">Thử lại</button>
+  </div>
+  <p class="stock-message" *ngIf="branchLoading || stockLoading" role="status">Đang tải {{ branchLoading ? 'chi nhánh' : 'tồn kho' }}…</p>
+  <p class="stock-message" *ngIf="!branchLoading && !branchError && !branches.length">Chưa có chi nhánh đang hoạt động.</p>
+  <p class="stock-message" *ngIf="selectedBranchId && !selectedDate">Chọn ngày bán để xem hạn mức.</p>
 
-    <section class="stock-card" [class.is-loading]="loading">
-      <p class="ui-summary" *ngIf="loading || bootLoading" role="status">Đang tải…</p>
-      <div class="empty-state" *ngIf="!loading && !stocks.length">
-        <span class="material-symbols-outlined">inventory_2</span>
-        <h3>Chưa đặt hạn mức bán cho ngày này</h3>
-        <p>Đặt hạn mức cho từng biến thể hoặc sao chép từ ngày trước để bắt đầu bán.</p>
-        <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Đặt hạn mức đầu tiên">Đặt hạn mức đầu tiên</button>
+  <ng-container *ngIf="hasContext">
+    <dl class="stock-summary" aria-label="Tổng tồn kho theo chi nhánh và ngày bán">
+      <div><dt>Hạn mức đã đặt</dt><dd>{{ stockLoading || stockError ? '—' : (totalQuota | number) }}</dd></div>
+      <div class="available-stat"><dt>Còn bán</dt><dd>{{ stockLoading || stockError ? '—' : (totalAvailable | number) }}</dd></div>
+      <div><dt>Đang giữ</dt><dd>{{ stockLoading || stockError ? '—' : (totalReserved | number) }}</dd></div>
+      <div><dt>Đã bán</dt><dd>{{ stockLoading || stockError ? '—' : (totalSold | number) }}</dd></div>
+    </dl>
+
+    <section class="stock-card" aria-labelledby="stock-editor-title">
+      <header class="editor-header">
+        <div>
+          <h2 id="stock-editor-title">Hạn mức theo biến thể</h2>
+          <p>Nhập số lượng ngay trong bảng. Dòng để trống sẽ giữ nguyên.</p>
+        </div>
+        <div class="editor-view" *ngIf="drafts.size" role="group" aria-label="Dòng đang hiển thị">
+          <button type="button" [attr.aria-pressed]="!draftsOnly" (click)="showDrafts(false)">Danh sách</button>
+          <button type="button" [attr.aria-pressed]="draftsOnly" (click)="showDrafts(true)">Đang sửa ({{ drafts.size }})</button>
+        </div>
+      </header>
+      <div class="product-toolbar">
+        <div class="ui-field product-field">
+          <label for="stock-product-picker">Tìm sản phẩm</label>
+          <app-product-picker #picker inputId="stock-product-picker" [allowAll]="true" [selectedId]="selectedProductId"
+            (productChange)="selectProduct($event, picker.selectedProduct)"></app-product-picker>
+        </div>
+        <div class="quick-fill" *ngIf="selectedProductId && unfilledCount && !draftsOnly">
+          <div class="ui-field">
+            <label for="stock-quick-quantity">Mức nhập nhanh</label>
+            <input class="ui-input" id="stock-quick-quantity" type="text" inputmode="numeric" [ngModel]="quickQuantity"
+              (ngModelChange)="quickQuantity = $event" placeholder="VD: 30" [disabled]="saving"
+              (keydown.enter)="applyQuickQuantity(); $event.preventDefault()" />
+          </div>
+          <button class="ui-btn ui-btn--default" type="button" (click)="applyQuickQuantity()"
+            [disabled]="!canApplyQuickQuantity" title="Chỉ điền các biến thể chưa đặt hạn mức">Điền {{ unfilledCount }} dòng trống</button>
+        </div>
       </div>
 
-      <div class="ui-table-wrap" *ngIf="stocks.length">
-        <table class="ui-table">
-          <thead>
-            <tr>
-              <th>Biến thể</th>
-              <th>Hạn mức</th>
-              <th>Đã bán</th>
-              <th>Đang giữ</th>
-              <th>Còn bán</th>
-              <th>Trạng thái</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              *ngFor="let stock of stocks; trackBy: trackStock"
-              class="stock-row"
-              tabindex="0"
-              role="button"
-              [attr.aria-label]="'Xem chi tiết tồn kho ' + (stock.variantName || variantLabel(stock.variantId))"
-              (click)="openEditDrawer(stock)"
-              (keydown.enter)="openEditDrawer(stock)"
-              (keydown.space)="openEditDrawer(stock); $event.preventDefault()">
-              <td data-label="Biến thể">
-                <div class="variant-cell"><span>{{ (stock.variantName || variantLabel(stock.variantId)).charAt(0)
-                  }}</span>
-                  <div><strong>{{ stock.variantName || variantLabel(stock.variantId) }}</strong><small>{{
-                    stock.productName || stock.variantId }}</small></div>
-                </div>
-              </td>
-              <td data-label="Hạn mức"><strong>{{ stock.dailyQuantity }}</strong></td>
-              <td data-label="Đã bán">{{ stock.soldQuantity }}</td>
-              <td data-label="Đang giữ">{{ stock.reservedQuantity }}</td>
-              <td data-label="Còn bán"><span class="available-pill" [class.empty]="stock.availableQuantity <= 0"
-                [class.low]="stock.availableQuantity > 0 && stock.availableQuantity <= 5">{{ stock.availableQuantity
-                }}</span></td>
-              <td data-label="Trạng thái"><span class="status-badge" [class.empty]="stock.availableQuantity <= 0"
-                [class.low]="stock.availableQuantity > 0 && stock.availableQuantity <= 5">{{ stockStatusLabel(stock)
-                }}</span></td>
-              <td data-label="Thao tác"><button appAdminAction="edit" [rowAction]="true" id="edit-daily-stock-{{ stock.id }}" type="button"
-                (click)="openEditDrawer(stock)" title="Sửa / Xem lịch sử">Sửa / Xem lịch sử</button></td>
-            </tr>
-          </tbody>
-        </table>
+      <p class="editor-note" *ngIf="isPastDate">Ngày đã qua chỉ cho phép điều chỉnh hạn mức đã có.</p>
+      <p class="editor-note" *ngIf="variantsLoading && !draftsOnly" role="status">Đang tải biến thể của sản phẩm…</p>
+      <div class="stock-message error-message" *ngIf="variantsError && !draftsOnly" role="alert">
+        <span>{{ variantsError }}</span>
+        <button appAdminAction="retry" type="button" (click)="loadVariants()">Thử lại</button>
       </div>
+
+      <div class="stock-empty" *ngIf="!visibleRows.length && !stockLoading && !variantsLoading && !stockError && !variantsError">
+        <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
+        <h3>{{ selectedProductId ? 'Không có biến thể để hiển thị' : 'Chưa đặt hạn mức cho ngày này' }}</h3>
+        <p *ngIf="!isPastDate">{{ selectedProductId ? 'Thử chọn sản phẩm khác.' : 'Chọn một sản phẩm để nhập tồn cho các biến thể, hoặc sao chép hạn mức từ ngày khác.' }}</p>
+        <p *ngIf="isPastDate">Không có hạn mức đã lưu cho lựa chọn này.</p>
+      </div>
+
+      <table class="stock-table" *ngIf="visibleRows.length" aria-label="Hạn mức bán theo biến thể">
+        <thead><tr>
+          <th scope="col">Sản phẩm / Biến thể</th>
+          <th scope="col">Hạn mức bán</th>
+          <th scope="col">Còn bán</th>
+          <th scope="col">Đang giữ</th>
+          <th scope="col">Đã bán</th>
+          <th scope="col">Lịch sử</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let row of visibleRows; trackBy: trackRow" [class.edited]="drafts.has(row.variantId)">
+            <th scope="row" class="variant-cell">
+              <strong>{{ row.productName }}</strong>
+              <span>{{ row.variantName }}<ng-container *ngIf="row.sizeLabel && row.sizeLabel !== row.variantName"> · {{ row.sizeLabel }}</ng-container></span>
+              <small class="unset-label" *ngIf="!row.stock && !drafts.has(row.variantId)">Chưa đặt</small>
+            </th>
+            <td class="quantity-cell" data-label="Hạn mức bán">
+              <input class="ui-input quantity-input" type="text" inputmode="numeric" autocomplete="off" placeholder="—"
+                [value]="drafts.get(row.variantId) ?? row.stock?.dailyQuantity ?? ''"
+                [disabled]="saving || stockLoading || !!stockError || (isPastDate && !row.stock)"
+                [attr.aria-label]="'Hạn mức ' + row.productName + ' · ' + row.variantName"
+                [attr.aria-invalid]="!!quantityError(row) || rowErrors.has(row.variantId)"
+                [attr.aria-describedby]="quantityError(row) || rowErrors.has(row.variantId) ? 'quota-error-' + row.variantId : null"
+                (input)="editQuantity(row, $any($event.target).value)" (blur)="restoreQuantity($event, row)"
+                (focus)="$any($event.target).select()" (keydown.enter)="nextQuantity($event); $event.preventDefault()" />
+              <small class="quantity-error" *ngIf="(quantityError(row) || rowErrors.get(row.variantId)) as error"
+                [id]="'quota-error-' + row.variantId">{{ error }}</small>
+            </td>
+            <td class="number-cell" data-label="Còn bán">
+              <span class="stock-pill" [class.low]="row.stock && row.stock.availableQuantity > 0 && row.stock.availableQuantity <= 5"
+                [class.empty]="row.stock && row.stock.availableQuantity <= 0"
+                [title]="row.stock && row.stock.availableQuantity <= 0 ? 'Hết hàng' : ''">{{ row.stock ? (row.stock.availableQuantity | number) : '—' }}</span>
+            </td>
+            <td class="number-cell" data-label="Đang giữ">{{ row.stock ? (row.stock.reservedQuantity | number) : '—' }}</td>
+            <td class="number-cell" data-label="Đã bán">{{ row.stock ? (row.stock.soldQuantity | number) : '—' }}</td>
+            <td class="history-cell">
+              <button *ngIf="row.stock; else noHistory" appAdminAction="history" [iconOnly]="true" type="button"
+                [aria-label]="'Lịch sử ' + row.productName + ' · ' + row.variantName" title="Xem lịch sử"
+                (click)="openHistory(row)"></button>
+              <ng-template #noHistory><span>—</span></ng-template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <app-admin-pagination *ngIf="totalPages > 1" [page]="page" [totalPages]="totalPages"
+        [totalItems]="count" [pageSize]="pageSize" [showPageSize]="false" itemLabel="biến thể"
+        (pageChange)="changePage($event)"></app-admin-pagination>
     </section>
-  </app-card>
+
+    <footer class="save-bar" *ngIf="drafts.size || saving || saveError">
+      <div class="save-info">
+        <strong>{{ drafts.size }} biến thể chưa lưu</strong>
+        <small>{{ selectedBranch?.name }} · {{ selectedDate | date:'dd/MM/yyyy' }}</small>
+        <p *ngIf="saveError" class="quantity-error" role="alert">{{ saveError }}</p>
+      </div>
+      <div class="ui-field reason-field">
+        <label for="daily-stock-reason-input">Lý do (tùy chọn)</label>
+        <input class="ui-input" id="daily-stock-reason-input" type="text" maxlength="255"
+          [ngModel]="reason" (ngModelChange)="reason = $event" [disabled]="saving" />
+      </div>
+      <div class="save-controls">
+        <button appAdminAction="cancel" type="button" [disabled]="saving" (click)="discardDrafts()" title="Bỏ thay đổi">Bỏ thay đổi</button>
+        <button appAdminAction="save" id="save-daily-stock-btn" type="button" [disabled]="saving || stockLoading || !!stockError || !drafts.size"
+          (click)="saveQuotas()" title="Lưu hạn mức">{{ saving ? 'Đang lưu…' : 'Lưu hạn mức' }}</button>
+      </div>
+    </footer>
+  </ng-container>
 </section>
 
-<dialog #adminDialog *ngIf="drawerOpen" appAdminDialog class="ui-modal admin-form-modal" (click)="$event.target === adminDialog ? closeDrawer() : undefined" (cancel)="$event.preventDefault(); closeDrawer()" aria-label="Biểu mẫu đặt hạn mức bán theo ngày">
-  <form [formGroup]="quotaForm" (ngSubmit)="saveQuota()" class="admin-modal-form">
+<dialog #copyDialog *ngIf="copyOpen" appAdminDialog class="ui-modal admin-form-modal"
+  (click)="$event.target === copyDialog ? closeCopyPanel() : undefined" (cancel)="$event.preventDefault(); closeCopyPanel()"
+  aria-labelledby="copy-title">
+  <form [formGroup]="copyForm" (ngSubmit)="copyQuota()" class="admin-modal-form">
     <div class="ui-modal__head">
-      <div>
-        <h2>{{ selectedStock ? 'Cập nhật hạn mức' : 'Đặt hạn mức bán trong ngày' }}</h2>
-      </div><button appAdminAction="close" [iconOnly]="true" type="button" (click)="closeDrawer()" title="Đóng" aria-label="Đóng biểu mẫu"></button>
+      <h2 id="copy-title">Sao chép hạn mức</h2>
+      <button appAdminAction="close" [iconOnly]="true" type="button" (click)="closeCopyPanel()" [disabled]="saving" title="Đóng"></button>
     </div>
-
-    <div class="stock-context">
-      <strong>{{ selectedBranch?.name }}</strong>
-      <span>Ngày bán {{ selectedDate | date:'dd/MM/yyyy' }}</span>
+    <p class="dialog-context"><strong>{{ selectedBranch?.name }}</strong><span>Ngày nhận hạn mức {{ selectedDate | date:'dd/MM/yyyy' }}</span></p>
+    <label>Ngày nguồn<input id="copy-source-date-input" type="date" formControlName="sourceDate" [readOnly]="saving" /></label>
+    <fieldset [disabled]="saving">
+      <label class="copy-check">
+        <input id="copy-overwrite-input" type="checkbox" formControlName="overwrite" />
+        Cập nhật cả những biến thể đã có hạn mức
+      </label>
+    </fieldset>
+    <p class="dialog-note">Chỉ sao chép hạn mức bán. Số đã bán và đang giữ của ngày đích được giữ nguyên.</p>
+    <label>Lý do (tùy chọn)<input id="copy-reason-input" type="text" formControlName="reason" maxlength="255" [readOnly]="saving" /></label>
+    <p class="quantity-error" *ngIf="copyError" role="alert">{{ copyError }}</p>
+    <div class="ui-modal__foot">
+      <button appAdminAction="cancel" type="button" (click)="closeCopyPanel()" [disabled]="saving" title="Hủy">Hủy</button>
+      <button appAdminAction="copy" id="submit-copy-quota-btn" type="submit" [disabled]="saving" title="Sao chép">
+        {{ saving ? 'Đang sao chép…' : 'Sao chép' }}
+      </button>
     </div>
-    <label>Biến thể
-      <input *ngIf="selectedStock; else stockVariantPicker" id="daily-stock-variant-select" type="text" readonly
-        [value]="(selectedStock.productName ? selectedStock.productName + ' · ' : '') + (selectedStock.variantName || selectedStock.variantId)" />
-      <ng-template #stockVariantPicker>
-        <app-combobox inputId="daily-stock-variant-select" formControlName="variantId"
-          [interactionDisabled]="variantsLoading" label="Biến thể" placeholder="Biến thể">
-          <ng-template comboOption value="" [disabled]="true" label="{{ variantsLoading ? 'Đang tải...' : 'Chọn biến thể' }}"></ng-template>
-          <ng-template comboOption *ngFor="let variant of variants; trackBy: trackVariant" [value]="variant.id" label="{{ variant.productName }} · {{ variant.variantName }}"></ng-template>
-        </app-combobox>
-      </ng-template>
-    </label>
-    <label>Hạn mức bán trong ngày
-      <input id="daily-stock-quantity-input" type="number" min="0" formControlName="dailyQuantity" />
-      <small class="field-error" *ngIf="quotaForm.controls.dailyQuantity.invalid && quotaForm.controls.dailyQuantity.touched">Nhập số lượng từ 0 trở lên và đủ cho số đã bán và đang giữ.</small>
-    </label>
-    <label>Lý do
-      <textarea id="daily-stock-reason-input" rows="3" formControlName="reason"></textarea>
-    </label>
-    <section class="log-panel" *ngIf="selectedStock" aria-labelledby="stock-history-title">
-      <h3 id="stock-history-title">Lịch sử thay đổi gần nhất</h3>
-      <p class="log-state" *ngIf="logLoading" role="status">Đang tải lịch sử thay đổi...</p>
-      <p class="log-state" *ngIf="!logLoading && !logs.length">Chưa có lịch sử thay đổi.</p>
-      <ul class="log-list" *ngIf="!logLoading && logs.length" tabindex="0" aria-label="Lịch sử thay đổi hạn mức">
-        <li class="log-item" *ngFor="let log of logs; trackBy: trackLog">
-          <div class="log-item-head">
-            <strong>{{ log.actionType | businessLabel:'stock' }}</strong>
-            <span class="ui-badge">Số lượng {{ log.quantity | number }}</span>
-          </div>
-          <p>{{ stockLogReason(log.reason) }}</p>
-          <time [attr.datetime]="log.createdAt">{{ log.createdAt | date:'dd/MM/yyyy HH:mm' }}</time>
-        </li>
-      </ul>
-    </section>
-    <div class="ui-modal__foot"><button appAdminAction="cancel" type="button" (click)="closeDrawer()" title="Hủy">Hủy</button><button appAdminAction="save"
-        id="save-daily-stock-btn" type="submit" [disabled]="saving" title="Lưu hạn mức">{{ saving ? 'Đang lưu...' : 'Lưu hạn mức' }}</button></div>
   </form>
 </dialog>
 
-<dialog #adminDialog *ngIf="copyOpen" appAdminDialog class="ui-modal admin-form-modal" (click)="$event.target === adminDialog ? closeCopyPanel() : undefined" (cancel)="$event.preventDefault(); closeCopyPanel()" aria-label="Sao chép hạn mức bán theo ngày">
-  <form [formGroup]="copyForm" (ngSubmit)="copyQuota()" class="admin-modal-form">
+<dialog #historyDialog *ngIf="historyRow as row" appAdminDialog class="ui-modal admin-form-modal"
+  (click)="$event.target === historyDialog ? closeHistory() : undefined" (cancel)="$event.preventDefault(); closeHistory()"
+  aria-labelledby="history-title">
+  <div class="admin-modal-form">
     <div class="ui-modal__head">
-      <div>
-        <h2>Sao chép từ ngày trước</h2>
-      </div><button appAdminAction="close" [iconOnly]="true" type="button" (click)="closeCopyPanel()" aria-label="Đóng biểu mẫu sao chép hạn mức" title="Đóng biểu mẫu sao chép hạn mức"></button>
+      <h2 id="history-title">Lịch sử tồn kho</h2>
+      <button appAdminAction="close" [iconOnly]="true" type="button" (click)="closeHistory()" title="Đóng"></button>
     </div>
-    <div class="stock-context">
-      <strong>{{ selectedBranch?.name }}</strong>
-      <span>Ngày đích {{ selectedDate | date:'dd/MM/yyyy' }}</span>
-    </div>
-    <label>Ngày nguồn<input id="copy-source-date-input" type="date" formControlName="sourceDate" /></label>
-    <label class="check-row"><input id="copy-overwrite-input" type="checkbox" formControlName="overwrite" />Ghi đè
-      ngày hiện tại nếu đã đặt hạn mức</label>
-    <label>Lý do<textarea id="copy-reason-input" rows="3" formControlName="reason"></textarea></label>
-    <div class="copy-note"><span class="material-symbols-outlined" aria-hidden="true">info</span><p>Chỉ sao chép hạn mức bán. Số lượng đã bán và đang giữ của ngày mới luôn bắt đầu từ 0.</p></div>
-    <div class="ui-modal__foot"><button appAdminAction="cancel" type="button" (click)="closeCopyPanel()" title="Hủy">Hủy</button><button appAdminAction="copy"
-        id="submit-copy-quota-btn" type="submit" [disabled]="saving" title="Sao chép hạn mức">Sao chép hạn mức</button></div>
-  </form>
+    <p class="dialog-context"><strong>{{ row.productName }} · {{ row.variantName }}</strong><span>{{ selectedDate | date:'dd/MM/yyyy' }}</span></p>
+    <p *ngIf="logLoading" class="dialog-note" role="status">Đang tải lịch sử…</p>
+    <p *ngIf="logError" class="quantity-error" role="alert">Không tải được lịch sử.
+      <button appAdminAction="retry" type="button" (click)="openHistory(row)">Thử lại</button>
+    </p>
+    <p *ngIf="!logLoading && !logError && !logs.length" class="dialog-note">Chưa có lịch sử thay đổi.</p>
+    <ul class="log-list" *ngIf="logs.length">
+      <li *ngFor="let log of logs; trackBy: trackLog">
+        <div><strong>{{ log.actionType | businessLabel:'stock' }}</strong><span>{{ log.quantity | number }}</span></div>
+        <p>{{ stockLogReason(log.reason) }}</p>
+        <time [attr.datetime]="log.createdAt">{{ log.createdAt | date:'dd/MM/yyyy HH:mm' }}</time>
+      </li>
+    </ul>
+  </div>
 </dialog>

@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
+import { normalizeSearchText } from '../../../../shared/utils/normalize-search-text';
 
 import { BranchProductAvailability } from '../../../branches/models/branch-availability.model';
 import { Branch } from '../../../branches/models/branch.model';
@@ -15,12 +16,14 @@ import { CartItem } from '../../models/cart.model';
 import { ClientCategoryTab } from '../../models/menu.model';
 import { AuthService } from '../../../../core/services/auth.service';
 
+type MenuSort = 'best-seller' | 'newest' | 'price-low' | 'price-high' | 'name-asc' | 'name-desc';
+
 @Component({
   selector: 'app-menu',
   templateUrl: './menu.component.html',
   styleUrls: ['./menu.component.scss']
 })
-export class MenuComponent implements OnInit {
+export class MenuComponent implements OnInit, OnDestroy {
   allProducts: ProductSummary[] = [];
   filteredProducts: ProductSummary[] = [];
   categories: ClientCategoryTab[] = [];
@@ -31,11 +34,12 @@ export class MenuComponent implements OnInit {
 
   selectedCategoryId = 'all';
   searchQuery = '';
-  sortBy: 'best-seller' | 'newest' | 'price-low' = 'best-seller';
+  sortBy: MenuSort = 'best-seller';
   currentPage = 1;
-  pageSize = 6;
+  pageSize = 12;
   loading = false;
   errorMessage = '';
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -49,10 +53,7 @@ export class MenuComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.loadData();
-    this.loadCartData();
-
-    this.route.queryParams.subscribe(params => {
+    this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
       const branchId = params['branchId'];
       if (branchId) {
         sessionStorage.setItem('selectedBranchId', branchId);
@@ -61,11 +62,17 @@ export class MenuComponent implements OnInit {
         this.orderMode = this.normalizeOrderMode(params['mode']);
         sessionStorage.setItem('selectedOrderMode', this.orderMode);
       }
-      if (params['category']) {
-        this.selectedCategoryId = params['category'];
-        this.filterProducts();
-      }
+      this.searchQuery = params['q'] || '';
+      this.selectedCategoryId = params['category'] || 'all';
+      this.filterProducts();
     });
+    this.loadData();
+    this.loadCartData();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   loadData(): void {
@@ -119,11 +126,11 @@ export class MenuComponent implements OnInit {
     }
 
     if (this.searchQuery.trim()) {
-      const query = this.searchQuery.toLowerCase();
+      const query = normalizeSearchText(this.searchQuery.trim());
       filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(query) ||
-        (product.description || '').toLowerCase().includes(query) ||
-        (product.categoryName || '').toLowerCase().includes(query)
+        normalizeSearchText(product.name).includes(query) ||
+        normalizeSearchText(product.description || '').includes(query) ||
+        normalizeSearchText(product.categoryName || '').includes(query)
       );
     }
 
@@ -141,7 +148,16 @@ export class MenuComponent implements OnInit {
         this.filteredProducts.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
         break;
       case 'price-low':
-        this.filteredProducts.sort((a, b) => a.price - b.price);
+        this.filteredProducts.sort((a, b) => this.productDisplayPrice(a) - this.productDisplayPrice(b));
+        break;
+      case 'price-high':
+        this.filteredProducts.sort((a, b) => this.productDisplayPrice(b) - this.productDisplayPrice(a));
+        break;
+      case 'name-asc':
+        this.filteredProducts.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+        break;
+      case 'name-desc':
+        this.filteredProducts.sort((a, b) => b.name.localeCompare(a.name, 'vi'));
         break;
     }
 
@@ -193,7 +209,7 @@ export class MenuComponent implements OnInit {
     this.filterProducts();
   }
 
-  selectSort(sortBy: 'best-seller' | 'newest' | 'price-low'): void {
+  selectSort(sortBy: MenuSort): void {
     this.sortBy = sortBy;
     this.sortProducts();
     this.currentPage = 1;
@@ -201,6 +217,10 @@ export class MenuComponent implements OnInit {
 
   onSearchChange(): void {
     this.filterProducts();
+  }
+
+  get categoryTitle(): string {
+    return this.categories.find(category => category.id === this.selectedCategoryId)?.name || 'Thực đơn';
   }
 
   addToCart(product: ProductSummary): void {

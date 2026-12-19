@@ -34,7 +34,7 @@
 }
 
 .section-title { margin-bottom: 17px; }
-.section-title h2, .preview-heading h2 { margin: 0; font-size: 16px; font-weight: 750; line-height: 1.3; }
+.section-title h2, .preview-heading h2 { margin: 0; font-size: 16px; font-weight: var(--ui-fw-bold); line-height: 1.3; }
 
 .section-icon, .toggle-icon {
   display: grid;
@@ -63,7 +63,7 @@
   font-size: 13px;
 }
 
-.ui-field label { font-weight: 650; }
+.ui-field label { font-weight: var(--ui-fw-semibold); }
 .required, .field-error { color: #a62f3e; }
 .field-error { font-size: 12px; }
 
@@ -75,7 +75,7 @@
   font-size: 14px;
 }
 
-.product-editor app-combobox { font-weight: 400; }
+.product-editor app-combobox { font-weight: var(--ui-fw-regular); }
 .product-editor .ui-input[aria-invalid='true'] { border-color: #c95360; }
 .product-editor textarea.ui-input { resize: vertical; min-height: 88px; }
 .ui-input::placeholder { color: #66756b; }
@@ -189,15 +189,15 @@
   background: #f4fbf3;
   color: #255337;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--ui-fw-bold);
 }
 
 .preview-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .preview-status[data-status='INACTIVE'] { color: #4e5962; background: #f1f3f5; }
 .preview-status[data-status='OUT_OF_STOCK'] { color: #844326; background: #fff5e7; }
 .preview-body { padding: 14px 2px 2px; color: var(--editor-ink); overflow-wrap: anywhere; }
-.preview-category { margin: 0 0 4px; color: var(--editor-green); font-size: 12px; font-weight: 700; }
-.preview-body h3 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 800; }
+.preview-category { margin: 0 0 4px; color: var(--editor-green); font-size: 12px; font-weight: var(--ui-fw-bold); }
+.preview-body h3 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: var(--ui-fw-bold); }
 .preview-description {
   display: -webkit-box;
   overflow: hidden;
@@ -227,7 +227,7 @@
 .preview-time { display: inline-flex; align-items: center; gap: 4px; }
 .preview-time .material-symbols-outlined { font-size: 16px; }
 .preview-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.preview-tags span { padding: 3px 8px; border-radius: 50px; background: var(--editor-tint); color: var(--editor-green); font-size: 11px; font-weight: 650; }
+.preview-tags span { padding: 3px 8px; border-radius: 50px; background: var(--editor-tint); color: var(--editor-green); font-size: 11px; font-weight: var(--ui-fw-semibold); }
 
 .code-note {
   display: flex;

@@ -38,7 +38,7 @@ export class ProductPickerComponent implements OnInit, OnDestroy {
   loadFailed = false;
   query = '';
 
-  private selectedProduct?: ProductSummary;
+  selectedProduct?: ProductSummary;
   private nextPage: number | null = 0;
   private request?: Subscription;
 

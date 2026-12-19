@@ -119,7 +119,7 @@ $color-rejected: $status-rejected;
   background: transparent;
   color: var(--ui-primary);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--ui-fw-bold);
   cursor: pointer;
 }
 .order-inbox-link:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
@@ -194,7 +194,7 @@ $color-rejected: $status-rejected;
     h2 {
       margin: 0;
       font-size: 16px;
-      font-weight: 800;
+      font-weight: var(--ui-fw-bold);
       font-family: monospace;
     }
   }
@@ -238,7 +238,7 @@ $color-rejected: $status-rejected;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: $text-secondary;
-    font-weight: 700;
+    font-weight: var(--ui-fw-bold);
   }
 }
 
@@ -313,7 +313,7 @@ $color-rejected: $status-rejected;
 
   .stage-label {
     font-size: 10px;
-    font-weight: 700;
+    font-weight: var(--ui-fw-bold);
     color: $text-secondary;
     text-align: center;
     transition: color 0.25s;
@@ -341,7 +341,7 @@ $color-rejected: $status-rejected;
 
     .stage-label {
       color: $text-primary;
-      font-weight: 800;
+      font-weight: var(--ui-fw-bold);
     }
   }
 }
@@ -430,12 +430,12 @@ $color-rejected: $status-rejected;
     font-size: 10px;
     text-transform: uppercase;
     color: $text-secondary;
-    font-weight: 600;
+    font-weight: var(--ui-fw-semibold);
   }
 
   .value {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: var(--ui-fw-bold);
     color: $text-primary;
   }
 
@@ -472,7 +472,7 @@ $color-rejected: $status-rejected;
 
 .item-qty {
   font-size: 12px;
-  font-weight: 750;
+  font-weight: var(--ui-fw-bold);
   color: $pine-green;
   background-color: $pine-light;
   padding: 2px 6px;
@@ -489,7 +489,7 @@ $color-rejected: $status-rejected;
 
 .item-name {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: var(--ui-fw-semibold);
   color: $text-primary;
 }
 
@@ -547,7 +547,7 @@ $color-rejected: $status-rejected;
 
 .item-row-total {
   font-size: 13px;
-  font-weight: 750;
+  font-weight: var(--ui-fw-bold);
   color: $text-primary;
   font-variant-numeric: tabular-nums;
 }
@@ -604,7 +604,7 @@ $color-rejected: $status-rejected;
 // Method Badges
 .method-badge {
   font-size: 10px;
-  font-weight: 900;
+  font-weight: var(--ui-fw-bold);
   padding: 3px 8px;
   border-radius: 4px;
   text-transform: uppercase;
@@ -632,7 +632,7 @@ $color-rejected: $status-rejected;
 // Payment Status Badges
 .status-badge {
   font-size: 10px;
-  font-weight: 900;
+  font-weight: var(--ui-fw-bold);
   padding: 3px 8px;
   border-radius: 4px;
   text-transform: uppercase;
@@ -777,7 +777,7 @@ $color-rejected: $status-rejected;
   background-color: $bg-card;
   cursor: pointer;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--ui-fw-bold);
   transition: all 0.15s ease;
   outline: none;
 
@@ -843,7 +843,7 @@ $color-rejected: $status-rejected;
   height: 14px;
   border-radius: 3px;
   font-size: 9px;
-  font-weight: 900;
+  font-weight: var(--ui-fw-bold);
   color: #fff;
 }
 
@@ -885,7 +885,7 @@ $color-rejected: $status-rejected;
   }
 
   .value {
-    font-weight: 700;
+    font-weight: var(--ui-fw-bold);
     font-variant-numeric: tabular-nums;
   }
 
@@ -947,7 +947,7 @@ $color-rejected: $status-rejected;
   align-items: center;
   gap: 4px;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: var(--ui-fw-bold);
   padding: 2px 6px;
   border-radius: 4px;
   text-transform: uppercase;
@@ -982,7 +982,7 @@ $color-rejected: $status-rejected;
 // -------------------------------------------------------------
 .p-badge-mini {
   font-size: 9px;
-  font-weight: 900;
+  font-weight: var(--ui-fw-bold);
   padding: 2px 6px;
   border-radius: 3px;
   text-transform: uppercase;
@@ -1133,7 +1133,7 @@ $color-rejected: $status-rejected;
 
 .event-title {
   font-size: 13px;
-  font-weight: 750;
+  font-weight: var(--ui-fw-bold);
   color: $text-primary;
 }
 

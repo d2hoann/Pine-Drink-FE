@@ -108,7 +108,9 @@
               <div class="featured-copy">
                 <p class="featured-category" *ngIf="product.categoryName">{{ product.categoryName }}</p>
                 <h3>{{ product.name }}</h3>
-                <p class="featured-description" *ngIf="product.description">{{ product.description }}</p>
+                <p class="featured-description" [attr.title]="product.description || null">
+                  {{ product.description?.trim() || ('home.bestSellers.descriptionFallback' | translate) }}
+                </p>
                 <strong class="featured-price">{{ formatPrice(product.price) }}</strong>
                 <button type="button" class="home-button home-button--dark" (click)="openProduct(product)">
                   {{ 'home.bestSellers.viewProduct' | translate }}

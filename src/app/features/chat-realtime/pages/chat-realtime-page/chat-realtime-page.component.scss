@@ -120,7 +120,7 @@
       background: #f8fafc;
       border-radius: 999px;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: var(--ui-fw-bold, 800);
       color: #64748b;
 
       .status-dot {
@@ -162,7 +162,7 @@
   color: #b91c1c;
   padding: 10px 24px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: var(--ui-fw-bold, 800);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -213,7 +213,7 @@
     align-items: center;
     gap: 6px;
     font-size: 10px;
-    font-weight: 900;
+    font-weight: var(--ui-fw-bold, 900);
     text-transform: uppercase;
     color: #719064;
     margin-bottom: 6px;
@@ -292,7 +292,7 @@
     background: none;
     padding: 6px;
     font-size: 11px;
-    font-weight: 900;
+    font-weight: var(--ui-fw-bold, 900);
     color: #64748b;
     border-radius: 7px;
     cursor: pointer;
@@ -351,9 +351,9 @@
 
   &.conversation-unread {
     background: rgba(22, 163, 74, 0.04);
-    .room-name { font-weight: 900 !important; color: #064e3b !important; }
-    .preview-text { font-weight: 800 !important; color: #0f172a !important; }
-    .room-time { color: var(--chat-primary) !important; font-weight: 900 !important; }
+    .room-name { font-weight: var(--ui-fw-bold, 900) !important; color: #064e3b !important; }
+    .preview-text { font-weight: var(--ui-fw-bold, 800) !important; color: #0f172a !important; }
+    .room-time { color: var(--chat-primary) !important; font-weight: var(--ui-fw-bold, 900) !important; }
   }
 
   .room-avatar-box {
@@ -416,7 +416,7 @@
       
       .room-name { 
         font-size: 14.5px; 
-        font-weight: 800; 
+        font-weight: var(--ui-fw-bold, 800);
         color: #1e293b; 
         white-space: nowrap; 
         overflow: hidden; 
@@ -475,7 +475,7 @@
       small { 
         color: #166534; 
         font-size: 10px; 
-        font-weight: 900; 
+        font-weight: var(--ui-fw-bold, 900);
         background: #dcfce7; 
         padding: 1px 8px; 
         border-radius: 6px; 
@@ -489,7 +489,7 @@
         font-style: normal; 
         color: #94a3b8; 
         font-size: 10px; 
-        font-weight: 800; 
+        font-weight: var(--ui-fw-bold, 800);
         background: #f1f5f9;
         padding: 1px 6px;
         border-radius: 4px;
@@ -503,7 +503,7 @@
   text-align: center;
   color: #94a3b8;
   .material-symbols-outlined { font-size: 48px; opacity: 0.2; margin-bottom: 12px; }
-  p { font-size: 13px; font-weight: 800; margin-bottom: 16px; }
+  p { font-size: 13px; font-weight: var(--ui-fw-bold, 800); margin-bottom: 16px; }
   .soft-btn {
     background: var(--chat-primary-light);
     color: var(--chat-primary);
@@ -581,7 +581,7 @@
     .hint-card {
       background: white; border: 1px dashed var(--chat-primary-light); border-radius: 16px; padding: 12px 20px; display: flex; align-items: center; gap: 12px; color: #53635a;
       span { color: var(--chat-primary); }
-      p { margin: 0; font-size: 13px; font-weight: 800; }
+      p { margin: 0; font-size: 13px; font-weight: var(--ui-fw-bold, 800); }
     }
   }
 }
@@ -599,8 +599,8 @@
   border-radius: 18px;
   position: relative;
   
-  .sender-name { font-size: 11px; font-weight: 900; color: #719064; text-transform: uppercase; margin-bottom: 4px; }
-  .message-text { font-size: 14px; font-weight: 800; line-height: 1.5; color: #102018; white-space: pre-wrap; word-break: break-word; }
+  .sender-name { font-size: 11px; font-weight: var(--ui-fw-bold, 900); color: #719064; text-transform: uppercase; margin-bottom: 4px; }
+  .message-text { font-size: 14px; font-weight: var(--ui-fw-regular, 800); line-height: 1.5; color: #102018; white-space: pre-wrap; word-break: break-word; }
   .message-time { font-size: 10px; color: #94a3b8; font-weight: 700; margin-top: 4px; text-align: right; }
 }
 
@@ -638,7 +638,7 @@
       border: 1px solid #e2e8f0;
       border-radius: 999px;
       font-size: 12px;
-      font-weight: 900;
+      font-weight: var(--ui-fw-bold, 900);
       color: #475569;
       cursor: pointer;
       transition: all 0.2s;
@@ -665,7 +665,7 @@
     background: none;
     height: 36px;
     font-size: 14px;
-    font-weight: 800;
+    font-weight: var(--ui-fw-bold, 800);
     outline: none;
     &::placeholder { color: #94a3b8; }
   }
@@ -714,7 +714,7 @@
     p { font-size: 15px; color: #64748b; font-weight: 700; line-height: 1.6; margin-bottom: 32px; }
 
     .placeholder-actions {
-      .warning-text { color: #9a3412; font-size: 13px; font-weight: 900; margin-bottom: 12px; }
+      .warning-text { color: #9a3412; font-size: 13px; font-weight: var(--ui-fw-bold, 900); margin-bottom: 12px; }
       .primary-cta-btn {
         width: 100%;
         height: 54px;
@@ -749,7 +749,7 @@
           border: 1px solid #e2e8f0;
           border-radius: 999px;
           font-size: 13px;
-          font-weight: 900;
+          font-weight: var(--ui-fw-bold, 900);
           color: #475569;
           cursor: pointer;
           transition: all 0.2s;
@@ -855,7 +855,7 @@
   }
   h4 { margin: 0 0 8px; font-size: 18px; font-weight: 1000; color: #102018; }
   .status-pill {
-    display: inline-block; padding: 4px 12px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 900;
+    display: inline-block; padding: 4px 12px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: var(--ui-fw-bold, 900);
     &.active { background: rgba(34, 197, 94, 0.15); color: #15803d; }
   }
 }
@@ -874,7 +874,7 @@
     justify-content: space-between;
     font-size: 13px;
     .label { color: #64748b; font-weight: 700; }
-    .value { color: #102018; font-weight: 900; }
+    .value { color: #102018; font-weight: var(--ui-fw-bold, 900); }
   }
 }
 

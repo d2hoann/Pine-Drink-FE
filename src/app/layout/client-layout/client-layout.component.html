@@ -1,55 +1,66 @@
-<header class="client-nav" [class.mobile-open]="isMobileNavOpen">
-  <a routerLink="/" class="brand" (click)="closeMobileNav()"><span>Pine Drink</span></a>
-
-  <nav class="nav-links" [class.is-open]="isMobileNavOpen" aria-label="Điều hướng chính">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}"
-      (click)="closeMobileNav()">Trang chủ</a>
-    <a routerLink="/menu" routerLinkActive="active" (click)="closeMobileNav()">Thực đơn</a>
-    <a routerLink="/promotions" routerLinkActive="active" (click)="closeMobileNav()">Khuyến mãi</a>
-    <a routerLink="/track-order" routerLinkActive="active" (click)="closeMobileNav()">Theo dõi đơn</a>
-    <a routerLink="/stores" routerLinkActive="active" (click)="closeMobileNav()">Cửa hàng</a>
-    <a *ngIf="isAdmin" routerLink="/admin" class="admin-entry" aria-label="Quay lại trang quản trị"
-      (click)="closeMobileNav()">
-      <span class="material-symbols-outlined">admin_panel_settings</span>
-      <span>Quản trị</span>
-    </a>
-
-    <div class="mobile-user-panel">
-      <ng-container *ngIf="isLoggedIn; else mobileGuestActions">
-        <a class="user-chip" routerLink="/profile" (click)="closeMobileNav()">
+<div class="header-space" [style.height.px]="expandedHeaderHeight">
+<header #clientHeader class="client-nav" [class.mobile-open]="isMobileNavOpen" [class.navigation-revealed]="navigationRevealed">
+  <div class="header-main">
+    <div class="header-identity">
+    <button class="header-catalog-menu" type="button" (click)="toggleMobileNav()"
+      [attr.aria-expanded]="isMobileNavOpen || navigationRevealed" aria-controls="client-navigation" aria-label="Mở điều hướng">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ isMobileNavOpen || navigationRevealed ? 'close' : 'menu' }}</span>
+    </button>
+    <a routerLink="/" class="brand" (click)="closeMobileNav()"><span>Pine Drink</span></a>
+    </div>
+    <form class="header-search" role="search" [attr.aria-label]="searchContext.placeholder" (submit)="searchPage($event)">
+      <input name="keyword" type="search" [value]="headerQuery" (input)="updateHeaderQuery($event)"
+        [placeholder]="searchContext.placeholder" [attr.aria-label]="searchContext.placeholder" />
+      <button type="submit" aria-label="Tìm kiếm"><span class="material-symbols-outlined" aria-hidden="true">search</span></button>
+    </form>
+    <div class="nav-actions">
+      <a *ngIf="isAdmin" routerLink="/admin" class="admin-entry" aria-label="Quay lại trang quản trị"
+        (click)="closeMobileNav()">
+        <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span><span>Quản trị</span>
+      </a>
+      <button class="cart-button" type="button" aria-label="Giỏ hàng" routerLink="/cart" (click)="closeMobileNav()">
+        <span class="material-symbols-outlined">shopping_bag</span>
+        <strong [attr.data-count]="cartCount">{{ cartCount }}</strong>
+      </button>
+      <ng-container *ngIf="isLoggedIn; else guestActions">
+        <a class="user-chip" routerLink="/profile" aria-label="Tài khoản" (click)="closeMobileNav()">
           <span class="material-symbols-outlined">account_circle</span>
           <span>{{ userDisplayName }}</span>
+          <span class="material-symbols-outlined user-chip__chevron">expand_more</span>
         </a>
         <button class="ghost-button" type="button" (click)="logout()">Đăng xuất</button>
       </ng-container>
-      <ng-template #mobileGuestActions>
-        <a routerLink="/auth/login" class="login-button" (click)="closeMobileNav()">Đăng nhập</a>
+      <ng-template #guestActions>
+        <a routerLink="/auth/login" class="login-button">Đăng nhập</a>
       </ng-template>
     </div>
-  </nav>
+  </div>
+  <div class="header-navigation" [attr.inert]="isMobileNavOpen || navigationRevealed ? null : ''"
+    [attr.aria-hidden]="isMobileNavOpen || navigationRevealed ? null : 'true'">
+    <nav id="client-navigation" class="nav-links" [class.is-open]="isMobileNavOpen" aria-label="Điều hướng chính">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}"
+        (click)="closeMobileNav()">Trang chủ</a>
+      <a routerLink="/menu" routerLinkActive="active" (click)="closeMobileNav()">Thực đơn</a>
+      <a routerLink="/promotions" routerLinkActive="active" (click)="closeMobileNav()">Khuyến mãi</a>
+      <a routerLink="/track-order" routerLinkActive="active" (click)="closeMobileNav()">Theo dõi đơn</a>
+      <a routerLink="/stores" routerLinkActive="active" (click)="closeMobileNav()">Cửa hàng</a>
 
-  <div class="nav-actions">
-    <button class="cart-button" type="button" aria-label="Giỏ hàng" routerLink="/cart" (click)="closeMobileNav()">
-      <span class="material-symbols-outlined">shopping_bag</span>
-      <strong [attr.data-count]="cartCount">{{ cartCount }}</strong>
-    </button>
-    <ng-container *ngIf="isLoggedIn; else guestActions">
-      <a class="user-chip" routerLink="/profile" aria-label="Tài khoản" (click)="closeMobileNav()">
-        <span class="material-symbols-outlined">account_circle</span>
-        <span>{{ userDisplayName }}</span>
-        <span class="material-symbols-outlined user-chip__chevron">expand_more</span>
-      </a>
-      <button class="ghost-button" type="button" (click)="logout()">Đăng xuất</button>
-    </ng-container>
-    <ng-template #guestActions>
-      <a routerLink="/auth/login" class="login-button">Đăng nhập</a>
-    </ng-template>
-    <button class="mobile-menu-button" type="button" aria-label="Mở thanh điều hướng" [attr.aria-expanded]="isMobileNavOpen"
-      (click)="toggleMobileNav()">
-      <span class="material-symbols-outlined">{{ isMobileNavOpen ? 'close' : 'menu' }}</span>
-    </button>
+      <div class="mobile-user-panel">
+        <ng-container *ngIf="isLoggedIn; else mobileGuestActions">
+          <a class="user-chip" routerLink="/profile" (click)="closeMobileNav()">
+            <span class="material-symbols-outlined">account_circle</span>
+            <span>{{ userDisplayName }}</span>
+          </a>
+          <button class="ghost-button" type="button" (click)="logout()">Đăng xuất</button>
+        </ng-container>
+        <ng-template #mobileGuestActions>
+          <a routerLink="/auth/login" class="login-button" (click)="closeMobileNav()">Đăng nhập</a>
+        </ng-template>
+      </div>
+    </nav>
   </div>
 </header>
+</div>
 <div class="mobile-nav-overlay" [class.is-open]="isMobileNavOpen" (click)="closeMobileNav()" aria-hidden="true"></div>
 
 <main class="client-page">

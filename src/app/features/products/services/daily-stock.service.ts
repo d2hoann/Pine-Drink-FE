@@ -19,13 +19,14 @@ import {
 export class DailyStockService {
   private readonly apiUrl = `${environment.apiBaseUrl}${API_ENDPOINTS.dailyStocks.admin}`;
   private readonly publicApiUrl = `${environment.apiBaseUrl}${API_ENDPOINTS.branches}`;
+  private readonly adminOptions = { headers: { 'X-Skip-Loading': 'true' } };
 
   constructor(private readonly http: HttpClient) {}
 
   getByBranchAndDate(branchId: string, date: string): Observable<DailyStock[]> {
     const params = new HttpParams().set('branchId', branchId).set('date', date);
     return this.http
-      .get<BaseResponse<DailyStock[]>>(this.apiUrl, { params })
+      .get<BaseResponse<DailyStock[]>>(this.apiUrl, { ...this.adminOptions, params })
       .pipe(map((response) => response.data || []));
   }
 
@@ -44,26 +45,26 @@ export class DailyStockService {
 
   setQuota(request: SetDailyStockQuotaRequest): Observable<DailyStock> {
     return this.http
-      .post<BaseResponse<DailyStock>>(this.apiUrl, request)
+      .post<BaseResponse<DailyStock>>(this.apiUrl, request, this.adminOptions)
       .pipe(map((response) => response.data));
   }
 
   updateQuota(id: string, request: UpdateDailyStockQuotaRequest): Observable<DailyStock> {
     return this.http
-      .patch<BaseResponse<DailyStock>>(`${this.apiUrl}/${id}/quota`, request)
+      .patch<BaseResponse<DailyStock>>(`${this.apiUrl}/${id}/quota`, request, this.adminOptions)
       .pipe(map((response) => response.data));
   }
 
   copyQuota(request: CopyDailyStockQuotaRequest): Observable<CopyDailyStockQuotaResponse> {
     return this.http
-      .post<BaseResponse<CopyDailyStockQuotaResponse>>(`${this.apiUrl}/copy`, request)
+      .post<BaseResponse<CopyDailyStockQuotaResponse>>(`${this.apiUrl}/copy`, request, this.adminOptions)
       .pipe(map((response) => response.data));
   }
 
   getLogs(id: string, page = 0, size = 20): Observable<PageResponse<DailyStockLog>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http
-      .get<BaseResponse<PageResponse<DailyStockLog>>>(`${this.apiUrl}/${id}/logs`, { params })
+      .get<BaseResponse<PageResponse<DailyStockLog>>>(`${this.apiUrl}/${id}/logs`, { ...this.adminOptions, params })
       .pipe(map((response) => this.normalizePage(response.data, page, size)));
   }
 

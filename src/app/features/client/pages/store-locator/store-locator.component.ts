@@ -1,18 +1,29 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { catchError, finalize, forkJoin, of, Subscription } from 'rxjs';
 
 import * as L from 'leaflet';
 import { BranchHours } from '../../../branches/models/branch-hours.model';
 import { Branch } from '../../../branches/models/branch.model';
 import { BranchService } from '../../../branches/services/branch.service';
+import { loadAllPages } from '../../../../shared/utils/load-all-pages';
+import { normalizeSearchText } from '../../../../shared/utils/normalize-search-text';
+import { getStoreArea } from './store-area';
+
+type StoreService = '' | 'pickup' | 'delivery' | 'both';
+interface StoreFilters {
+  city: string;
+  district: string;
+  service: StoreService;
+  query: string;
+}
 
 @Component({
   selector: 'app-store-locator',
   templateUrl: './store-locator.component.html',
   styleUrls: ['./store-locator.component.scss']
 })
-export class StoreLocatorComponent implements OnInit {
+export class StoreLocatorComponent implements OnInit, OnDestroy {
   allBranches: Branch[] = [];
   filteredBranches: Branch[] = [];
   selectedBranch: Branch | null = null;
@@ -21,6 +32,7 @@ export class StoreLocatorComponent implements OnInit {
   expandedHoursBranchId: string | null = null;
 
   loading = false;
+  loadError = false;
 
   map!: L.Map;
   markers: L.Marker[] = [];
@@ -32,20 +44,31 @@ export class StoreLocatorComponent implements OnInit {
   private selectedBranchIcon!: L.Icon;
   activeMapMode: 'street' | 'satellite' | 'light' | 'dark' = 'street';
 
-  searchQuery = '';
-  filterNearby = false;
-  filterOpen = false;
-  filterPickup = false;
-  filterDelivery = false;
+  filters: StoreFilters = { city: '', district: '', service: '', query: '' };
+  cities: { key: string; label: string }[] = [];
+  districts: { key: string; label: string }[] = [];
+  private appliedFilters = { ...this.filters };
+  private areas = new Map<string, ReturnType<typeof getStoreArea>>();
+  private readonly requests = new Subscription();
 
   constructor(
+    private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly branchService: BranchService
   ) { }
 
   ngOnInit(): void {
     this.initMap();
+    this.requests.add(this.route.queryParamMap.subscribe(params => {
+      this.filters.query = params.get('q') || '';
+      this.search();
+    }));
     this.loadBranches();
+  }
+
+  ngOnDestroy(): void {
+    this.requests.unsubscribe();
+    this.map?.remove();
   }
 
   private initMap(): void {
@@ -75,69 +98,69 @@ export class StoreLocatorComponent implements OnInit {
 
   loadBranches(): void {
     this.loading = true;
-    this.branchService
-      .getActiveBranches(0, 100)
+    this.loadError = false;
+    this.requests.add(loadAllPages(page => this.branchService.getActiveBranches(page, 100, false))
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
-        next: (pageData) => {
-          this.allBranches = pageData.content;
+        next: (branches) => {
+          this.allBranches = branches;
+          this.areas = new Map(branches.map(branch => [branch.id, getStoreArea(branch.address)]));
+          this.cities = this.areaOptions(Array.from(this.areas.values(), area => area.city));
           this.hydrateBranchHours(this.allBranches);
           this.applyFilters();
-          this.selectedBranch = this.filteredBranches[0] || null;
         },
         error: () => {
-          this.allBranches = [];
-          this.filteredBranches = [];
-          this.selectedBranch = null;
+          this.loadError = true;
         }
-      });
+      }));
   }
 
-  applyFilters(): void {
-    let filtered = [...this.allBranches];
+  changeCity(city: string): void {
+    this.filters.city = city;
+    this.filters.district = '';
+    this.districts = city ? this.areaOptions(Array.from(this.areas.values())
+      .filter(area => normalizeSearchText(area.city) === city)
+      .map(area => area.district)) : [];
+  }
 
-    if (this.searchQuery.trim()) {
-      const query = this.searchQuery.trim().toLowerCase();
-      filtered = filtered.filter((branch) =>
-        branch.name.toLowerCase().includes(query) ||
-        (branch.address || '').toLowerCase().includes(query) ||
-        (branch.phone || '').toLowerCase().includes(query) ||
-        (branch.email || '').toLowerCase().includes(query)
-      );
-    }
+  search(): void {
+    this.appliedFilters = { ...this.filters, query: normalizeSearchText(this.filters.query.trim()) };
+    this.applyFilters(true);
+  }
 
-    if (this.filterOpen) {
-      filtered = filtered.filter((branch) => this.getOperatingState(branch).status === 'open');
-    }
+  private areaOptions(labels: string[]): { key: string; label: string }[] {
+    const options = new Map<string, string>();
+    labels.filter(Boolean).forEach(label => options.set(normalizeSearchText(label), label));
+    return Array.from(options, ([key, label]) => ({ key, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'vi', { numeric: true }));
+  }
 
-    if (this.filterPickup) {
-      filtered = filtered.filter((branch) => branch.supportsPickup);
-    }
-
-    if (this.filterDelivery) {
-      filtered = filtered.filter((branch) => branch.supportsDelivery);
-    }
-
-    if (this.filterNearby && this.userLocation) {
-      filtered = filtered
-        .filter((branch) => branch.latitude && branch.longitude)
-        .sort((a, b) => this.distanceToBranch(a) - this.distanceToBranch(b));
-    }
+  private applyFilters(scrollToResults = false): void {
+    const { city, district, service, query } = this.appliedFilters;
+    const filtered = this.allBranches.filter(branch => {
+      const area = this.areas.get(branch.id);
+      if (city && (!area || normalizeSearchText(area.city) !== city)) return false;
+      if (district && (!area || normalizeSearchText(area.district) !== district)) return false;
+      if ((service === 'pickup' || service === 'both') && !branch.supportsPickup) return false;
+      if ((service === 'delivery' || service === 'both') && !branch.supportsDelivery) return false;
+      return !query || [branch.name, branch.address, branch.phone, branch.email]
+        .some(value => value && normalizeSearchText(value).includes(query));
+    });
 
     this.filteredBranches = filtered;
-    this.updateMapMarkers();
-
-    if (this.selectedBranch && !filtered.some((branch) => branch.id === this.selectedBranch?.id)) {
+    if (!filtered.some(branch => branch.id === this.selectedBranch?.id)) {
       this.selectedBranch = filtered[0] || null;
-      if (this.selectedBranch) {
-        this.selectBranch(this.selectedBranch);
-      }
+    }
+    this.updateMapMarkers();
+    if (scrollToResults) {
+      document.getElementById('store-branch-list')?.scrollTo(0, 0);
     }
   }
 
   private updateMapMarkers(): void {
     if (!this.map) return;
 
+    this.map.stop();
     this.markers.forEach(m => this.map.removeLayer(m));
     this.markers = [];
     this.markerByBranchId.clear();
@@ -159,35 +182,9 @@ export class StoreLocatorComponent implements OnInit {
       }
     });
 
-    if (this.markers.length > 0) {
-      this.map.fitBounds(bounds, { padding: [50, 50] });
+    if (this.markers.length > 0 && this.map.getSize().x > 0) {
+      this.map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
     }
-  }
-
-  onSearchChange(): void {
-    this.applyFilters();
-  }
-
-  toggleFilter(filterName: 'nearby' | 'open' | 'pickup' | 'delivery'): void {
-    switch (filterName) {
-      case 'nearby':
-        this.filterNearby = !this.filterNearby;
-        if (this.filterNearby && !this.userLocation) {
-          this.locateUser(true);
-          return;
-        }
-        break;
-      case 'open':
-        this.filterOpen = !this.filterOpen;
-        break;
-      case 'pickup':
-        this.filterPickup = !this.filterPickup;
-        break;
-      case 'delivery':
-        this.filterDelivery = !this.filterDelivery;
-        break;
-    }
-    this.applyFilters();
   }
 
   selectBranch(branch: Branch): void {
@@ -200,7 +197,8 @@ export class StoreLocatorComponent implements OnInit {
     if (!this.map) return;
 
     const latLng = this.getBranchLatLng(branch) ?? await this.geocodeBranchAddress(branch);
-    if (!latLng) return;
+    if (!latLng || this.requests.closed || this.selectedBranch?.id !== branch.id
+      || !this.filteredBranches.some(result => result.id === branch.id)) return;
 
     let marker = this.markerByBranchId.get(branch.id);
     if (!marker) {
@@ -216,7 +214,7 @@ export class StoreLocatorComponent implements OnInit {
     this.map.flyTo(latLng, 17, { animate: true, duration: 0.8 });
 
     window.setTimeout(() => {
-      marker?.openPopup();
+      if (this.markerByBranchId.get(branch.id) === marker && this.selectedBranch?.id === branch.id) marker?.openPopup();
     }, 850);
   }
 
@@ -277,8 +275,8 @@ export class StoreLocatorComponent implements OnInit {
   }
 
   getDayLabel(dayOfWeek: number): string {
-    const labels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    return labels[dayOfWeek] ?? `T${dayOfWeek}`;
+    const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    return labels[dayOfWeek - 1] ?? `T${dayOfWeek}`;
   }
 
   getHoursRangeLabel(hours: BranchHours): string {
@@ -286,7 +284,7 @@ export class StoreLocatorComponent implements OnInit {
   }
 
   isToday(hours: BranchHours): boolean {
-    return hours.dayOfWeek === new Date().getDay();
+    return hours.dayOfWeek === (new Date().getDay() || 7);
   }
 
   getPreparationText(branch: Branch): string {
@@ -318,10 +316,11 @@ export class StoreLocatorComponent implements OnInit {
     this.updateMapMarkers();
   }
 
-  locateUser(applyNearby = false): void {
+  locateUser(): void {
     if (!navigator.geolocation || !this.map) { return; }
 
     navigator.geolocation.getCurrentPosition(position => {
+      if (this.requests.closed) return;
       this.userLocation = {
         lat: position.coords.latitude,
         lng: position.coords.longitude
@@ -337,9 +336,6 @@ export class StoreLocatorComponent implements OnInit {
         .bindPopup('Vị trí của bạn');
       this.map.setView(latLng, 15, { animate: true });
 
-      if (applyNearby || this.filterNearby) {
-        this.applyFilters();
-      }
     });
   }
 
@@ -419,10 +415,11 @@ export class StoreLocatorComponent implements OnInit {
   }
 
   private getBranchLatLng(branch: Branch): L.LatLngLiteral | null {
+    if (branch.latitude == null || branch.longitude == null) return null;
     const lat = Number(branch.latitude);
     const lng = Number(branch.longitude);
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       return null;
     }
 
@@ -480,12 +477,12 @@ export class StoreLocatorComponent implements OnInit {
       return;
     }
     const requests = branches.map((branch) =>
-      this.branchService.getBranchHours(branch.id).pipe(
+      this.branchService.getBranchHours(branch.id, false).pipe(
         catchError(() => of([] as BranchHours[]))
       )
     );
 
-    forkJoin(requests.length ? requests : [of([] as BranchHours[])]).subscribe({
+    this.requests.add(forkJoin(requests).subscribe({
       next: (hoursGroups) => {
         this.branchHoursByBranchId = branches.reduce<Record<string, BranchHours[]>>((acc, branch, index) => {
           acc[branch.id] = hoursGroups[index] ?? [];
@@ -496,11 +493,11 @@ export class StoreLocatorComponent implements OnInit {
       error: () => {
         this.branchHoursByBranchId = {};
       }
-    });
+    }));
   }
 
   private getTodayHours(branch: Branch): BranchHours | null {
-    const today = new Date().getDay();
+    const today = new Date().getDay() || 7;
     return this.getWeeklyHours(branch).find((hours) => hours.dayOfWeek === today) ?? null;
   }
 
@@ -543,7 +540,7 @@ export class StoreLocatorComponent implements OnInit {
     const today = new Date().getDay();
 
     for (let offset = 1; offset <= 7; offset++) {
-      const day = (today + offset) % 7;
+      const day = (today + offset - 1) % 7 + 1;
       const nextHours = weeklyHours.find((hours) => hours.dayOfWeek === day && !hours.closed);
       if (nextHours) {
         const dayLabel = offset === 1 ? 'mai' : this.getDayLabel(day);

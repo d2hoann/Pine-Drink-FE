@@ -4,7 +4,7 @@
   margin: 3px 0 0;
   color: #192e24;
   font-size: clamp(23px, 2.5vw, 31px);
-  font-weight: 800;
+  font-weight: var(--ui-fw-bold);
   line-height: 1.25;
 }
 .back-link {
@@ -14,7 +14,7 @@
   min-height: 40px;
   color: #345e45;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--ui-fw-bold);
   text-decoration: none;
 }
 .back-link:hover { text-decoration: underline; text-underline-offset: 3px; }

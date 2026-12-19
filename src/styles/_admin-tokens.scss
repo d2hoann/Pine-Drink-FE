@@ -1,7 +1,10 @@
 @use 'status-variables' as status;
 
 @mixin tokens {
-  --ui-font: 'Heebo', system-ui, sans-serif;
+  --ui-font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ui-fw-regular: 400;
+  --ui-fw-semibold: 600;
+  --ui-fw-bold: 700;
   --ui-fs-base: 13.6px;
   --ui-fs-sm: 12px;
   --ui-fs-title: 18px;

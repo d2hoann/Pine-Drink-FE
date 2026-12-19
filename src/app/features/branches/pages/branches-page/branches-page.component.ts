@@ -252,8 +252,16 @@ export class BranchesPageComponent implements OnInit {
       return;
     }
 
+    const streetParts = location.addressLine?.split(',') ?? [];
+    const city = location.city?.trim();
+    const addressParts = [...streetParts, location.ward, location.district]
+      .map(part => part?.trim()).filter((part): part is string => !!part);
+    const address = city && location.addressLine
+      ? [...new Set(addressParts.filter(part => part !== city)), city].join(', ')
+      : location.addressLine || location.displayName;
+
     this.branchForm.patchValue({
-      address: location.addressLine || location.displayName || this.branchForm.controls.address.value,
+      address: address || this.branchForm.controls.address.value,
       latitude,
       longitude
     });

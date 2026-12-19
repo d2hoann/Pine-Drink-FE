@@ -1,78 +1,61 @@
 <div class="order-tracking-page">
-  <!-- Header & Search Combined -->
-  <header class="page-header-compact">
-    <div class="header-container">
-      <div class="header-title-area">
-        <h1 class="page-title-compact">Theo dõi đơn hàng</h1>
-        <p class="page-subtitle-compact">Tra cứu trạng thái đơn hàng của bạn</p>
-      </div>
-
-      <!-- Search Box inside Header for compact layout -->
-      <div class="search-box-compact" *ngIf="isLoggedIn">
-        <span class="material-symbols-outlined search-icon">search</span>
-        <input type="text" class="search-input" placeholder="Nhập mã đơn hàng..." [(ngModel)]="searchOrderNumber"
-          (keyup.enter)="searchOrder()" />
-        <button type="button" class="clear-button" *ngIf="searchOrderNumber" (click)="clearSearch()">
-          <span class="material-symbols-outlined">close</span>
-        </button>
-        <button type="button" class="search-button" (click)="searchOrder()" [disabled]="loading">
-          {{ loading ? '...' : 'Tra cứu' }}
-        </button>
-      </div>
-    </div>
-  </header>
+  <h1 class="page-title-accessible">Theo dõi đơn hàng</h1>
 
   <!-- Error display -->
   <div class="search-error-container" *ngIf="isLoggedIn && searchError">
-    <p class="search-error">
+    <p class="search-error" role="alert">
       <span class="material-symbols-outlined">error</span>
       {{ searchError }}
     </p>
   </div>
 
   <section class="empty-state" *ngIf="!isLoggedIn">
-    <span class="material-symbols-outlined">lock</span>
+    <span class="material-symbols-outlined" aria-hidden="true">lock</span>
     <h3>Vui lòng đăng nhập để xem đơn hàng</h3>
-    <p>Trang theo dõi đơn hàng chỉ dành cho khách hàng đã đăng nhập.</p>
+    <a class="tracking-button" routerLink="/auth/login" [queryParams]="{redirectUrl: '/track-order'}">Đăng nhập</a>
   </section>
 
   <ng-container *ngIf="isLoggedIn">
     <!-- Recent Orders (shown when no order is selected) -->
-    <section class="recent-orders-section" *ngIf="!currentOrder && recentOrders.length > 0">
+    <section class="recent-orders-section" *ngIf="!currentOrder" [attr.aria-busy]="loadingRecentOrders">
       <div class="section-container">
-        <h2 class="section-title">
-          <span class="material-symbols-outlined">history</span>
-          Đơn hàng gần đây
-        </h2>
+        <div class="section-heading">
+          <h2 class="section-title">
+            <span class="material-symbols-outlined" aria-hidden="true">history</span>
+            Đơn hàng gần đây
+          </h2>
+          <span class="order-count" *ngIf="!loadingRecentOrders && recentOrders.length">{{ recentOrders.length }} đơn hàng</span>
+        </div>
+        <p class="tracking-feedback" role="status" *ngIf="loadingRecentOrders">Đang tải đơn hàng…</p>
+        <div class="tracking-feedback" role="alert" *ngIf="recentOrdersError && !loadingRecentOrders">
+          <p>{{ recentOrdersError }}</p>
+          <button class="tracking-button" type="button" (click)="loadRecentOrders()">Thử lại</button>
+        </div>
         <div class="recent-orders-grid">
-          <article *ngFor="let order of recentOrders" class="recent-order-card" (click)="selectRecentOrder(order)">
-            <div class="order-card-header">
-              <div class="order-number">
-                <span class="material-symbols-outlined">receipt_long</span>
-                {{ order.orderNumber }}
-              </div>
-              <span class="order-status-badge" [class]="order.status.toLowerCase()">
-                {{ getStatusLabel(order.status) }}
-              </span>
-            </div>
-            <div class="order-card-body">
-              <div class="order-info-row">
-                <span class="material-symbols-outlined">store</span>
-                <span>{{ order.branchName }}</span>
-              </div>
-              <div class="order-info-row">
-                <span class="material-symbols-outlined">schedule</span>
-                <span>{{ formatDate(order.createdAt) }}</span>
-              </div>
-              <div class="order-total">
-                <span>Tổng tiền:</span>
-                <strong>{{ formatPrice(order.total) }}</strong>
+          <article *ngFor="let order of recentOrders" class="recent-order-card">
+            <div class="order-overview">
+              <span class="order-receipt material-symbols-outlined" aria-hidden="true">receipt_long</span>
+              <div>
+                <h3 class="order-number">{{ order.orderNumber }}</h3>
+                <p class="order-placed-at">{{ formatDate(order.createdAt) }}</p>
               </div>
             </div>
-            <div class="order-card-footer">
-              <span class="material-symbols-outlined">arrow_forward</span>
+            <div class="order-location">
+              <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+              <span>{{ order.branchName || 'Chưa cập nhật cửa hàng' }}</span>
+            </div>
+            <div class="order-amount">
+              <span>Tổng thanh toán</span>
+              <strong>{{ formatPrice(order.total) }}</strong>
+            </div>
+            <span class="order-status-badge" [ngClass]="order.status.toLowerCase()">
+              {{ getStatusLabel(order.status) }}
+            </span>
+            <button class="order-detail-button" type="button" (click)="selectRecentOrder(order)"
+              [attr.aria-label]="'Xem chi tiết đơn ' + order.orderNumber">
               Xem chi tiết
-            </div>
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </button>
           </article>
         </div>
       </div>
@@ -267,7 +250,8 @@
           <div class="sidebar-column">
             <div class="order-meta-group">
               <!-- Mobile Accordion Header -->
-              <button type="button" class="meta-accordion-header mobile-only" (click)="toggleInfoExpanded()">
+              <button type="button" class="meta-accordion-header mobile-only" (click)="toggleInfoExpanded()"
+                [attr.aria-expanded]="infoExpanded" aria-controls="order-meta-content">
                 <div class="accordion-title">
                   <span class="material-symbols-outlined">info</span>
                   <span>Thông tin nhận hàng & Thanh toán</span>
@@ -278,7 +262,7 @@
               </button>
 
               <!-- Accordion Content / Sidebar Cards -->
-              <div class="meta-group-content" [class.expanded]="infoExpanded">
+              <div id="order-meta-content" class="meta-group-content" [class.expanded]="infoExpanded">
 
                 <!-- Customer Info -->
                 <div class="info-card">
@@ -369,10 +353,11 @@
     </section>
 
     <!-- Empty State -->
-    <section class="empty-state" *ngIf="!currentOrder && recentOrders.length === 0">
+    <section class="empty-state" *ngIf="!currentOrder && !loadingRecentOrders && !recentOrdersError && recentOrders.length === 0">
       <span class="material-symbols-outlined">search_off</span>
       <h3>Chưa có đơn hàng nào</h3>
       <p>Nhập mã đơn hàng ở trên để tra cứu</p>
+      <a class="tracking-button" routerLink="/menu">Khám phá thực đơn</a>
     </section>
   </ng-container>
 </div>
