@@ -1,55 +1,11 @@
 <div class="menu-page">
-  <section class="menu-hero">
-    <div class="hero-top">
-      <div class="hero-copy">
-        <span class="eyebrow"><i></i> Pine Drink</span>
-        <h1>Chọn món nhanh, thưởng thức đồ uống tươi ngon.</h1>
-        <p>Thực đơn đang bán được cập nhật trực tiếp từ hệ thống.</p>
-      </div>
-
-      <div class="hero-card" *ngIf="selectedBranch">
-        <span class="material-symbols-outlined">location_on</span>
-        <div>
-          <small>Chi nhánh đang chọn</small>
-          <strong>{{ selectedBranch.name }}</strong>
-          <div class="branch-meta">
-            <span class="address-line">{{ selectedBranch.address || 'Chưa cập nhật địa chỉ' }}</span>
-            <span class="time-pill">
-              <span class="material-symbols-outlined">schedule</span>
-              {{ selectedBranch.averagePreparationMinutes || 15 }} phút
-            </span>
-          </div>
-        </div>
-        <button id="client-change-branch-button" type="button" (click)="changeBranch()">Đổi</button>
-      </div>
-    </div>
-
-    <div class="menu-toolbar" aria-label="Tìm kiếm và lọc thực đơn">
-      <label class="search-box" for="client-menu-search-input">
-        <span class="material-symbols-outlined">search</span>
-        <input
-          id="client-menu-search-input"
-          type="text"
-          placeholder="Tìm matcha, trà, cà phê..."
-          [(ngModel)]="searchQuery"
-          (input)="onSearchChange()"
-        />
-      </label>
-
-      <div class="sort-buttons" aria-label="Sắp xếp sản phẩm">
-        <button id="sort-best-seller-button" type="button" [class.active]="sortBy === 'best-seller'" (click)="selectSort('best-seller')">
-          Bán chạy
-        </button>
-        <button id="sort-newest-button" type="button" [class.active]="sortBy === 'newest'" (click)="selectSort('newest')">
-          Mới nhất
-        </button>
-        <button id="sort-price-low-button" type="button" [class.active]="sortBy === 'price-low'" (click)="selectSort('price-low')">
-          Giá thấp
-        </button>
-      </div>
-    </div>
-  </section>
-
+  <h1 class="catalog-title">Thực đơn</h1>
+  <div class="menu-order-context">
+    <div *ngIf="selectedBranch as branch"><span class="material-symbols-outlined" aria-hidden="true">location_on</span><strong>{{ branch.name }}</strong><span>{{ orderMode === "DELIVERY" ? "Giao hàng" : "Nhận tại quầy" }}</span></div>
+    <button id="client-change-branch-button" type="button" (click)="changeBranch()">{{ selectedBranch ? "Đổi cửa hàng" : "Chọn cửa hàng" }}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+  </div>
+  <app-promotions *ngIf="selectedBranch" [compact]="true" [branchId]="selectedBranch.id"></app-promotions>
+  <div class="catalog-toolbar">
   <section class="category-strip" aria-label="Danh mục sản phẩm">
     <button
       *ngFor="let category of categories"
@@ -59,9 +15,19 @@
     >
       <span class="category-icon material-symbols-outlined">{{ category.icon }}</span>
       <span>{{ category.name }}</span>
-      <em>{{ category.count }}</em>
     </button>
   </section>
+    <label class="catalog-sort"><span>Sắp xếp</span>
+      <select aria-label="Sắp xếp sản phẩm" [ngModel]="sortBy" (ngModelChange)="selectSort($event)">
+        <option value="best-seller">Bán chạy</option>
+        <option value="newest">Mới nhất</option>
+        <option value="name-asc">Tên A → Z</option>
+        <option value="name-desc">Tên Z → A</option>
+        <option value="price-low">Giá tăng dần</option>
+        <option value="price-high">Giá giảm dần</option>
+      </select>
+    </label>
+  </div>
 
   <div class="menu-alert" *ngIf="errorMessage">
     <span class="material-symbols-outlined">error</span>
@@ -74,15 +40,8 @@
   </section>
 
   <div class="menu-content" *ngIf="!loading">
-    <section class="product-grid-section">
-      <div class="section-heading">
-        <div>
-          <span>{{ filteredProducts.length }} món đang hiển thị</span>
-          <h2>{{ selectedCategoryId === 'all' ? 'Tất cả đồ uống' : 'Đồ uống theo danh mục' }}</h2>
-        </div>
-      </div>
-
-      <div class="product-grid" *ngIf="filteredProducts.length > 0; else emptyMenu">
+    <section class="catalog-products-section">
+      <div class="catalog-products" *ngIf="filteredProducts.length > 0; else emptyMenu">
         <article
           *ngFor="let product of pagedProducts"
           class="product-card"
@@ -118,8 +77,8 @@
               </span>
             </div>
 
-            <h3 (click)="addToCart(product)">{{ product.name }}</h3>
-            <p>{{ product.description || 'Món Pine Drink đang chờ cập nhật mô tả chi tiết.' }}</p>
+            <h3><button type="button" (click)="addToCart(product)" [disabled]="isProductSoldOut(product)">{{ product.name }}</button></h3>
+            <p *ngIf="product.description">{{ product.description }}</p>
 
             <div class="product-footer">
               <strong>{{ formatPrice(productDisplayPrice(product)) }}</strong>
@@ -184,38 +143,7 @@
       </ng-template>
     </section>
 
-    <aside class="cart-sidebar" *ngIf="cartItems.length > 0">
-      <div class="cart-header">
-        <h3>Giỏ hàng</h3>
-        <span class="cart-count">{{ cartCount }} món</span>
-      </div>
 
-      <div class="cart-items">
-        <div *ngFor="let item of cartItems" class="cart-item">
-          <img [src]="item.productImageUrl || 'assets/images/product-placeholder.svg'" [alt]="item.productName" />
-          <div class="cart-item-info">
-            <h4>{{ item.productName }}</h4>
-            <p>{{ item.variantName || 'Kích cỡ mặc định' }} • Đá {{ item.iceLevel ?? 'Vừa' }} • Đường {{ item.sugarLevel ?? 'Vừa' }}</p>
-            <div class="cart-item-footer">
-              <span class="quantity">x{{ item.quantity }}</span>
-              <strong>{{ formatPrice(item.totalPrice || (item.unitPrice * item.quantity)) }}</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="cart-summary">
-        <div class="summary-row">
-          <span>Tạm tính</span>
-          <strong>{{ formatPrice(cartTotal) }}</strong>
-        </div>
-        <button class="primary-button full-width" type="button" (click)="viewCart()">Xem giỏ hàng</button>
-      </div>
-    </aside>
   </div>
 
-  <button *ngIf="cartItems.length > 0" class="mobile-cart" type="button" (click)="viewCart()">
-    <span class="material-symbols-outlined">shopping_basket</span>
-    {{ cartCount }} món • {{ formatPrice(cartTotal) }}
-  </button>
 </div>

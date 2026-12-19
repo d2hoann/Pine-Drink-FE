@@ -1,96 +1,37 @@
-<div class="promotions-page">
-  <section class="promo-header">
-    <div>
-      <span class="eyebrow">Ưu đãi Pine Drink</span>
-      <h1>Ưu đãi độc quyền</h1>
-      <p>Lưu mã giảm giá và áp dụng khi đặt đồ uống tại Pine Drink.</p>
-    </div>
-    <div class="promo-summary">
-      <strong>{{ allVouchers.length }}</strong>
-      <span>mã đang mở</span>
-    </div>
-  </section>
-
-  <nav class="promo-tabs" aria-label="Bộ lọc ưu đãi">
-    <button type="button" [class.active]="selectedFilter === 'all'" (click)="filterVouchers('all')">
-      <span class="material-symbols-outlined">apps</span>Tất cả
-    </button>
-    <button type="button" [class.active]="selectedFilter === 'shipping'" (click)="filterVouchers('shipping')">
-      <span class="material-symbols-outlined">local_shipping</span>Miễn phí giao hàng
-    </button>
-    <button type="button" [class.active]="selectedFilter === 'percentage'" (click)="filterVouchers('percentage')">
-      <span class="material-symbols-outlined">percent</span>Giảm giá
-    </button>
-    <button type="button" [class.active]="selectedFilter === 'expiring'" (click)="filterVouchers('expiring')">
-      <span class="material-symbols-outlined">timer</span>Sắp hết hạn
-    </button>
-    <button type="button" [class.active]="selectedFilter === 'saved'" (click)="filterVouchers('saved')">
-      <span class="material-symbols-outlined">bookmark</span>Đã lưu
-    </button>
+<div *ngIf="!compact || (!loading && filteredVouchers.length)" class="promotions-page" [class.compact]="compact">
+  <h1 *ngIf="!compact" class="promo-title-accessible">Khuyến mãi</h1>
+  <header *ngIf="compact" class="promo-header"><h2>Ưu đãi tại cửa hàng</h2><a routerLink="/promotions">Tất cả ưu đãi<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></header>
+  <nav *ngIf="!compact" class="promo-tabs" aria-label="Bộ lọc ưu đãi">
+    <button type="button" [class.active]="selectedFilter === 'all'" (click)="filterVouchers('all')">Tất cả</button>
+    <button type="button" [class.active]="selectedFilter === 'shipping'" (click)="filterVouchers('shipping')">Miễn phí giao hàng</button>
+    <button type="button" [class.active]="selectedFilter === 'percentage'" (click)="filterVouchers('percentage')">Giảm giá</button>
+    <button type="button" [class.active]="selectedFilter === 'expiring'" (click)="filterVouchers('expiring')">Sắp hết hạn</button>
+    <button type="button" [class.active]="selectedFilter === 'saved'" (click)="filterVouchers('saved')">Đã lưu</button>
   </nav>
-
-  <div class="toast-copy" *ngIf="copiedVoucherId">
-    <span class="material-symbols-outlined">check_circle</span>
-    Đã sao chép mã
-  </div>
-
-  <section class="voucher-skeleton-grid" *ngIf="loading" aria-label="Đang tải ưu đãi">
-    <article class="voucher-skeleton" *ngFor="let item of [1,2,3,4,5,6]"></article>
-  </section>
-
-  <section class="voucher-grid" *ngIf="!loading && filteredVouchers.length">
-    <article class="voucher-card" *ngFor="let voucher of filteredVouchers" [class.saved]="isSaved(voucher)" [class.expiring]="isExpiringSoon(voucher)">
-      <div class="voucher-topline">
-        <span class="voucher-code">{{ voucher.code }}</span>
-        <span class="status-chip saved-chip" *ngIf="isSaved(voucher)">Đã lưu</span>
-        <span class="status-chip warn-chip" *ngIf="!isSaved(voucher) && isExpiringSoon(voucher)">Sắp hết hạn</span>
-        <span class="status-chip ok-chip" *ngIf="!isSaved(voucher) && !isExpiringSoon(voucher)">Còn {{ remainingCount(voucher) }} lượt</span>
-      </div>
-
-      <div class="voucher-main">
-        <div class="discount-mark">{{ getDiscountText(voucher) }}</div>
-        <div>
-          <h2>{{ voucher.name }}</h2>
-          <p>{{ voucher.description }}</p>
+  <p *ngIf="errorMessage" class="promo-notice" role="status">{{ errorMessage }} <button type="button" (click)="loadVouchers()">Thử lại</button></p>
+  <section class="voucher-skeleton-grid" *ngIf="loading" aria-label="Đang tải ưu đãi"><div class="voucher-skeleton" *ngFor="let item of [1,2,3,4]"></div></section>
+  <section class="voucher-grid" *ngIf="!loading && filteredVouchers.length" aria-label="Mã ưu đãi">
+    <article class="voucher-card" *ngFor="let voucher of (compact ? (filteredVouchers | slice:0:4) : filteredVouchers)">
+      <div class="discount-mark"><span>ƯU ĐÃI</span><strong>{{ getDiscountText(voucher) }}</strong></div>
+      <div class="voucher-content">
+        <h3>{{ voucher.code }}</h3>
+        <p>{{ voucher.name }}</p>
+        <small>Đơn từ {{ formatPrice(voucher.minOrderAmount) }}</small>
+        <div class="voucher-actions">
+          <button type="button" class="copy-button" (click)="copyVoucherCode(voucher)">{{ copiedVoucherId === voucher.id ? "Đã sao chép" : "Sao chép mã" }}</button>
+          <button *ngIf="!compact" type="button" class="save-button" [attr.aria-pressed]="isSaved(voucher)" (click)="saveVoucher(voucher)">{{ isSaved(voucher) ? "Đã lưu" : "Lưu mã" }}</button>
         </div>
-      </div>
-
-      <div class="voucher-meta">
-        <div>
-          <span class="material-symbols-outlined">shopping_bag</span>
-          Đơn từ {{ formatPrice(voucher.minOrderAmount) }}
-        </div>
-        <div *ngIf="voucher.maxDiscountAmount">
-          <span class="material-symbols-outlined">savings</span>
-          Tối đa {{ formatPrice(voucher.maxDiscountAmount) }}
-        </div>
-        <div>
-          <span class="material-symbols-outlined">event</span>
-          HSD {{ formatDate(voucher.endAt) }}
-        </div>
-      </div>
-
-      <div class="usage-row">
-        <span>{{ voucher.usedCount }}/{{ voucher.usageLimit }} đã dùng</span>
-        <div class="usage-track"><i [style.width.%]="getUsagePercentage(voucher)"></i></div>
-      </div>
-
-      <div class="voucher-actions">
-        <button type="button" class="secondary-btn" (click)="copyVoucherCode(voucher)">
-          <span class="material-symbols-outlined">content_copy</span>
-          Sao chép mã
-        </button>
-        <button type="button" class="primary-btn" (click)="isSaved(voucher) ? copyVoucherCode(voucher) : saveVoucher(voucher)">
-          <span class="material-symbols-outlined">{{ isSaved(voucher) ? 'shopping_cart' : 'bookmark_add' }}</span>
-          {{ isSaved(voucher) ? 'Dùng ngay' : 'Lưu mã' }}
-        </button>
+        <details class="voucher-conditions"><summary>Điều kiện</summary><div>
+          <p *ngIf="voucher.description">{{ voucher.description }}</p>
+          <p *ngIf="voucher.maxDiscountAmount">Giảm tối đa {{ formatPrice(voucher.maxDiscountAmount) }}</p>
+          <p>Áp dụng từ {{ formatDate(voucher.startAt) }} đến {{ formatDate(voucher.endAt) }}</p>
+          <p *ngIf="voucher.usageLimit">Còn {{ remainingCount(voucher) }} lượt sử dụng</p>
+        </div></details>
       </div>
     </article>
   </section>
-
-  <div class="empty-state" *ngIf="!loading && filteredVouchers.length === 0">
-    <span class="material-symbols-outlined">local_offer</span>
-    <h3>Chưa có ưu đãi phù hợp</h3>
-    <p>Thử chọn bộ lọc khác hoặc quay lại sau để nhận ưu đãi mới.</p>
+  <div class="promo-notice" *ngIf="!loading && !errorMessage && !filteredVouchers.length">
+    <ng-container *ngIf="!hasBranch"><a routerLink="/stores">Chọn cửa hàng để xem ưu đãi áp dụng</a></ng-container>
+    <p *ngIf="hasBranch">Chưa có ưu đãi phù hợp.</p>
   </div>
 </div>

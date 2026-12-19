@@ -12,16 +12,10 @@
 
 // Header
 .detail-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 20px;
-  background: rgba(255, 250, 240, 0.92);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(15, 74, 42, 0.08);
+  padding: 8px 20px 0;
 }
 
 .back-button {

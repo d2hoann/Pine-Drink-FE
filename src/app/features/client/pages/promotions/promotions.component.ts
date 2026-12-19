@@ -1,5 +1,7 @@
-import { Component, OnInit } from '@angular/core';
-import { finalize } from 'rxjs';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { finalize, Subscription } from 'rxjs';
+import { normalizeSearchText } from '../../../../shared/utils/normalize-search-text';
 import { ToastService } from 'src/app/core/services/toast.service';
 import { VoucherResponse } from '../../../vouchers/models/voucher.model';
 import { VoucherService } from '../../../vouchers/services/voucher.service';
@@ -10,32 +12,59 @@ import { VoucherFilter } from '../../models/promotion.model';
   templateUrl: './promotions.component.html',
   styleUrls: ['./promotions.component.scss']
 })
-export class PromotionsComponent implements OnInit {
+export class PromotionsComponent implements OnInit, OnChanges, OnDestroy {
+  @Input() compact = false;
+  @Input() branchId = '';
   allVouchers: VoucherResponse[] = [];
   filteredVouchers: VoucherResponse[] = [];
   selectedFilter: VoucherFilter = 'all';
   copiedVoucherId: string | null = null;
   savedVoucherIds = new Set<string>();
   loading = true;
+  errorMessage = '';
+  hasBranch = false;
+  private searchQuery = '';
+  private readonly subscriptions = new Subscription();
 
   constructor(
+    private readonly route: ActivatedRoute,
     private readonly voucherService: VoucherService,
     private readonly toast: ToastService
   ) {}
 
   ngOnInit(): void {
-    this.savedVoucherIds = new Set(JSON.parse(localStorage.getItem('pine_saved_vouchers') || '[]'));
+    if (!this.compact) {
+      this.subscriptions.add(this.route.queryParamMap.subscribe(params => {
+        this.searchQuery = normalizeSearchText((params.get('q') || '').trim());
+        this.applyFilter();
+      }));
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem('pine_saved_vouchers') || '[]');
+      this.savedVoucherIds = new Set(Array.isArray(saved) ? saved : []);
+    } catch {
+      this.savedVoucherIds = new Set();
+    }
     this.loadVouchers();
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['branchId'] && !changes['branchId'].firstChange) this.loadVouchers();
   }
 
   loadVouchers(): void {
     this.loading = true;
-    const branchId = sessionStorage.getItem('selectedBranchId') || '';
+    this.errorMessage = '';
+    const branchId = this.branchId || sessionStorage.getItem('selectedBranchId') || '';
+    this.hasBranch = !!branchId;
     if (!branchId) {
       this.loading = false;
       this.allVouchers = [];
       this.filteredVouchers = [];
-      this.toast.error('Vui lòng chọn chi nhánh để xem ưu đãi');
       return;
     }
 
@@ -44,15 +73,15 @@ export class PromotionsComponent implements OnInit {
       page: 0,
       size: 100,
       sort: 'createdAt,desc'
-    }).pipe(finalize(() => (this.loading = false))).subscribe({
+    }, false).pipe(finalize(() => (this.loading = false))).subscribe({
       next: res => {
-        this.allVouchers = res.data.content || [];
+        this.allVouchers = res?.data?.content || [];
         this.applyFilter();
       },
       error: () => {
         this.allVouchers = [];
         this.filteredVouchers = [];
-        this.toast.error('Không tải được ưu đãi');
+        this.errorMessage = 'Chưa tải được ưu đãi. Vui lòng thử lại.';
       }
     });
   }
@@ -63,24 +92,26 @@ export class PromotionsComponent implements OnInit {
   }
 
   applyFilter(): void {
+    const vouchers = this.allVouchers.filter(voucher => !this.searchQuery ||
+      normalizeSearchText([voucher.code, voucher.name, voucher.description].filter(Boolean).join(' ')).includes(this.searchQuery));
     if (this.selectedFilter === 'all') {
-      this.filteredVouchers = [...this.allVouchers];
+      this.filteredVouchers = vouchers;
       return;
     }
     if (this.selectedFilter === 'saved') {
-      this.filteredVouchers = this.allVouchers.filter(v => this.savedVoucherIds.has(v.id));
+      this.filteredVouchers = vouchers.filter(v => this.savedVoucherIds.has(v.id));
       return;
     }
     if (this.selectedFilter === 'expiring') {
-      this.filteredVouchers = this.allVouchers.filter(v => this.isExpiringSoon(v));
+      this.filteredVouchers = vouchers.filter(v => this.isExpiringSoon(v));
       return;
     }
     if (this.selectedFilter === 'percentage') {
-      this.filteredVouchers = this.allVouchers.filter(v => v.discountType === 'PERCENTAGE' || v.discountType === 'FIXED_AMOUNT');
+      this.filteredVouchers = vouchers.filter(v => v.discountType === 'PERCENTAGE' || v.discountType === 'FIXED_AMOUNT');
       return;
     }
     if (this.selectedFilter === 'shipping') {
-      this.filteredVouchers = this.allVouchers.filter(v => v.discountType === 'FREE_SHIPPING');
+      this.filteredVouchers = vouchers.filter(v => v.discountType === 'FREE_SHIPPING');
     }
   }
 
@@ -96,11 +127,15 @@ export class PromotionsComponent implements OnInit {
   }
 
   copyVoucherCode(voucher: VoucherResponse): void {
+    if (!navigator.clipboard) {
+      this.toast.error('Bạn có thể chọn và sao chép mã trên thẻ ưu đãi.');
+      return;
+    }
     navigator.clipboard.writeText(voucher.code).then(() => {
       this.copiedVoucherId = voucher.id;
       this.toast.success(`Đã sao chép mã ${voucher.code}`);
       setTimeout(() => this.copiedVoucherId = null, 2000);
-    });
+    }).catch(() => this.toast.error('Hãy chọn và sao chép mã trên thẻ ưu đãi.'));
   }
 
   formatPrice(price?: number | null): string {

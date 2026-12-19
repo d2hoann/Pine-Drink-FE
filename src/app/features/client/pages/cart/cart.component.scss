@@ -1550,3 +1550,14 @@ $font-weight-medium: 600;
 .cart-item.out-of-stock .remove-button { pointer-events: auto; }
 .title-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .out-of-stock-badge { background-color: $status-error-bg; color: $status-error-base; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; border: 1px solid $status-error-base; }
+
+.cart-title-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cart-page .cart-header { margin-bottom: 1rem; }
+.cart-page .cart-header .back-button { margin-bottom: .25rem; }

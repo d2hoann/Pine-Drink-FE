@@ -1,140 +1,125 @@
 .store-locator-page {
+  width: min(81rem, calc(100% - 3rem));
+  margin: 0 auto;
+  padding-block: 2rem 3rem;
   display: grid;
-  grid-template-columns: 480px 1fr;
-  height: 100vh;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto clamp(36rem, 68vh, 48rem);
+  gap: 1.25rem;
 
   @media (max-width: 1024px) {
     grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  @media (max-width: 650px) {
+    width: calc(100% - 2rem);
+    padding-block: 1.5rem 2rem;
   }
 }
 
+.store-filters {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e7e8dc;
+  background: #fffdf6;
+}
+
+.store-filter-form {
+  max-width: 81rem;
+  margin-inline: auto;
+}
+
+.store-filter-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: .75rem;
+
+  label {
+    display: grid;
+    gap: .35rem;
+    min-width: 0;
+    color: #314d3b;
+    font-size: .8rem;
+    font-weight: 700;
+  }
+
+  label > span { min-height: 1.25rem; }
+
+  select, input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .55rem .7rem;
+    border: 1px solid #d4ded3;
+    border-radius: .55rem;
+    background-color: #fff;
+    color: #172d22;
+    font: inherit;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  select { padding-right: 1.7rem; }
+  select:disabled { background-color: #eef0e8; color: #546358; }
+  select:focus-visible, input:focus-visible { outline: 2px solid #296d48; outline-offset: 1px; }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    .store-search-button { grid-column: 4; }
+  }
+
+  @media (max-width: 650px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .store-search-button { grid-column: 1 / -1; }
+  }
+}
+
+.store-search-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  border: 0;
+  border-radius: .55rem;
+  background: #164a2f;
+  color: #fff;
+  font-size: .86rem;
+  font-weight: 750;
+  cursor: pointer;
+
+  &:hover { background: #0b3320; }
+  &:focus-visible { outline: 2px solid #296d48; outline-offset: 2px; }
+  &:disabled { opacity: .65; cursor: wait; }
+  .material-symbols-outlined { font-size: 1.15rem; }
+}
+
 .branch-list-panel {
+  min-width: 0;
+  min-height: 0;
   background: white;
   overflow-y: auto;
-  border-right: 1px solid #e8eff1;
+  scrollbar-gutter: stable;
+  border: 1px solid #e1e7dd;
+  border-radius: .85rem;
 
-  .panel-header {
-    padding: 2rem;
-    border-bottom: 1px solid #e8eff1;
-
-    h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-bottom: 0.5rem;
-      color: #1c1b1f;
-    }
-
-    p {
-      color: #635e53;
-      font-size: 0.875rem;
-    }
+  @media (max-width: 1024px) {
+    overflow: visible;
   }
 
-  .search-box {
-    margin: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
-    background: #f4fafd;
-    border-radius: 8px;
-
-    .material-symbols-outlined {
-      color: #635e53;
-    }
-
-    input {
-      flex: 1;
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 1rem;
-    }
-  }
-
-  .filter-chips {
-    display: flex;
-    gap: 0.6rem;
-    padding: 0 1.5rem 1rem;
-    flex-wrap: wrap;
-
-    button {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.62rem 0.95rem;
-      border: 1px solid rgba(22, 74, 47, 0.12);
-      background: linear-gradient(180deg, #ffffff 0%, #f7fbf7 100%);
-      border-radius: 999px;
-      color: #405346;
-      cursor: pointer;
-      font-size: 0.84rem;
-      font-weight: 800;
-      box-shadow: 0 8px 22px rgba(20, 42, 28, 0.06);
-      transition: all 0.22s ease;
-
-      .material-symbols-outlined {
-        font-size: 1.08rem;
-      }
-
-      &:hover {
-        transform: translateY(-2px);
-        border-color: rgba(22, 74, 47, 0.28);
-        box-shadow: 0 14px 28px rgba(20, 42, 28, 0.1);
-      }
-
-      &.active {
-        background: linear-gradient(135deg, #164A2F 0%, #76a36a 100%);
-        color: white;
-        border-color: transparent;
-        box-shadow: 0 14px 32px rgba(22, 74, 47, 0.22);
-      }
-    }
-  }
-
-  .nearby-insight {
-    display: flex;
-    gap: 0.85rem;
-    align-items: flex-start;
-    margin: 0 1.5rem 1.25rem;
-    padding: 1rem;
-    border: 1px solid rgba(22, 74, 47, 0.12);
-    border-radius: 18px;
-    background:
-      radial-gradient(circle at top left, rgba(142, 230, 168, 0.3), transparent 42%),
-      linear-gradient(135deg, #f7fbef 0%, #ffffff 100%);
-    box-shadow: 0 16px 34px rgba(20, 42, 28, 0.08);
-
-    > .material-symbols-outlined {
-      display: grid;
-      place-items: center;
-      min-width: 2.4rem;
-      height: 2.4rem;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #164A2F, #76a36a);
-      color: #fff8d6;
-      box-shadow: 0 12px 26px rgba(22, 74, 47, 0.18);
-    }
-
-    strong {
-      display: block;
-      margin-bottom: 0.2rem;
-      color: #164A2F;
-      font-size: 0.9rem;
-      font-weight: 900;
-    }
-
-    p {
-      margin: 0;
-      color: #5d705d;
-      font-size: 0.8rem;
-      line-height: 1.45;
-    }
+  .store-result-count {
+    margin: 1rem 1rem 0;
+    color: #405346;
+    font-size: .85rem;
+    font-weight: 700;
   }
 
   .branch-cards {
-    padding: 0 1.5rem 1.5rem;
+    padding: 1rem;
 
     .branch-card {
       background: white;
@@ -144,6 +129,7 @@
       margin-bottom: 1rem;
       cursor: pointer;
       transition: all 0.2s;
+      &:last-child { margin-bottom: 0; }
 
       &:hover {
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -448,11 +434,18 @@
         color: #635e53;
         font-size: 0.875rem;
       }
+
+      .store-search-button { margin-top: 1rem; }
     }
   }
 }
 
 .map-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #e1e7dd;
+  border-radius: .85rem;
   position: relative;
   background: #e8eff1;
 

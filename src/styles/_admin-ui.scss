@@ -18,7 +18,7 @@
     color: var(--ui-btn-fg);
     font: inherit;
     font-size: var(--ui-fs-base);
-    font-weight: 600;
+    font-weight: var(--ui-fw-semibold);
     white-space: nowrap;
     cursor: pointer;
     text-decoration: none;
@@ -92,7 +92,7 @@
   .ui-modal__head h2 {
     margin: 0;
     font-size: 15px;
-    font-weight: 700;
+    font-weight: var(--ui-fw-bold);
     text-transform: uppercase;
   }
 
@@ -122,6 +122,7 @@
   @include buttons;
   @include modal;
 
+  :where(strong, b) { font-weight: var(--ui-fw-bold); }
   .ui-page, app-card { display: block; min-width: 0; }
 
   .ui-card {
@@ -146,7 +147,7 @@
     margin: 0;
     color: var(--ui-text);
     font-size: var(--ui-fs-title);
-    font-weight: 700;
+    font-weight: var(--ui-fw-bold);
     text-transform: uppercase;
   }
 
@@ -297,7 +298,7 @@
     top: 0;
     z-index: 1;
     background: var(--ui-th-bg);
-    font-weight: 600;
+    font-weight: var(--ui-fw-semibold);
     text-align: center;
     white-space: nowrap;
   }
@@ -315,7 +316,7 @@
     background: var(--ui-badge-bg, var(--ui-th-bg));
     color: var(--ui-badge-ink, var(--ui-text-muted));
     font-size: var(--ui-fs-sm);
-    font-weight: 600;
+    font-weight: var(--ui-fw-semibold);
     line-height: 20px;
     white-space: nowrap;
   }
@@ -374,7 +375,7 @@
     border-inline-start: 3px solid var(--ui-danger);
     background: color-mix(in srgb, var(--ui-danger) 10%, var(--ui-surface));
     color: var(--ui-danger-ink);
-    font-weight: 600;
+    font-weight: var(--ui-fw-semibold);
   }
 
   @media (max-width: 575px) {
@@ -393,10 +394,12 @@ app-root:has(> app-admin-layout .admin-shell) > app-confirm-dialog {
 
   font-family: var(--ui-font);
   font-size: var(--ui-fs-base);
+  font-synthesis: style;
 
   .confirm-shell, .confirm-shell::backdrop { animation: none; }
   .confirm-shell {
     @include buttons;
+    font-family: inherit;
     .confirm-btn { min-width: auto; }
   }
   .confirm-eyebrow { display: none; }
@@ -405,6 +408,6 @@ app-root:has(> app-admin-layout .admin-shell) > app-confirm-dialog {
   .confirm-header, .confirm-footer { align-items: center; }
   .confirm-header { justify-content: flex-start; }
   .confirm-content, .confirm-footer { margin: 0; }
-  .confirm-heading h2, .confirm-message { color: var(--ui-text); font-size: var(--ui-fs-base); }
+  .confirm-heading h2, .confirm-message { color: var(--ui-text); font-size: var(--ui-fs-base); font-weight: var(--ui-fw-semibold); }
   .confirm-description { color: var(--ui-text-muted); font-size: var(--ui-fs-sm); }
 }

@@ -31,7 +31,7 @@
         <div class="ui-field">
           <label for="product-price-input">Giá bán <span class="required" aria-hidden="true">*</span></label>
           <div class="field-with-unit">
-            <input class="ui-input" id="product-price-input" type="number" min="1" formControlName="price" placeholder="45000"
+            <input class="ui-input" id="product-price-input" type="text" inputmode="numeric" appVndPrice formControlName="price" placeholder="45.000"
               aria-required="true" [attr.aria-invalid]="form.get('price')?.touched && form.get('price')?.invalid"
               [attr.aria-describedby]="form.get('price')?.touched && form.get('price')?.invalid ? 'product-price-unit product-price-error' : 'product-price-unit'" />
             <span id="product-price-unit">VND</span>

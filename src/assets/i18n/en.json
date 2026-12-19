@@ -46,6 +46,7 @@
       "error": "Featured drinks couldn’t load.",
       "empty": "There are no drinks on sale right now.",
       "viewProduct": "View drink",
+      "descriptionFallback": "Take a moment to unwind with your favorite drink.",
       "chooseProduct": "Choose a featured drink",
       "previous": "Previous drink",
       "next": "Next drink"

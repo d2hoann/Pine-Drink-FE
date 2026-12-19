@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, finalize, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
@@ -22,6 +22,8 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
   orderStatuses: OrderStatusStep[] = [];
   searchError = '';
   loading = false;
+  loadingRecentOrders = false;
+  recentOrdersError = '';
   realtimeNotice = '';
   expiryCountdownText = '';
   expiryProgress = 0;
@@ -29,15 +31,25 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
   private readonly orderExpireMinutes = 15;
   private countdownTimerId?: ReturnType<typeof setInterval>;
   private readonly subscriptions = new Subscription();
+  private lookupSubscription?: Subscription;
 
   constructor(
     private readonly route: ActivatedRoute,
+    private readonly router: Router,
     private readonly orderService: OrderService,
     private readonly orderRealtimeService: OrderRealtimeService,
     private readonly authService: AuthService
   ) { }
 
   ngOnInit(): void {
+    this.subscriptions.add(this.route.queryParamMap.subscribe(params => {
+      this.searchOrderNumber = params.get('q') || '';
+      if (this.searchOrderNumber) {
+        this.searchOrder();
+      } else if (!this.route.snapshot.paramMap.get('orderId')) {
+        this.clearSearch();
+      }
+    }));
     if (!this.isLoggedIn) {
       return;
     }
@@ -56,6 +68,7 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.lookupSubscription?.unsubscribe();
     this.stopExpiryCountdown();
     this.subscriptions.unsubscribe();
     if (this.currentOrder?.id) {
@@ -72,22 +85,28 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
   }
 
   loadRecentOrders(): void {
+    if (this.loadingRecentOrders) return;
     if (!this.isLoggedIn) {
       this.recentOrders = [];
       return;
     }
 
-    this.orderService.getMyOrders(0, 3).subscribe({
+    this.loadingRecentOrders = true;
+    this.recentOrdersError = '';
+    this.subscriptions.add(this.orderService.getMyOrders(0, 3).pipe(
+      finalize(() => this.loadingRecentOrders = false)
+    ).subscribe({
       next: page => {
         this.recentOrders = (page?.content || []).map(order => this.toTrackingOrder(order));
       },
       error: () => {
-        this.recentOrders = [];
+        this.recentOrdersError = 'Chưa tải được đơn hàng. Vui lòng thử lại.';
       }
-    });
+    }));
   }
 
   searchOrder(): void {
+    this.lookupSubscription?.unsubscribe();
     const keyword = this.searchOrderNumber.trim();
     if (!this.isLoggedIn) {
       this.searchError = 'Vui lòng đăng nhập để xem đơn hàng';
@@ -100,7 +119,7 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
     }
 
     this.loading = true;
-    this.orderService.getOrderByCode(keyword)
+    this.lookupSubscription = this.orderService.getOrderByCode(keyword)
       .pipe(finalize(() => this.loading = false))
       .subscribe({
         next: order => this.setCurrentOrder(order),
@@ -113,13 +132,14 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
   }
 
   searchByOrderId(orderId: string): void {
+    this.lookupSubscription?.unsubscribe();
     if (!this.isLoggedIn) {
       this.searchError = 'Vui lòng đăng nhập để xem đơn hàng';
       return;
     }
 
     this.loading = true;
-    this.orderService.getOrderById(orderId)
+    this.lookupSubscription = this.orderService.getOrderById(orderId)
       .pipe(finalize(() => this.loading = false))
       .subscribe({
         next: order => this.setCurrentOrder(order),
@@ -416,6 +436,7 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
   }
 
   clearSearch(): void {
+    this.lookupSubscription?.unsubscribe();
     if (this.currentOrder?.id) {
       this.orderRealtimeService.unsubscribeOrder(this.currentOrder.id);
     }
@@ -428,5 +449,8 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
     this.infoExpanded = false;
     this.stopExpiryCountdown();
     this.orderStatuses = [];
+    if (this.route.snapshot.queryParamMap.has('q') || this.route.snapshot.paramMap.has('orderId')) {
+      this.router.navigate(['/track-order']);
+    }
   }
 }

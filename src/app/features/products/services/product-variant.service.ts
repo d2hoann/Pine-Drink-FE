@@ -34,10 +34,12 @@ export class ProductVariantService {
       .pipe(map((response) => this.normalizeSummaryPage(response.data, page, size)));
   }
 
-  getActiveVariants(productId: string): Observable<ProductVariantSummary[]> {
+  getActiveVariants(productId: string, showPageLoading = true): Observable<ProductVariantSummary[]> {
     if (!this.variantCache.has(productId)) {
       const request$ = this.http
-        .get<BaseResponse<ProductVariantSummary[]>>(`${this.variantsUrl(productId)}/active`)
+        .get<BaseResponse<ProductVariantSummary[]>>(`${this.variantsUrl(productId)}/active`, {
+          headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
+        })
         .pipe(
           map((response) => (response.data || []).map((variant) => this.normalizeVariantSummary(variant))),
           shareReplay({ bufferSize: 1, refCount: true })

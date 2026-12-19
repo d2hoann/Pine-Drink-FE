@@ -4,8 +4,6 @@
     <button type="button" class="back-button" (click)="goBack()" [attr.aria-label]="'product.backButton' | translate">
       <span class="material-symbols-outlined">arrow_back</span>
     </button>
-    <h1 class="page-title">{{ 'product.detail' | translate }}</h1>
-    <div class="header-spacer"></div>
   </header>
 
   <div class="detail-container">
@@ -32,7 +30,7 @@
       <!-- Basic Info -->
       <div class="product-header">
         <div>
-          <h2 class="product-name">{{ product.name }}</h2>
+          <h1 class="product-name">{{ product.name }}</h1>
           <p class="product-category">{{ product.categoryName }}</p>
         </div>
         <div class="product-rating" *ngIf="product.preparationMinutes">

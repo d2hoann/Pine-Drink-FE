@@ -1,67 +1,46 @@
 <div class="store-locator-page">
+  <section class="store-filters" aria-label="Bộ lọc cửa hàng">
+    <form class="store-filter-form" (ngSubmit)="search()" role="search" aria-label="Tìm cửa hàng">
+      <label>
+        <span>Quốc gia</span>
+        <select name="country">
+          <option value="VN">Việt Nam</option>
+        </select>
+      </label>
+      <label>
+        <span>Tỉnh / Thành phố</span>
+        <select name="city" [ngModel]="filters.city" (ngModelChange)="changeCity($event)">
+          <option value="">Tất cả tỉnh / thành</option>
+          <option *ngFor="let city of cities" [value]="city.key">{{ city.label }}</option>
+        </select>
+      </label>
+      <label>
+        <span>Khu vực</span>
+        <select name="district" [(ngModel)]="filters.district" [disabled]="!districts.length">
+          <option value="">Tất cả khu vực</option>
+          <option *ngFor="let district of districts" [value]="district.key">{{ district.label }}</option>
+        </select>
+      </label>
+      <label>
+        <span>Tiện ích</span>
+        <select name="service" [(ngModel)]="filters.service">
+          <option value="">Tất cả tiện ích</option>
+          <option value="pickup">Nhận tại quầy</option>
+          <option value="delivery">Giao hàng</option>
+          <option value="both">Nhận tại quầy và giao hàng</option>
+        </select>
+      </label>
+
+      <button type="submit" class="store-search-button" [disabled]="loading">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        Lọc cửa hàng
+      </button>
+    </form>
+  </section>
+
   <!-- Left Panel: Branch List -->
-  <div class="branch-list-panel">
-    <div class="panel-header">
-      <h1>Chọn chi nhánh gần bạn</h1>
-      <p>Tìm cửa hàng Pine Drink gần nhất để đặt hàng</p>
-    </div>
-
-    <!-- Search Box -->
-    <div class="search-box">
-      <span class="material-symbols-outlined">search</span>
-      <input 
-        type="text" 
-        placeholder="Nhập quận, đường hoặc tên chi nhánh..." 
-        [(ngModel)]="searchQuery"
-        (input)="onSearchChange()"
-      />
-    </div>
-
-    <!-- Filter Chips -->
-    <div class="filter-chips">
-      <button 
-        type="button" 
-        [class.active]="filterNearby"
-        (click)="toggleFilter('nearby')"
-        [title]="userLocation ? 'Sắp xếp chi nhánh gần vị trí của bạn' : 'Bấm để định vị và sắp xếp chi nhánh gần bạn'"
-      >
-        <span class="material-symbols-outlined">near_me</span>
-        Gần tôi
-      </button>
-      <button 
-        type="button" 
-        [class.active]="filterOpen"
-        (click)="toggleFilter('open')"
-      >
-        <span class="material-symbols-outlined">schedule</span>
-        Đang mở cửa
-      </button>
-      <button 
-        type="button" 
-        [class.active]="filterPickup"
-        (click)="toggleFilter('pickup')"
-      >
-        <span class="material-symbols-outlined">shopping_bag</span>
-        Có nhận tại quầy
-      </button>
-      <button 
-        type="button" 
-        [class.active]="filterDelivery"
-        (click)="toggleFilter('delivery')"
-      >
-        <span class="material-symbols-outlined">local_shipping</span>
-        Có giao hàng
-      </button>
-    </div>
-
-    <div *ngIf="filterNearby" class="nearby-insight">
-      <span class="material-symbols-outlined">my_location</span>
-      <div>
-        <strong>Đang ưu tiên chi nhánh gần bạn</strong>
-        <p>{{ userLocation ? 'Danh sách đã được sắp xếp theo khoảng cách.' : 'Cho phép trình duyệt truy cập vị trí để Pine Drink gợi ý chính xác hơn.' }}</p>
-      </div>
-    </div>
-
+  <div class="branch-list-panel" id="store-branch-list">
+    <p class="store-result-count" role="status" *ngIf="!loading && !loadError">{{ filteredBranches.length }} cửa hàng</p>
     <!-- Branch Cards -->
     <div class="branch-cards">
       <article 
@@ -156,7 +135,12 @@
         <p>Dữ liệu đang được đồng bộ từ hệ thống.</p>
       </div>
 
-      <div *ngIf="!loading && filteredBranches.length === 0" class="empty-state">
+      <div *ngIf="!loading && loadError" class="empty-state">
+        <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+        <h3>Chưa tải được danh sách cửa hàng</h3>
+        <button type="button" class="store-search-button" (click)="loadBranches()">Thử lại</button>
+      </div>
+      <div *ngIf="!loading && !loadError && filteredBranches.length === 0" class="empty-state">
         <span class="material-symbols-outlined">location_off</span>
         <h3>Không tìm thấy chi nhánh</h3>
         <p>Thử thay đổi bộ lọc hoặc tìm kiếm với từ khóa khác</p>
