@@ -12,6 +12,7 @@ import {
   ProductToppingSummary,
   ProductToppingUpdateRequest
 } from '../models/product-topping.model';
+import { SKIP_LOADING } from '../../../core/constants/app.constants';
 
 @Injectable({ providedIn: 'root' })
 export class ProductToppingService {
@@ -28,7 +29,7 @@ export class ProductToppingService {
     return this.http
       .get<BaseResponse<PageResponse<ProductToppingSummary> | ProductToppingSummary[]>>(this.productToppingsUrl(productId), {
         params,
-        headers: { 'X-Skip-Loading': 'true' }
+        headers: SKIP_LOADING
       })
       .pipe(map((response) => this.normalizeSummaryPage(response.data, page, size)));
   }

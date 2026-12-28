@@ -1,0 +1,62 @@
+:host { display: inline-block; width: 10rem; max-width: 100%; min-width: 0; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+button:focus-visible { outline: 2px solid var(--pine-primary, #176946); outline-offset: 1px; }
+.material-symbols-outlined { font-size: 1.05rem; }
+
+.month-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: .3rem .6rem;
+  border: 1px solid var(--ui-border, #d8e3d9);
+  border-radius: var(--ui-radius-sm, .55rem);
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #163126);
+  font-size: var(--ui-fs-base, .9rem);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.month-field .material-symbols-outlined { color: var(--pine-primary, #176946); }
+.month-placeholder { color: var(--ui-text-muted, #536b5e); }
+
+.month-popup {
+  position: fixed;
+  z-index: 1500;
+  inset: auto;
+  width: 16rem;
+  margin: 0;
+  box-sizing: border-box;
+  padding: .6rem;
+  border: 1px solid var(--ui-border, #d8e3d9);
+  border-radius: .65rem;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #163126);
+  box-shadow: 0 .6rem 1.5rem rgb(24 56 39 / 18%);
+  font-size: .88rem;
+  font-weight: 400;
+}
+
+.month-popup[hidden] { display: none; }
+
+.month-year { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+.month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+
+.month-popup button {
+  min-height: 34px;
+  padding: .25rem .4rem;
+  border: 1px solid transparent;
+  border-radius: .4rem;
+  background: transparent;
+}
+
+.month-year button { display: grid; place-items: center; width: 34px; }
+.month-popup button:hover:not(:disabled) { background: var(--ui-primary-hover-bg, #eaf5eb); }
+.month-popup button.is-selected { background: var(--pine-primary, #176946); color: #fff; font-weight: 600; }
+.month-popup .month-clear { width: 100%; margin-top: .4rem; color: var(--pine-primary, #176946); }

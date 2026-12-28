@@ -10,6 +10,7 @@ import { BranchService } from 'src/app/features/branches/services/branch.service
 import { ActivatedRoute, Router } from '@angular/router';
 import { AccessControlService } from 'src/app/core/services/access-control.service';
 import { PageResponse } from 'src/app/shared/models/page-response.model';
+import { SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-chat-realtime-page',
@@ -69,7 +70,7 @@ export class ChatRealtimePageComponent implements OnInit, OnDestroy, AfterViewCh
 
   ngOnInit(): void {
     const currentUser = this.authService.getCurrentUser() || this.tokenService.getCurrentUserFromToken();
-    const requestedBranchId = this.route.snapshot.queryParamMap.get('branchId') || sessionStorage.getItem('selectedBranchId') || '';
+    const requestedBranchId = this.route.snapshot.queryParamMap.get('branchId') || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
 
     this.currentUserId = currentUser?.id;
     this.currentUserRoles = currentUser?.roles || [];
@@ -81,7 +82,7 @@ export class ChatRealtimePageComponent implements OnInit, OnDestroy, AfterViewCh
 
     this.bindRealtime();
     this.loadBranches();
-    this.chatRealtime.connect(undefined, this.branchId || undefined);
+    this.chatRealtime.connect(undefined, this.isClientChat ? undefined : this.branchId || undefined);
   }
 
   ngAfterViewChecked(): void {
@@ -166,13 +167,13 @@ export class ChatRealtimePageComponent implements OnInit, OnDestroy, AfterViewCh
   onBranchChanged(): void {
     const branchFilter = this.branchId.trim();
     if (this.isClientChat && branchFilter) {
-      sessionStorage.setItem('selectedBranchId', branchFilter);
-      sessionStorage.setItem('selectedBranchName', this.getBranchLabel(branchFilter));
+      sessionStorage.setItem(SESSION_KEYS.branchId, branchFilter);
+      sessionStorage.setItem(SESSION_KEYS.branchName, this.getBranchLabel(branchFilter));
     }
     if (branchFilter) {
-      this.chatRealtime.setBranchSubscriptions([branchFilter]);
+      this.watchBranches([branchFilter]);
     } else if (this.isSystemScope && !this.isClientChat) {
-      this.chatRealtime.setBranchSubscriptions(this.branches.map((branch) => branch.id));
+      this.watchBranches(this.branches.map((branch) => branch.id));
     }
     this.activeRoom = undefined;
     this.messages = [];
@@ -435,6 +436,13 @@ export class ChatRealtimePageComponent implements OnInit, OnDestroy, AfterViewCh
       && local.senderAccountId === incoming.senderAccountId;
   }
 
+  // Kênh chat của chi nhánh chỉ dành cho nhân sự, khách chỉ nghe phòng chat của mình.
+  private watchBranches(branchIds: string[]): void {
+    if (!this.isClientChat) {
+      this.chatRealtime.setBranchSubscriptions(branchIds);
+    }
+  }
+
   private loadBranches(): void {
     this.loadingBranches = true;
     this.branchService.getActiveBranchOptions().subscribe({
@@ -446,20 +454,20 @@ export class ChatRealtimePageComponent implements OnInit, OnDestroy, AfterViewCh
 
         if (!this.branchId && this.branches.length) {
           if (this.isSystemScope && !this.isClientChat) {
-            this.chatRealtime.setBranchSubscriptions(this.branches.map((branch) => branch.id));
+            this.watchBranches(this.branches.map((branch) => branch.id));
           } else {
             this.branchId = this.branches[0].id;
-            this.chatRealtime.setBranchSubscriptions([this.branchId]);
+            this.watchBranches([this.branchId]);
           }
         } else if (this.branchId) {
-          this.chatRealtime.setBranchSubscriptions([this.branchId]);
+          this.watchBranches([this.branchId]);
         } else if (this.isSystemScope && !this.isClientChat) {
-          this.chatRealtime.setBranchSubscriptions(this.branches.map((branch) => branch.id));
+          this.watchBranches(this.branches.map((branch) => branch.id));
         }
 
         if (this.isClientChat && this.branchId) {
-          sessionStorage.setItem('selectedBranchId', this.branchId);
-          sessionStorage.setItem('selectedBranchName', this.getBranchLabel(this.branchId));
+          sessionStorage.setItem(SESSION_KEYS.branchId, this.branchId);
+          sessionStorage.setItem(SESSION_KEYS.branchName, this.getBranchLabel(this.branchId));
         }
 
         this.loadingBranches = false;

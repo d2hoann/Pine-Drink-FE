@@ -1,5 +1,6 @@
 import { Directive, ElementRef, forwardRef, HostListener } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { APP_LOCALE } from '../../../../core/constants/app.constants';
 
 @Directive({
   selector: 'input[appVndPrice]',
@@ -7,7 +8,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => VndPriceInputDirective), multi: true }]
 })
 export class VndPriceInputDirective implements ControlValueAccessor {
-  private readonly formatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+  private readonly formatter = new Intl.NumberFormat(APP_LOCALE, { maximumFractionDigits: 0 });
   private onChange: (value: number | null) => void = () => {};
   private onTouched: () => void = () => {};
 

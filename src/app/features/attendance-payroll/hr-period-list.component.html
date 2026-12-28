@@ -1,0 +1,200 @@
+<div class="split-page">
+  <section class="ui-card split-card split-list">
+    <app-page-header [title]="title">
+      <ng-container actions>
+        <button appAdminAction="add" *ngIf="canAdd" type="button" [disabled]="loading" (click)="add()"
+          [title]="page === 'payroll' ? 'Lập bảng lương mới' : 'Thêm bảng chấm công mới'">Thêm</button>
+        <button [appAdminAction]="openLabel === 'Xem' ? 'view' : openLabel === 'Thanh toán' ? 'payment' : 'edit'" type="button"
+          [disabled]="loading || !selected" (click)="open(selected)" [title]="openLabel + ' bảng đang chọn'">{{ openLabel }}</button>
+        <button appAdminAction="refresh" type="button" [disabled]="loading" (click)="loadPage(view.page)">Làm mới</button>
+        <button type="button" class="ui-btn" [class.ui-btn--primary]="isFiltered" [attr.aria-expanded]="showFilter"
+          (click)="showFilter = !showFilter" title="Tìm theo chi nhánh, tháng, trạng thái">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>Tìm nâng cao
+        </button>
+      </ng-container>
+    </app-page-header>
+
+    <div class="ui-toolbar ui-toolbar--fields" *ngIf="showFilter">
+      <div class="ui-field filter-branch">
+        <label for="periodBranch">Chi nhánh</label>
+        <app-combobox inputId="periodBranch" [(ngModel)]="view.branchId" (ngModelChange)="loadPage(0)" label="Chi nhánh" placeholder="Tất cả chi nhánh">
+          <ng-template comboOption value="" label="Tất cả chi nhánh"></ng-template>
+          <ng-template comboOption *ngFor="let branch of branches" [value]="branch.id" [label]="branch.code + ' - ' + branch.name"></ng-template>
+        </app-combobox>
+      </div>
+      <div class="ui-field filter-month">
+        <label for="periodFrom">Từ tháng</label>
+        <app-month-picker inputId="periodFrom" [(ngModel)]="view.from" (ngModelChange)="loadPage(0)" [max]="view.to" [clearable]="true" label="Từ tháng" placeholder="Không giới hạn"></app-month-picker>
+      </div>
+      <div class="ui-field filter-month">
+        <label for="periodTo">Đến tháng</label>
+        <app-month-picker inputId="periodTo" [(ngModel)]="view.to" (ngModelChange)="loadPage(0)" [min]="view.from" [clearable]="true" label="Đến tháng" placeholder="Không giới hạn"></app-month-picker>
+      </div>
+      <div class="ui-field filter-status">
+        <label for="periodStatus">Trạng thái</label>
+        <app-combobox inputId="periodStatus" [(ngModel)]="view.status" (ngModelChange)="loadPage(0)" label="Trạng thái" placeholder="Tất cả trạng thái" [searchable]="false">
+          <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
+          <ng-template comboOption *ngFor="let option of statusOptions" [value]="option" [label]="statusLabels[option]"></ng-template>
+        </app-combobox>
+      </div>
+      <button appAdminAction="reset" type="button" (click)="resetFilters()" title="Đặt lại bộ lọc">Đặt lại</button>
+    </div>
+
+    <div class="ui-alert--error" role="alert" *ngIf="error"><strong>{{ error }}</strong></div>
+
+    <div class="ui-table-wrap split-scroll" *ngIf="periods.length" [attr.aria-busy]="loading">
+      <table class="ui-table period-table" [attr.aria-label]="'Danh sách ' + title">
+        <thead>
+          <tr>
+            <th>Tháng</th><th>Chi nhánh</th><th>Trạng thái</th><th>Nhân viên</th>
+            <ng-container *ngIf="page === 'attendance'"><th>Số ca</th><th>Ca vắng / nghỉ</th><th>Giờ làm</th></ng-container>
+            <ng-container *ngIf="page === 'summary'"><th>Giờ hưởng lương</th><th>Tăng ca</th></ng-container>
+            <ng-container *ngIf="!isPayrollPage"><th>Người chốt</th><th>Ngày chốt</th></ng-container>
+            <ng-container *ngIf="page === 'payroll'"><th>Tổng lương</th><th>Người xác nhận</th><th>Ngày xác nhận</th></ng-container>
+            <ng-container *ngIf="page === 'payments'"><th>Phải trả</th><th>Đã trả</th><th>Còn phải trả</th></ng-container>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let period of periods" tabindex="0"
+            [class.is-current]="period.id === selected?.id" [attr.aria-current]="period.id === selected?.id ? 'true' : null"
+            (click)="select(period)" (dblclick)="open(period)" (keydown.enter)="select(period)" (keydown.space)="$event.preventDefault(); select(period)">
+            <td class="ui-td--center"><strong>{{ period.month | date:'MM/yyyy' }}</strong></td>
+            <td class="branch-column" [title]="period.branchCode + ' - ' + period.branchName">{{ period.branchName }}</td>
+            <td class="ui-td--center"><span class="ui-badge" [ngClass]="['CLOSED', 'CONFIRMED', 'PAID'].includes(statusOf(period)) ? 'ui-badge--success' : 'ui-badge--warning'">{{ statusLabels[statusOf(period)] }}</span></td>
+            <td class="ui-td--numeric">{{ (isPayrollPage ? period.payroll?.employees : period.attendance?.employees) | number }}</td>
+            <ng-container *ngIf="period.attendance as total">
+              <ng-container *ngIf="page === 'attendance'">
+                <td class="ui-td--numeric">{{ total.shifts | number }}</td>
+                <td class="ui-td--numeric">{{ total.absentShifts | number }}</td>
+                <td class="ui-td--numeric">{{ duration(total.workMinutes) }}</td>
+              </ng-container>
+              <ng-container *ngIf="page === 'summary'">
+                <td class="ui-td--numeric">{{ duration(total.paidMinutes) }}</td>
+                <td class="ui-td--numeric">{{ duration(total.overtimeMinutes) }}</td>
+              </ng-container>
+            </ng-container>
+            <ng-container *ngIf="!isPayrollPage">
+              <td>{{ period.closedBy || '—' }}</td>
+              <td class="ui-td--center">{{ period.closedAt ? (period.closedAt + 'Z' | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+            </ng-container>
+            <ng-container *ngIf="period.payroll as payroll">
+              <ng-container *ngIf="page === 'payroll'">
+                <td class="ui-td--numeric"><strong>{{ payroll.total | number }} ₫</strong></td>
+                <td>{{ payroll.confirmedBy || '—' }}</td>
+                <td class="ui-td--center">{{ payroll.confirmedAt ? (payroll.confirmedAt + 'Z' | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+              </ng-container>
+              <ng-container *ngIf="page === 'payments'">
+                <td class="ui-td--numeric">{{ payroll.total | number }} ₫</td>
+                <td class="ui-td--numeric">{{ payroll.paid | number }} ₫</td>
+                <td class="ui-td--numeric"><strong>{{ payroll.total - payroll.paid | number }} ₫</strong></td>
+              </ng-container>
+            </ng-container>
+          </tr>
+          <tr class="filler" aria-hidden="true"><td *ngFor="let column of listColumns"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-empty-state *ngIf="!loading && !error && !periods.length" icon="calendar_month" [title]="'Chưa có dữ liệu ' + (title | lowercase)"
+      [description]="page === 'attendance' ? 'Bấm Thêm để lập bảng chấm công, hoặc đổi điều kiện lọc.'
+        : page === 'payroll' ? 'Chốt công trước, sau đó bấm Thêm để lập bảng lương.'
+        : page === 'payments' ? 'Xác nhận bảng lương trước để ghi nhận thanh toán.' : 'Ghi công ở Bảng chấm công trước, hoặc đổi điều kiện lọc.'">
+    </app-empty-state>
+  </section>
+
+  <app-admin-pagination *ngIf="totalItems" [compact]="true" [page]="view.page" [totalPages]="totalPages" [totalItems]="totalItems"
+    [pageSize]="view.size" [pageSizeOptions]="pageSizes" [disabled]="loading"
+    (pageChange)="loadPage($event)" (pageSizeChange)="changePageSize($event)"></app-admin-pagination>
+
+  <section class="split-detail" aria-label="Chi tiết">
+    <header class="detail-head">
+      <h2 class="detail-tab">Chi tiết</h2>
+      <div class="mode-picker" *ngIf="page === 'attendance' && modes.length > 1" role="group" aria-label="Hình thức chấm công">
+        <button *ngFor="let item of modes" type="button" class="ui-btn" [class.ui-btn--primary]="mode === item"
+          [attr.aria-pressed]="mode === item" (click)="setMode(item)">{{ item === 'HOUR' ? 'Theo giờ' : 'Theo buổi' }}</button>
+      </div>
+    </header>
+
+    <div class="ui-alert--error" role="alert" *ngIf="detailError"><strong>{{ detailError }}</strong></div>
+
+    <ng-container *ngIf="page === 'attendance'">
+      <div class="ui-table-wrap split-scroll ui-card split-card" tabindex="0" role="region" aria-label="Chi tiết chấm công theo ngày">
+        <table class="ui-table calendar-table">
+          <thead><tr>
+            <th class="index-column">STT</th>
+            <th class="code-column">Mã nhân viên</th>
+            <th class="name-column">Tên nhân viên</th>
+            <th *ngFor="let day of days" [class.weekend]="day.weekend">{{ day.number }}<small>{{ day.weekday }}</small></th>
+            <th>{{ mode === 'SESSION' ? 'Tổng buổi' : 'Tổng giờ' }}</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let row of calendarRows; index as index">
+              <td class="index-column ui-td--center">{{ index + 1 }}</td>
+              <td class="code-column ui-td--center">{{ row.code }}</td>
+              <td class="name-column">{{ row.name }}</td>
+              <td *ngFor="let day of days" class="ui-td--center" [class.weekend]="day.weekend" [class.absent]="row.cells.get(day.date) === 'Vắng'">{{ row.cells.get(day.date) }}</td>
+              <td class="ui-td--numeric total-column"><strong>{{ row.total }}</strong></td>
+            </tr>
+            <tr class="filler" aria-hidden="true"><td class="index-column"></td><td class="code-column"></td><td class="name-column"></td><td *ngFor="let day of days" [class.weekend]="day.weekend"></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="page === 'summary'">
+      <div class="ui-table-wrap split-scroll ui-card split-card" tabindex="0" role="region" aria-label="Chi tiết tổng hợp công">
+        <table class="ui-table">
+          <thead><tr><th class="index-column">STT</th><th>Mã nhân viên</th><th>Tên nhân viên</th><th>Ca làm</th><th>Ca vắng / nghỉ</th><th>Buổi đã ghi</th><th>Giờ thực tế</th>
+            <th>Giờ hưởng lương</th><th>Tăng ca</th><th>Trễ / sớm</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let row of monthView?.summary; index as index">
+              <td class="index-column ui-td--center">{{ index + 1 }}</td>
+              <td class="ui-td--center">{{ row.externalCode }}</td>
+              <td>{{ row.employeeName }}</td>
+              <td class="ui-td--numeric">{{ row.workedShifts }}</td>
+              <td class="ui-td--numeric">{{ row.absentShifts }}</td>
+              <td class="ui-td--numeric">{{ (row.sessionUnits ?? 0) | number:'1.0-2' }}</td>
+              <td class="ui-td--numeric">{{ duration(row.hourlyMinutes ?? row.workMinutes) }}</td>
+              <td class="ui-td--numeric">{{ duration(row.paidMinutes ?? row.workMinutes) }}</td>
+              <td class="ui-td--numeric">{{ duration(row.overtimeMinutes ?? 0) }}</td>
+              <td class="ui-td--numeric">{{ row.lateMinutes ?? 0 }} / {{ row.earlyMinutes ?? 0 }} phút</td>
+            </tr>
+            <tr class="filler" aria-hidden="true"><td *ngFor="let column of detailColumns"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="isPayrollPage">
+      <div class="ui-table-wrap split-scroll ui-card split-card" tabindex="0" role="region" aria-label="Chi tiết lương từng nhân viên">
+        <table class="ui-table">
+          <thead><tr><th class="index-column">STT</th><th>Mã nhân viên</th><th>Tên nhân viên</th>
+            <ng-container *ngIf="page === 'payroll'"><th>Giờ hưởng lương</th><th>Đơn giá/giờ</th><th>Tiền công thường</th><th>Tiền tăng ca</th><th>Phụ cấp</th><th>Thành tiền</th></ng-container>
+            <ng-container *ngIf="page === 'payments'"><th>Phải trả</th><th>Đã trả</th><th>Còn phải trả</th></ng-container>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let line of monthView?.payroll?.lines; index as index">
+              <td class="index-column ui-td--center">{{ index + 1 }}</td>
+              <td class="ui-td--center">{{ line.employeeCode }}</td>
+              <td>{{ line.employeeName }}</td>
+              <ng-container *ngIf="page === 'payroll'">
+                <td class="ui-td--numeric">{{ duration(line.paidMinutes ?? line.workMinutes) }}</td>
+                <td class="ui-td--numeric">{{ line.hourlyRate | number }} ₫</td>
+                <td class="ui-td--numeric">{{ line.workAmount | number }} ₫</td>
+                <td class="ui-td--numeric">{{ (line.overtimeAmount ?? 0) | number }} ₫</td>
+                <td class="ui-td--numeric">{{ line.allowance | number }} ₫</td>
+                <td class="ui-td--numeric"><strong>{{ line.total | number }} ₫</strong></td>
+              </ng-container>
+              <ng-container *ngIf="page === 'payments'">
+                <td class="ui-td--numeric">{{ line.total | number }} ₫</td>
+                <td class="ui-td--numeric">{{ paid(line) | number }} ₫</td>
+                <td class="ui-td--numeric"><strong>{{ line.total - paid(line) | number }} ₫</strong></td>
+              </ng-container>
+            </tr>
+            <tr class="filler" aria-hidden="true"><td *ngFor="let column of detailColumns"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </section>
+</div>

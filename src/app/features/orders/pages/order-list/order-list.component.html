@@ -24,7 +24,7 @@
                (change)="onDateFilterChange($event)">
       </div>
       <button appAdminAction="today" id="order-filter-today" type="button" (click)="filterToday()">Hôm nay</button>
-      <button appAdminAction="reset" id="order-reset-filters" *ngIf="searchQuery || selectedDate || activeTab !== 'ALL'" type="button" (click)="resetFilters()">Xóa bộ lọc</button>
+      <button appAdminAction="reset" id="order-reset-filters" *ngIf="hasFilters" type="button" (click)="resetFilters()">Xóa bộ lọc</button>
       </div>
 
       <div class="inbox-filters" role="group" aria-label="Lọc theo trạng thái đơn hàng">
@@ -38,8 +38,7 @@
       </div>
     </div>
   <p class="order-list-summary" *ngIf="!isLoading && !loadError" role="status" aria-live="polite">
-    {{ selectedOrder ? 'Đang xem 1 đơn' : orders.length + ' đơn phù hợp' }}
-    <span *ngIf="!selectedOrder && pageData.totalElements > allOrders.length"> · Đang tra cứu {{ allOrders.length }} / {{ pageData.totalElements }} đơn gần nhất</span>
+    {{ selectedOrder ? 'Đang xem 1 đơn' : totalOrders + ' đơn phù hợp' }}
   </p>
 
 <div class="pos-container" [class.has-selection]="selectedOrder !== null">
@@ -56,11 +55,11 @@
       </div>
       <div *ngIf="!selectedOrder && !isLoading && !loadError && orders.length === 0" class="list-state">
         <span class="material-symbols-outlined state-icon" aria-hidden="true">receipt_long</span>
-        <p>{{ allOrders.length ? 'Không có đơn khớp bộ lọc' : 'Chưa có đơn hàng' }}</p>
-        <button appAdminAction="reset" *ngIf="searchQuery || selectedDate || activeTab !== 'ALL'" type="button" (click)="resetFilters()">Xóa bộ lọc</button>
+        <p>{{ hasFilters ? 'Không có đơn khớp bộ lọc' : 'Chưa có đơn hàng' }}</p>
+        <button appAdminAction="reset" *ngIf="hasFilters" type="button" (click)="resetFilters()">Xóa bộ lọc</button>
       </div>
 
-      <div class="ui-table-wrap" *ngIf="selectedOrder || paginatedOrders.length">
+      <div class="ui-table-wrap" *ngIf="selectedOrder || orders.length">
         <table class="ui-table order-inbox-table">
           <thead><tr>
             <th scope="col">Đơn hàng / Khách hàng</th>
@@ -70,11 +69,11 @@
             <th scope="col" class="list-extra">Tổng tiền</th>
           </tr></thead>
           <tbody>
-            <tr *ngFor="let order of selectedOrder ? [selectedOrder] : paginatedOrders" [class.is-current]="selectedOrder?.id === order.id"
+            <tr *ngFor="let order of selectedOrder ? [selectedOrder] : orders" [class.is-current]="selectedOrder?.id === order.id"
                 (click)="openDetail(order)">
               <td>
                 <button type="button" class="order-inbox-link" [attr.aria-label]="'Xem đơn ' + order.orderCode" [attr.aria-pressed]="selectedOrder?.id === order.id" (click)="$event.stopPropagation(); openDetail(order)">{{ order.orderCode }}</button>
-                <span class="ui-badge ui-badge--info" *ngIf="!readOrderIds.has(order.id)">Đơn mới</span>
+                <span class="ui-badge ui-badge--info" *ngIf="isNewOrder(order)">Đơn mới</span>
                 <span class="order-inbox-secondary">{{ order.customerName || 'Khách vãng lai' }}<span *ngIf="order.customerPhone"> · {{ order.customerPhone }}</span></span>
                 <span class="order-inbox-secondary">{{ order.branchName }}</span>
                 <span class="order-inbox-secondary compact-only">{{ getRelativeTime(order.createdAt) }} · {{ getItemsBrief(order) }}</span>
@@ -95,10 +94,10 @@
     </div>
 
     <app-admin-pagination
-      *ngIf="!selectedOrder && paginatedOrders.length > 0"
+      *ngIf="!selectedOrder && orders.length > 0"
       [page]="currentPage - 1"
       [totalPages]="totalPages"
-      [totalItems]="orders.length"
+      [totalItems]="totalOrders"
       [pageSize]="pageSize"
       [showPageSize]="false"
       itemLabel="đơn hàng"

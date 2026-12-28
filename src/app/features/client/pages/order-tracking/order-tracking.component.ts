@@ -8,7 +8,12 @@ import { OrderService } from '../../../orders/services/order.service';
 import { OrderRealtimeEnvelope } from '../../../orders/models/order-realtime.model';
 import { OrderRealtimeService } from '../../../orders/services/order-realtime.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ApiErrorMessageService } from '../../../../core/services/api-error-message.service';
+import { ToastNotificationService } from '../../../../core/services/toast.service';
+import { PaymentService } from '../../../orders/services/payment.service';
 import { OrderStatusStep, TrackingOrder } from '../../models/order-tracking.model';
+import { formatPrice } from '../../../../shared/utils/format-money';
+import { APP_LOCALE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-order-tracking',
@@ -28,6 +33,7 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
   expiryCountdownText = '';
   expiryProgress = 0;
   infoExpanded = false;
+  payingAgain = false;
   private readonly orderExpireMinutes = 15;
   private countdownTimerId?: ReturnType<typeof setInterval>;
   private readonly subscriptions = new Subscription();
@@ -38,7 +44,10 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
     private readonly router: Router,
     private readonly orderService: OrderService,
     private readonly orderRealtimeService: OrderRealtimeService,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    private readonly paymentService: PaymentService,
+    private readonly toast: ToastNotificationService,
+    private readonly apiErrorMessage: ApiErrorMessageService
   ) { }
 
   ngOnInit(): void {
@@ -372,14 +381,12 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
     return item.totalPrice ?? ((item.unitPrice ?? item.price ?? 0) * item.quantity);
   }
 
-  formatPrice(price: number | undefined): string {
-    return new Intl.NumberFormat('vi-VN').format(price || 0) + 'đ';
-  }
+  readonly formatPrice = formatPrice;
 
   formatDate(dateString?: string | Date): string {
     if (!dateString) return 'Chưa cập nhật';
     const date = dateString instanceof Date ? dateString : new Date(dateString);
-    return date.toLocaleString('vi-VN', {
+    return date.toLocaleString(APP_LOCALE, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -416,9 +423,41 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
     return labels[status] || status;
   }
 
+  get canPayAgain(): boolean {
+    const order = this.currentOrder;
+    return !!order && order.status === 'PENDING' && order.paymentMethod === 'MOMO' && order.paymentStatus !== 'PAID';
+  }
+
+  payAgain(): void {
+    if (!this.currentOrder || !this.canPayAgain || this.payingAgain) return;
+
+    const fallback = 'Không thể kết nối đến MoMo. Vui lòng thử lại sau.';
+    this.payingAgain = true;
+    this.paymentService.createMomoPayment({
+      orderId: this.currentOrder.id,
+      orderInfo: `Thanh toán đơn hàng ${this.currentOrder.orderNumber}`,
+      extraData: ''
+    }).pipe(finalize(() => this.payingAgain = false)).subscribe({
+      next: response => {
+        if (response.resultCode === 0 && response.payUrl) {
+          this.openPaymentPage(response.payUrl);
+        } else {
+          this.toast.error(fallback);
+        }
+      },
+      error: error => this.toast.error(this.apiErrorMessage.resolve(error, fallback))
+    });
+  }
+
+  protected openPaymentPage(url: string): void {
+    window.location.href = url;
+  }
+
   getPaymentMethodLabel(method: string): string {
     const labels: { [key: string]: string } = {
       CASH: 'Tiền mặt',
+      MOMO: 'Ví MoMo',
+      BANK_TRANSFER: 'Chuyển khoản',
       COD: 'Thanh toán khi nhận hàng'
     };
     return labels[method] || method;

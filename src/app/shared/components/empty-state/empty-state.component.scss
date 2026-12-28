@@ -9,6 +9,14 @@
   text-align: center;
 }
 
-.material-symbols-outlined { font-size: 32px; }
+.empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ui-gap);
+  margin-top: 8px;
+}
+.empty-state__actions:empty { display: none; }
+.empty-state > .material-symbols-outlined { font-size: 32px; }
 h3 { margin: 0; color: var(--ui-text); font-size: var(--ui-fs-base); font-weight: 700; }
 p { margin: 0; font-size: var(--ui-fs-sm); }

@@ -7,6 +7,7 @@ import { BranchService } from 'src/app/features/branches/services/branch.service
 import { Branch } from 'src/app/features/branches/models/branch.model';
 import { ToastNotificationService } from 'src/app/core/services/toast.service';
 import { ConfirmDialogService } from 'src/app/shared/components/confirm-dialog/confirm-dialog.service';
+import { ADMIN_ROLES, APP_LOCALE, MAX_IMAGE_BYTES, STAFF_ROLES, TABLE_PAGE_SIZES } from '../../../../core/constants/app.constants';
 
 interface AccountRow extends AccountListItemResponse {
   displayName: string;
@@ -46,11 +47,11 @@ export class AccountsPageComponent implements OnInit {
   pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pageSizeOptions = [5, 10, 20, 50];
+  pageSizeOptions = TABLE_PAGE_SIZES;
 
   createForm: CreateAccountRequest = this.getEmptyForm();
   updateForm: UpdateAccountRequest = this.getEmptyUpdateForm();
-  readonly internalRoles = ['ADMIN', 'MANAGER', 'DELIVERY'];
+  readonly internalRoles = STAFF_ROLES;
   readonly roles = ['All', ...this.internalRoles];
   availableBranches: Branch[] = [];
   isLoadingBranches = false;
@@ -87,7 +88,7 @@ export class AccountsPageComponent implements OnInit {
         this.accounts = content
           .filter((account) => this.internalRoles.includes(this.getPrimaryRole(account)))
           .map((account) => this.toAccountRow(account));
-        this.adminCount = this.accounts.filter((a) => ['ADMIN', 'MANAGER'].includes(a.displayRole)).length;
+        this.adminCount = this.accounts.filter((a) => ADMIN_ROLES.includes(a.displayRole)).length;
         this.lockedCount = this.accounts.filter((a) => a.statusClass === 'locked').length;
         this.pendingCount = this.accounts.filter((a) => a.statusClass === 'pending').length;
         this.totalElements = res.data?.totalElements || this.accounts.length;
@@ -232,7 +233,7 @@ export class AccountsPageComponent implements OnInit {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_IMAGE_BYTES) {
       this.toast.warning('Ảnh không được vượt quá 5MB.');
       input.value = '';
       return;
@@ -491,7 +492,7 @@ export class AccountsPageComponent implements OnInit {
       return 'Chưa có';
     }
 
-    return new Date(value).toLocaleString('vi-VN');
+    return new Date(value).toLocaleString(APP_LOCALE);
   }
 
   private getPrimaryRole(account: AccountListItemResponse): string {

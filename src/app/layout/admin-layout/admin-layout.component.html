@@ -33,7 +33,8 @@
         </button>
         <div class="module-group__items" [class.module-submenu]="section.icon"
           [attr.id]="section.icon ? 'admin-module-' + section.id : null"
-          [hidden]="!!section.icon && (sidebarCollapsed || expandedSectionId !== section.id)">
+          [class.is-open]="!section.icon || (!sidebarCollapsed && expandedSectionId === section.id)">
+          <div class="module-group__list">
           <a *ngFor="let item of section.items" [routerLink]="item.route" class="module-link"
             [queryParams]="item.keepHrContext ? hrContextParams(item.route) : null"
             [attr.aria-label]="sidebarCollapsed ? item.label : null"
@@ -45,6 +46,7 @@
             <span>{{ item.label }}</span>
             <small *ngIf="item.badge" class="module-link__badge">{{ item.badge }}</small>
           </a>
+          </div>
         </div>
       </section>
     </nav>
@@ -88,6 +90,7 @@
           <span class="material-symbols-outlined">storefront</span>
           <span>{{ isDeliveryOnly ? 'Bản đồ giao' : 'Xem trang khách' }}</span>
         </a>
+        <app-theme-color-picker></app-theme-color-picker>
         <button type="button" class="icon-button" aria-label="Thông báo" title="Thông báo">
           <span class="material-symbols-outlined">notifications</span>
         </button>

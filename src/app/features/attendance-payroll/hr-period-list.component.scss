@@ -1,0 +1,65 @@
+:host { display: block; }
+
+.split-page { display: flex; flex-direction: column; gap: 8px; }
+.ui-card.split-card { min-width: 0; margin: 0; }
+.split-list, .split-detail { display: flex; flex-direction: column; min-width: 0; }
+.split-list { overflow: hidden; }
+
+.split-scroll { max-height: 60vh; isolation: isolate; }
+.split-scroll td { white-space: nowrap; }
+.split-scroll tr:not(.filler) { height: 36px; }
+.filler { display: none; }
+
+/* Trên màn hình đủ rộng và cao, hai bảng chia nhau lấp kín chiều cao trang. */
+@media (min-width: 700px) and (min-height: 600px) {
+  :host { height: 100%; }
+  .split-page { height: 100%; min-height: 38rem; }
+  .split-list, .split-detail { flex: 1 1 0; min-height: 17rem; }
+  .split-scroll { flex: 1; min-height: 0; max-height: none; }
+  .split-scroll .ui-table { height: 100%; }
+
+  /* Một dòng cuối chiếm hết chỗ còn lại, kẻ vạch mỗi 36px để trông như các dòng trống. */
+  .filler { display: table-row; pointer-events: none; --first: var(--ui-surface); --second: var(--ui-row-stripe); }
+  .filler .weekend { --first: var(--ui-bg); --second: var(--ui-bg); }
+  .filler:nth-child(even) { --first: var(--ui-row-stripe); --second: var(--ui-surface); }
+  .filler td {
+    padding-block: 0;
+    background: repeating-linear-gradient(
+      var(--first) 0 35px, var(--ui-border) 35px 36px, var(--second) 36px 71px, var(--ui-border) 71px 72px);
+  }
+}
+
+.filter-branch, .filter-status { width: min(100%, 11.5rem); }
+.filter-month app-month-picker { width: 9.5rem; }
+
+.period-table .branch-column { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+.period-table tbody tr:not(.filler) { cursor: pointer; }
+.period-table tbody tr.is-current { background: var(--ui-primary-hover-bg); box-shadow: inset 3px 0 0 var(--ui-primary); }
+
+.detail-head { display: flex; align-items: end; justify-content: space-between; gap: var(--ui-gap); }
+.detail-tab {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: var(--ui-radius-sm) var(--ui-radius-sm) 0 0;
+  background: var(--ui-primary);
+  color: var(--ui-surface);
+  font-size: var(--ui-fs-base);
+  font-weight: var(--ui-fw-semibold);
+}
+.mode-picker { display: flex; gap: 4px; padding-bottom: 4px; }
+.mode-picker .ui-btn { min-height: 26px; padding-block: 0; font-size: var(--ui-fs-sm); }
+
+.index-column { width: 3rem; min-width: 3rem; max-width: 3rem; box-sizing: border-box; }
+
+.calendar-table { width: max-content; min-width: 100%; }
+.calendar-table small { display: block; font-weight: 400; color: var(--ui-text-muted); }
+.calendar-table td { min-width: 2.75rem; }
+.calendar-table tr:not(.filler) .weekend { background: var(--ui-bg); }
+.calendar-table .absent { color: var(--ui-danger-ink); }
+
+/* Giữ STT, mã và tên nhân viên khi kéo ngang xem các ngày. */
+.calendar-table :is(.index-column, .code-column, .name-column) { position: sticky; left: 0; z-index: 1; }
+.calendar-table tbody tr:not(.filler) :is(.index-column, .code-column, .name-column) { background: var(--ui-surface); }
+.calendar-table thead :is(.index-column, .code-column, .name-column) { z-index: 2; background: var(--ui-th-bg); }
+.calendar-table .code-column { left: 3rem; width: 7rem; min-width: 7rem; max-width: 7rem; box-sizing: border-box; }
+.calendar-table .name-column { left: 10rem; min-width: 9rem; }

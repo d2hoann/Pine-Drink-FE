@@ -4,7 +4,7 @@ import { map } from 'rxjs';
 
 import { AccessControlService } from '../../core/services/access-control.service';
 import { AuthService } from '../../core/services/auth.service';
-import { HR_PAGES, HR_PERMISSIONS, HR_ROOT, HrPage } from './hr-navigation';
+import { HR_LIST_PAGES, HR_PAGES, HR_PERMISSIONS, HR_ROOT, HrPage } from './hr-navigation';
 
 const openFirstPage: CanActivateFn = (route) => {
   const router = inject(Router);
@@ -17,6 +17,7 @@ const openFirstPage: CanActivateFn = (route) => {
   );
 };
 
+const loadList = () => import('./hr-period-list.component').then(module => module.HrPeriodListComponent);
 const loadPage = () => import('./attendance-payroll.component').then(module => module.AttendancePayrollComponent);
 
 export const HR_ROUTES: Routes = [
@@ -27,14 +28,12 @@ export const HR_ROUTES: Routes = [
     data: { permissions: HR_PERMISSIONS },
     children: []
   },
-  ...Object.keys(HR_PAGES).map((key) => {
+  ...Object.keys(HR_PAGES).flatMap((key) => {
     const page = key as HrPage;
     const item = HR_PAGES[page];
-    return {
-      path: item.path,
-      title: item.label + ' | Pine Drink',
-      data: { page, permissions: item.permissions },
-      loadComponent: loadPage
-    };
+    const route = { title: item.label + ' | Pine Drink', data: { page, permissions: item.permissions } };
+    return HR_LIST_PAGES.includes(page)
+      ? [{ ...route, path: item.path, loadComponent: loadList }, { ...route, path: item.path + '/detail', loadComponent: loadPage }]
+      : [{ ...route, path: item.path, loadComponent: loadPage }];
   })
 ];

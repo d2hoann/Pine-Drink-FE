@@ -7,14 +7,19 @@ import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
 import { BaseResponse } from '../../../shared/models/base-response.model';
 import { PageResponse } from '../../../shared/models/page-response.model';
 import {
+  BestSellerReport,
   CreateReportJobRequest,
   ReportJobFilters,
   ReportJobResponse,
   ReportJobStatsResponse,
   ReportOptionsResponse,
+  RevenueReport,
   SalesDetailReportRequest,
-  SalesDetailReportRow
+  SalesDetailReportRow,
+  StatisticsReportKind,
+  StatisticsReportRequest
 } from '../models/report.model';
+import { SKIP_LOADING } from '../../../core/constants/app.constants';
 
 @Injectable({ providedIn: 'root' })
 export class ReportService {
@@ -32,7 +37,7 @@ export class ReportService {
   getJob(id: string): Observable<ReportJobResponse> {
     return this.http
       .get<BaseResponse<ReportJobResponse>>(`${this.apiUrl}/${id}`, {
-        headers: { 'X-Skip-Loading': 'true' }
+        headers: SKIP_LOADING
       })
       .pipe(map((response) => response.data));
   }
@@ -65,13 +70,33 @@ export class ReportService {
     return this.http
       .post<BaseResponse<PageResponse<SalesDetailReportRow>>>(`${this.salesDetailUrl}/preview`, request, {
         params,
-        headers: { 'X-Skip-Loading': 'true' }
+        headers: SKIP_LOADING
       })
       .pipe(map((response) => response.data));
   }
 
   exportSalesDetail(request: SalesDetailReportRequest): Observable<HttpResponse<Blob>> {
     return this.http.post(`${this.salesDetailUrl}/export`, request, { observe: 'response', responseType: 'blob' });
+  }
+
+  exportProducts(filters: { categoryId: string; status: string }): Observable<HttpResponse<Blob>> {
+    const url = `${environment.apiBaseUrl}${API_ENDPOINTS.reports.products}/export`;
+    return this.http.post(url, filters, { observe: 'response', responseType: 'blob' });
+  }
+
+  previewStatistics(
+    kind: StatisticsReportKind,
+    request: StatisticsReportRequest
+  ): Observable<RevenueReport | BestSellerReport> {
+    return this.http
+      .post<BaseResponse<RevenueReport | BestSellerReport>>(`${this.statisticsUrl(kind)}/preview`, request, {
+        headers: SKIP_LOADING
+      })
+      .pipe(map((response) => response.data));
+  }
+
+  exportStatistics(kind: StatisticsReportKind, request: StatisticsReportRequest): Observable<Blob> {
+    return this.http.post(`${this.statisticsUrl(kind)}/export`, request, { responseType: 'blob' });
   }
 
   getJobStats(): Observable<ReportJobStatsResponse> {
@@ -84,5 +109,9 @@ export class ReportService {
     return this.http
       .get<BaseResponse<ReportOptionsResponse>>(`${this.apiUrl}/options`)
       .pipe(map((response) => response.data));
+  }
+
+  private statisticsUrl(kind: StatisticsReportKind): string {
+    return `${environment.apiBaseUrl}${API_ENDPOINTS.reports[kind]}`;
   }
 }

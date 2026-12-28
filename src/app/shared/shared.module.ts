@@ -18,6 +18,7 @@ import { BusinessLabelPipe } from './pipes/business-label.pipe';
 import { ComboboxComponent } from './components/combobox/combobox.component';
 import { ComboboxOptionDirective } from './components/combobox/combobox-option.directive';
 import { AdminActionComponent } from './components/admin-action/admin-action.component';
+import { MonthPickerComponent } from './components/month-picker/month-picker.component';
 
 @NgModule({
   declarations: [
@@ -34,7 +35,7 @@ import { AdminActionComponent } from './components/admin-action/admin-action.com
   ],
   imports: [
     CommonModule, FormsModule, ReactiveFormsModule, RouterModule, TranslateModule,
-    BusinessLabelPipe, ComboboxComponent, ComboboxOptionDirective, AdminActionComponent
+    BusinessLabelPipe, ComboboxComponent, ComboboxOptionDirective, AdminActionComponent, MonthPickerComponent
   ],
   exports: [
     CommonModule,
@@ -54,7 +55,8 @@ import { AdminActionComponent } from './components/admin-action/admin-action.com
     BusinessLabelPipe,
     ComboboxComponent,
     ComboboxOptionDirective,
-    AdminActionComponent
+    AdminActionComponent,
+    MonthPickerComponent
   ]
 })
 export class SharedModule {}

@@ -8,6 +8,7 @@ import { Product } from '../../models/product.model';
 import { ProductCreateRequest, ProductUpdateRequest } from '../../models/product-request.model';
 import { ProductService } from '../../services/product.service';
 import { CategoryService } from '../../../categories/services/category.service';
+import { REQUIRED_FIELDS_MESSAGE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-product-detail',
@@ -71,7 +72,7 @@ export class ProductDetailComponent implements OnInit {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toastService.error('Vui lòng điền đầy đủ thông tin bắt buộc.');
+      this.toastService.error(REQUIRED_FIELDS_MESSAGE);
       return;
     }
 

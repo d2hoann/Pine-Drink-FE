@@ -9,6 +9,7 @@ import { PageResponse } from '../../../shared/models/page-response.model';
 import { loadAllPages } from '../../../shared/utils/load-all-pages';
 import { Product, ProductSummary } from '../models/product.model';
 import { ProductCreateRequest, ProductUpdateRequest } from '../models/product-request.model';
+import { SKIP_LOADING } from '../../../core/constants/app.constants';
 
 @Injectable({
   providedIn: 'root'
@@ -29,14 +30,14 @@ export class ProductService {
     if (categoryId) { params = params.set('categoryId', categoryId); }
     if (status) { params = params.set('status', status); }
 
-    return this.getSummaryPage(params, page, size, showPageLoading ? undefined : { 'X-Skip-Loading': 'true' });
+    return this.getSummaryPage(params, page, size, showPageLoading ? undefined : SKIP_LOADING);
   }
 
   getProductPickerPage(page: number, keyword: string, showPageLoading: boolean): Observable<PageResponse<ProductSummary>> {
     const size = 20;
     let params = new HttpParams().set('page', page).set('size', size).set('pickerSearch', true);
     if (keyword) { params = params.set('keyword', keyword); }
-    const headers = showPageLoading ? undefined : { 'X-Skip-Loading': 'true' };
+    const headers = showPageLoading ? undefined : SKIP_LOADING;
     return this.getSummaryPage(params, page, size, headers);
   }
 

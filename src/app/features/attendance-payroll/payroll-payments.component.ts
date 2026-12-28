@@ -8,6 +8,7 @@ import { SharedModule } from '../../shared/shared.module';
 import {
   AttendancePayrollService, Payroll, PayrollLine, PayrollPayment, PayrollPaymentMethod, PayrollPaymentRequest
 } from './attendance-payroll.service';
+import { APP_LOCALE, DEFAULT_TIMEZONE } from '../../core/constants/app.constants';
 
 @Component({
   selector: 'app-payroll-payments',
@@ -47,7 +48,7 @@ import {
 export class PayrollPaymentsComponent implements OnInit, OnDestroy {
   @Input() payroll!: Payroll;
   @Input() canManage = false;
-  @Input() timezone = 'Asia/Ho_Chi_Minh';
+  @Input() timezone = DEFAULT_TIMEZONE;
 
   readonly methods: Record<PayrollPaymentMethod, string> = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản' };
   readonly selectedAmounts = new Map<string, number | null>();
@@ -172,7 +173,7 @@ export class PayrollPaymentsComponent implements OnInit, OnDestroy {
     try {
       const accepted = await firstValueFrom(this.confirm.confirm({
         title: 'Ghi nhận thanh toán lương',
-        message: `Xác nhận đã chi ${this.totalSelected.toLocaleString('vi-VN')} ₫ cho ${lines.length} nhân viên qua ${this.methods[this.method].toLowerCase()}?`,
+        message: `Xác nhận đã chi ${this.totalSelected.toLocaleString(APP_LOCALE)} ₫ cho ${lines.length} nhân viên qua ${this.methods[this.method].toLowerCase()}?`,
         confirmText: 'Ghi nhận thanh toán'
       }));
       if (!accepted || this.destroyed) return;

@@ -32,6 +32,7 @@
 
 .page-heading { padding: 8px 12px; border-bottom: 0; }
 .page-title { display: grid; min-width: 0; gap: .35rem; }
+.controls { gap: var(--ui-gap); }
 .context, .context label, .controls, .controls label { min-width: 0; }
 .context app-combobox, .filters app-combobox { width: min(100%, 16rem); }
 
@@ -54,7 +55,7 @@ input, select, button, .page-action {
   font: inherit;
   border: 1px solid var(--border-soft);
   border-radius: .5rem;
-  min-height: 2.3rem;
+  min-height: 34px;
   padding: .4rem .7rem;
   background: #fff;
   color: inherit;
@@ -62,6 +63,7 @@ input, select, button, .page-action {
 }
 
 input, select { min-width: 0; max-width: 100%; }
+input[type="date"] { height: 34px; padding-block: 0; }
 
 button, .page-action {
   cursor: pointer;
@@ -99,6 +101,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, .create-branch:
   white-space: nowrap;
 }
 
+.back-to-list { align-self: end; gap: .35rem; height: 34px; }
+.back-to-list .material-symbols-outlined { font-size: 1.15rem; }
+
 .period { gap: .45rem; }
 
 .status {
@@ -110,7 +115,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .create-branch:
   font-weight: 600;
 }
 
-.status.done { background: #e8f6ea; color: var(--pine-primary); }
+.status.done { background: var(--ui-primary-hover-bg); color: var(--pine-primary); }
 
 .panel, .feedback {
   padding: 1rem;
@@ -132,7 +137,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, .create-branch:
 .filters { align-items: end; }
 .preview { width: 100%; }
 .allowance input { width: 8rem; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { max-height: min(60dvh, 420px); overflow: auto; }
+.table-scroll thead th { position: sticky; top: 0; z-index: 1; }
 .table-scroll, .calendar-scroll, .symbol-table-scroll {
   border: 1px solid var(--table-border);
   border-radius: .55rem;
@@ -148,7 +154,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .create-branch:
   justify-self: start;
   border: 1px solid var(--border-soft);
   border-radius: .65rem;
-  background: #f5f8f2;
+  background: var(--ui-bg);
 }
 
 .attendance-mode-picker button {
@@ -173,7 +179,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .create-branch:
 
 .session-legend strong {
   color: var(--pine-primary);
-  background: #e8f6ea;
+  background: var(--ui-primary-hover-bg);
   border-radius: .3rem;
   padding: .12rem .32rem;
 }
@@ -226,7 +232,7 @@ button .material-symbols-outlined { font-size: 1.15rem; }
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #f1f7ee;
+  background: var(--ui-th-bg);
 }
 
 .attendance-calendar .employee-column {
@@ -243,7 +249,7 @@ button .material-symbols-outlined { font-size: 1.15rem; }
 
 .attendance-calendar thead .employee-column {
   z-index: 3;
-  background: #f1f7ee;
+  background: var(--ui-th-bg);
 }
 
 .employee-column small { display: block; font-weight: 400; }
@@ -255,7 +261,7 @@ button .material-symbols-outlined { font-size: 1.15rem; }
 }
 
 .calendar-date small { display: block; }
-.attendance-calendar .calendar-date.weekend { background: #f5f5ef; }
+.attendance-calendar .calendar-date.weekend { background: var(--ui-bg); }
 .attendance-calendar .calendar-total { white-space: nowrap; font-weight: 600; }
 
 .calendar-cell {
@@ -267,10 +273,10 @@ button .material-symbols-outlined { font-size: 1.15rem; }
   white-space: nowrap;
 }
 
-.calendar-cell.worked { background: #e8f6ea; }
+.calendar-cell.worked { background: var(--ui-primary-hover-bg); }
 .calendar-cell.absent { background: #fff1da; color: #694715; }
 .calendar-cell.add-cell { background: transparent; color: var(--text-secondary); font-size: 1rem; }
-.calendar-cell.add-cell:hover:not(:disabled) { background: #e8f6ea; color: var(--pine-primary); }
+.calendar-cell.add-cell:hover:not(:disabled) { background: var(--ui-primary-hover-bg); color: var(--pine-primary); }
 .day-dash { color: var(--text-secondary); }
 
 .work-dialog.wide { width: min(52rem, calc(100% - 1.5rem)); }
@@ -289,7 +295,7 @@ button .material-symbols-outlined { font-size: 1.15rem; }
   padding: .75rem;
   border: 1px solid var(--border-soft);
   border-radius: .65rem;
-  background: #f5faf5;
+  background: var(--ui-bg);
 }
 
 .symbol-picker {
@@ -310,7 +316,7 @@ button .material-symbols-outlined { font-size: 1.15rem; }
 .symbol-table th { position: sticky; top: 0; font-size: .78rem; }
 .symbol-table th:not(:first-child), .symbol-table td:not(:first-child) { text-align: center; }
 .symbol-table td:first-child:has(.symbol-choice) { padding: 0; }
-.symbol-table .symbol-selected { background: #e8f6ea; }
+.symbol-table .symbol-selected { background: var(--ui-primary-hover-bg); }
 .symbol-choice {
   display: flex;
   align-items: center;
@@ -333,7 +339,7 @@ button .material-symbols-outlined { font-size: 1.15rem; }
   gap: .2rem;
   padding: .65rem .75rem;
   border-radius: .5rem;
-  background: #f5faf5;
+  background: var(--ui-bg);
   font-size: .85rem;
 }
 .symbol-summary span, .symbol-empty span { color: var(--text-secondary); }
@@ -357,7 +363,7 @@ button .material-symbols-outlined { font-size: 1.15rem; }
 .setup-link { margin-inline-end: auto; }
 .upload-controls {
   padding: .75rem;
-  background: #f7faf6;
+  background: var(--ui-bg);
   border: 1px solid var(--border-soft);
   border-radius: .6rem;
 }
@@ -412,7 +418,7 @@ th:not(:last-child), td:not(:last-child) {
 thead th { border-block-end-color: var(--table-header-border); }
 tbody tr:last-child > :is(th, td) { border-block-end: 0; }
 
-th { background: #f7faf6; white-space: nowrap; }
+th { background: var(--ui-th-bg); white-space: nowrap; }
 td small { display: block; }
 small, .muted, .empty { color: var(--text-secondary); }
 .empty { padding: .65rem 0; }
@@ -488,7 +494,7 @@ small, .muted, .empty { color: var(--text-secondary); }
 .settings-form { display: grid; gap: .9rem; min-width: 0; }
 .settings-form .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
 .settings-form-wide { grid-column: 1 / -1; }
-.settings-form input[readonly] { background: #f1f6ef; }
+.settings-form input[readonly] { background: var(--ui-bg); }
 .shift-overtime {
   display: grid;
   gap: .65rem;
@@ -497,7 +503,7 @@ small, .muted, .empty { color: var(--text-secondary); }
   min-inline-size: 0;
   border: 1px solid var(--border-soft);
   border-radius: .6rem;
-  background: #f5faf5;
+  background: var(--ui-bg);
 }
 .shift-overtime legend { padding-inline: .35rem; font-weight: 700; }
 

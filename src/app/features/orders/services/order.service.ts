@@ -10,9 +10,11 @@ import {
   CancelOrderRequest,
   CreateOrderRequest,
   Order,
+  OrderSearchFilters,
   OrderStatus,
   UpdateOrderStatusRequest
 } from '../models/order.model';
+import { SKIP_ERROR_TOAST } from '../../../core/constants/app.constants';
 
 @Injectable({
   providedIn: 'root'
@@ -40,7 +42,7 @@ export class OrderService {
     const url = `${this.apiUrl}/code/${orderCode}`;
 
     return this.http
-      .get<BaseResponse<Order>>(url, { headers: { 'X-Skip-Error-Toast': 'true' } })
+      .get<BaseResponse<Order>>(url, { headers: SKIP_ERROR_TOAST })
       .pipe(map((response) => response.data));
   }
 
@@ -53,36 +55,23 @@ export class OrderService {
       .pipe(map((response) => response.data));
   }
 
-  getBranchOrders(
-    branchId: string,
-    page = 0,
-    size = 10,
-    status?: OrderStatus | 'ALL'
-  ): Observable<PageResponse<Order>> {
-    const url = `${this.apiUrl}/branch/${branchId}/summaries`;
-    const params = this.createOrderListParams(page, size, status);
+  searchOrders(page: number, size: number, filters: OrderSearchFilters): Observable<PageResponse<Order>> {
+    let params = this.createSearchParams(filters).set('page', page).set('size', size);
+    if (filters.status && filters.status !== 'ALL') {
+      params = params.set('status', filters.status);
+    }
 
     return this.http
-      .get<BaseResponse<PageResponse<Order>>>(url, { params })
+      .get<BaseResponse<PageResponse<Order>>>(`${this.apiUrl}/summaries`, { params })
       .pipe(map((response) => response.data));
   }
 
-  getOrders(
-    page = 0,
-    size = 10,
-    status?: OrderStatus | 'ALL',
-    branchId?: string
-  ): Observable<PageResponse<Order>> {
-    if (branchId) {
-      return this.getBranchOrders(branchId, page, size, status);
-    }
-
-    const url = `${this.apiUrl}/summaries`;
-    const params = this.createOrderListParams(page, size, status);
-
+  getStatusCounts(filters: OrderSearchFilters): Observable<Partial<Record<OrderStatus, number>>> {
     return this.http
-      .get<BaseResponse<PageResponse<Order>>>(url, { params })
-      .pipe(map((response) => response.data));
+      .get<BaseResponse<Partial<Record<OrderStatus, number>>>>(`${this.apiUrl}/status-counts`, {
+        params: this.createSearchParams(filters)
+      })
+      .pipe(map((response) => response.data || {}));
   }
 
   updateOrderStatus(
@@ -124,17 +113,14 @@ export class OrderService {
       .set('size', size);
   }
 
-  private createOrderListParams(
-    page: number,
-    size: number,
-    status?: OrderStatus | 'ALL'
-  ): HttpParams {
-    let params = this.createPageParams(page, size);
-
-    if (status && status !== 'ALL') {
-      params = params.set('status', status);
+  private createSearchParams(filters: OrderSearchFilters): HttpParams {
+    let params = new HttpParams();
+    if (filters.keyword) {
+      params = params.set('keyword', filters.keyword);
     }
-
+    if (filters.orderDate) {
+      params = params.set('orderDate', filters.orderDate);
+    }
     return params;
   }
 }

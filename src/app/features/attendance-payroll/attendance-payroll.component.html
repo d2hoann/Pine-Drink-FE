@@ -1,10 +1,10 @@
-<section class="attendance-page" [class.settings-page]="page === 'settings'">
-  <header class="workspace-header" [class.settings-header]="page === 'settings'">
+<section class="attendance-page" [class.settings-page]="isSetupPage">
+  <header class="workspace-header" [class.settings-header]="isSetupPage">
     <div class="page-heading ui-card__head">
       <div class="page-title">
         <h1 class="ui-card__title">{{ title }}</h1>
 
-        <div class="period" *ngIf="view && page !== 'settings'">
+        <div class="period" *ngIf="view && !isSetupPage">
           <span class="status" [class.done]="view.period?.status === 'CLOSED'">
             {{ !view.period ? 'Chưa mở kỳ' : view.period.status === 'CLOSED' ? 'Đã chốt công' : 'Kỳ công đang mở' }}
           </span>
@@ -15,16 +15,20 @@
             [disabled]="busy" (click)="openPeriod()">Mở kỳ công</button>
         </div>
       </div>
-      <div class="context" *ngIf="branches.length">
-        <label><span>{{ page === 'settings' ? 'Chi nhánh áp dụng' : 'Chi nhánh' }}</span>
+      <div class="context" *ngIf="branches.length || !isSetupPage">
+        <a *ngIf="!isSetupPage" class="page-action back-to-list" [routerLink]="listPath" [queryParams]="contextParams">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Danh sách
+        </a>
+        <ng-container *ngIf="branches.length">
+        <label><span>{{ isSetupPage ? 'Chi nhánh áp dụng' : 'Chi nhánh' }}</span>
           <app-combobox [(ngModel)]="branchId" (ngModelChange)="changeContext()" [disabled]="busy" label="Chi nhánh" placeholder="Chi nhánh">
             <ng-template comboOption *ngFor="let item of branches" [value]="item.id" label="{{ item.name }}" [keywords]="item.code"></ng-template>
           </app-combobox>
         </label>
-        <label *ngIf="page !== 'settings'">Kỳ công
-          <input type="month" [(ngModel)]="month" (ngModelChange)="changeContext()" [disabled]="busy"
-            min="1900-01" max="9999-12" required />
+        <label *ngIf="!isSetupPage">Kỳ công
+          <app-month-picker [(ngModel)]="month" (ngModelChange)="changeContext()" [disabled]="busy" label="Kỳ công"></app-month-picker>
         </label>
+        </ng-container>
       </div>
     </div>
   </header>
@@ -320,8 +324,8 @@
                   <h3>Chuẩn bị tệp chấm công</h3>
                   <button appAdminAction="download" type="button" [disabled]="busy" (click)="downloadTemplate()">Tải mẫu Excel</button>
                 </div>
-                <p>Mỗi dòng là một ca làm. Điền từ dòng 2 trong trang <strong>{{ attendanceMode === 'SESSION' ? 'Theo buổi' : 'Theo giờ' }}</strong>;
-                  xem trang <strong>Hướng dẫn</strong> và <strong>Ví dụ</strong> trong tệp mẫu.</p>
+                <p>Mỗi dòng là một ca làm. Trang <strong>{{ attendanceMode === 'SESSION' ? 'Theo buổi' : 'Theo giờ' }}</strong> có sẵn vài dòng ví dụ nền vàng đã khóa,
+                  chỉ để xem. Nhập từ dòng trống ngay bên dưới, phần mềm tự bỏ qua dòng ví dụ. Xem thêm trang <strong>Hướng dẫn</strong> trong tệp mẫu.</p>
                 <p class="muted">{{ attendanceMode === 'SESSION'
                   ? 'Điền mã nhân viên, ngày làm, mã ca và ký hiệu công của chi nhánh.'
                   : 'Điền mã nhân viên, ngày làm, mã ca, giờ vào và giờ ra. Trạng thái chọn Có làm hoặc Vắng.' }}
@@ -429,7 +433,7 @@
       <ng-container *ngIf="data.payroll as payroll; else noPaymentPayroll">
         <app-payroll-payments *ngIf="payroll.status === 'CONFIRMED'; else noPaymentPayroll"
           [payroll]="payroll" [canManage]="canEditPayroll"
-          [timezone]="branch?.timezone || 'Asia/Ho_Chi_Minh'"></app-payroll-payments>
+          [timezone]="branch?.timezone || defaultTimezone"></app-payroll-payments>
       </ng-container>
       <ng-template #noPaymentPayroll>
         <p class="empty">Cần xác nhận bảng lương của kỳ này trước khi ghi nhận thanh toán.</p>
@@ -503,8 +507,8 @@
       </ng-template>
     </section>
 
-    <section class="settings-workspace" *ngIf="page === 'settings' && setup as config">
-      <nav class="settings-nav" aria-label="Danh mục thiết lập">
+    <section class="settings-workspace" *ngIf="isSetupPage && setup as config">
+      <nav class="settings-nav" *ngIf="settingsSections.length > 1" aria-label="Danh mục thiết lập">
         <button *ngFor="let section of settingsSections" type="button" class="ui-btn settings-nav-item"
           [attr.aria-pressed]="selectedSettingsSection?.id === section.id" (click)="selectSettingsTab(section.id)">
           <span class="material-symbols-outlined" aria-hidden="true">{{ section.icon }}</span>
@@ -678,7 +682,7 @@
                 <ng-template comboOption *ngFor="let employee of config.employees" [value]="employee.id" label="{{ employee.name }} · {{ employee.externalCode }}"></ng-template>
               </app-combobox>
             </label>
-            <label>Tháng hiệu lực <input type="month" name="rateMonth" [readOnly]="editingSettings" [(ngModel)]="rateDraft.month" min="1900-01" max="9999-12" required /></label>
+            <label>Tháng hiệu lực <app-month-picker name="rateMonth" [disabled]="editingSettings" [(ngModel)]="rateDraft.month" required label="Tháng hiệu lực"></app-month-picker></label>
             <label>Đơn giá mỗi giờ (đồng)
               <input type="number" name="rateAmount" [(ngModel)]="rateDraft.hourlyRate" min="1" max="999999999999" step="1" required />
             </label>
@@ -694,7 +698,7 @@
   <ng-template #tablePagination>
     <app-admin-pagination *ngIf="tableTotalItems" [page]="tablePage" [totalPages]="tableTotalPages"
       [totalItems]="tableTotalItems" [pageSize]="tablePageSize" [pageSizeOptions]="tablePageSizes"
-      [itemLabel]="page === 'settings' ? 'bản ghi' : 'nhân viên'" [disabled]="busy || allowanceDraft !== null"
+      [itemLabel]="isSetupPage ? 'bản ghi' : 'nhân viên'" [disabled]="busy || allowanceDraft !== null"
       (pageChange)="tablePage = $event" (pageSizeChange)="changeTablePageSize($event)">
     </app-admin-pagination>
   </ng-template>

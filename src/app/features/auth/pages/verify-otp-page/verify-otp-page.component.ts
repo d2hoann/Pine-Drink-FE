@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PATTERNS, SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-verify-otp-page',
@@ -13,7 +14,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 export class VerifyOtpPageComponent implements OnInit {
   readonly otpForm = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    otp: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]]
+    otp: ['', [Validators.required, Validators.pattern(PATTERNS.otp)]]
   });
 
   submitting = false;
@@ -29,7 +30,7 @@ export class VerifyOtpPageComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const email = this.route.snapshot.queryParamMap.get('email') || sessionStorage.getItem('pendingRegisterEmail');
+    const email = this.route.snapshot.queryParamMap.get('email') || sessionStorage.getItem(SESSION_KEYS.registerEmail);
 
     if (email) {
       this.otpForm.patchValue({ email });
@@ -52,7 +53,7 @@ export class VerifyOtpPageComponent implements OnInit {
 
     this.authService.verifyRegistrationOtp(this.otpForm.getRawValue()).subscribe({
       next: () => {
-        sessionStorage.removeItem('pendingRegisterEmail');
+        sessionStorage.removeItem(SESSION_KEYS.registerEmail);
         this.toastService.success('Kích hoạt tài khoản thành công. Bạn có thể đăng nhập ngay.');
         this.router.navigate(['/auth/login']);
       },
@@ -75,7 +76,7 @@ export class VerifyOtpPageComponent implements OnInit {
     this.resending = true;
     this.authService.resendRegistrationOtp({ email }).subscribe({
       next: () => {
-        sessionStorage.setItem('pendingRegisterEmail', email);
+        sessionStorage.setItem(SESSION_KEYS.registerEmail, email);
         this.toastService.success('OTP mới đã được gửi tới email của bạn.');
       },
       error: () => {

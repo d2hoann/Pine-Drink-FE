@@ -6,6 +6,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ApiError } from '../../../../shared/models/api-error.model';
 import { RegisterRequest } from '../../models/register.model';
+import { PATTERNS, SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-register-page',
@@ -28,17 +29,17 @@ export class RegisterPageComponent implements OnInit {
   ngOnInit(): void {
     this.registerForm = this.fb.group(
       {
-        username: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50), Validators.pattern(/^[a-zA-Z0-9_]+$/)]],
+        username: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50), Validators.pattern(PATTERNS.username)]],
         fullName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
         email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-        phone: ['', [Validators.pattern(/^[0-9]{10,20}$/)]],
+        phone: ['', [Validators.pattern(PATTERNS.phone)]],
         password: [
           '',
           [
             Validators.required,
             Validators.minLength(8),
             Validators.maxLength(100),
-            Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/)
+            Validators.pattern(PATTERNS.password)
           ]
         ],
         confirmPassword: ['', Validators.required],
@@ -89,7 +90,7 @@ export class RegisterPageComponent implements OnInit {
   }
 
   private navigateToVerifyOtp(email: string, resend = false): void {
-    sessionStorage.setItem('pendingRegisterEmail', email);
+    sessionStorage.setItem(SESSION_KEYS.registerEmail, email);
     this.router.navigate(['/auth/verify-otp'], {
       queryParams: { email, ...(resend ? { resend: true } : {}) }
     });

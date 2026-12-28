@@ -48,6 +48,13 @@ export class AddressFormComponent implements OnInit {
       longitude: [null],
       isDefault: [false]
     });
+
+    // Sửa chữ thì vị trí đã ghim không còn đúng, khách cần chọn lại trên bản đồ.
+    ['addressLine', 'ward', 'district', 'city'].forEach(field =>
+      this.addressForm.get(field)?.valueChanges.subscribe(() =>
+        this.addressForm.patchValue({ latitude: null, longitude: null }, { emitEvent: false })
+      )
+    );
   }
 
   private checkEditMode(): void {
@@ -89,7 +96,7 @@ export class AddressFormComponent implements OnInit {
       latitude: address.latitude,
       longitude: address.longitude,
       isDefault: address.isDefault
-    });
+    }, { emitEvent: false });
   }
 
 
@@ -101,7 +108,7 @@ export class AddressFormComponent implements OnInit {
       city: location.city || this.addressForm.value.city,
       latitude: location.latitude,
       longitude: location.longitude
-    });
+    }, { emitEvent: false });
   }
 
   onSubmit(): void {

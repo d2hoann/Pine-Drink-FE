@@ -1,9 +1,14 @@
-<div class="toast-container">
+<div class="toast-container" role="status" aria-live="polite">
   <article class="toast" *ngFor="let toast of toastService.toasts$ | async" [class]="'toast toast-' + toast.type">
-    <div>
-      <strong *ngIf="toast.title">{{ toast.title }}</strong>
-      <p>{{ toast.message }}</p>
-    </div>
+    <a *ngIf="toast.link; else content" class="toast-link" [routerLink]="toast.link" (click)="toastService.dismiss(toast.id)">
+      <ng-container *ngTemplateOutlet="content"></ng-container>
+    </a>
+    <ng-template #content>
+      <div>
+        <strong *ngIf="toast.title">{{ toast.title }}</strong>
+        <p>{{ toast.message }}</p>
+      </div>
+    </ng-template>
     <button type="button" (click)="toastService.dismiss(toast.id)" aria-label="Đóng thông báo" title="Đóng thông báo">x</button>
   </article>
 </div>

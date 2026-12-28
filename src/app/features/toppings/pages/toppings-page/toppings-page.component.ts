@@ -7,6 +7,8 @@ import { ConfirmDialogService } from '../../../../shared/components/confirm-dial
 import { ToastService } from '../../../../core/services/toast.service';
 import { Topping } from '../../models/topping.model';
 import { ToppingService } from '../../services/topping.service';
+import { formatCurrency } from '../../../../shared/utils/format-money';
+import { CARD_PAGE_SIZES, REQUIRED_FIELDS_MESSAGE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-toppings-page',
@@ -15,7 +17,7 @@ import { ToppingService } from '../../services/topping.service';
 })
 export class ToppingsPageComponent implements OnInit {
   pageSize = 12;
-  readonly pageSizeOptions = [6, 12, 24, 48];
+  readonly pageSizeOptions = CARD_PAGE_SIZES;
 
   readonly form = this.formBuilder.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
@@ -110,7 +112,7 @@ export class ToppingsPageComponent implements OnInit {
   saveTopping(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toast.error('Vui lòng điền đầy đủ thông tin bắt buộc.');
+      this.toast.error(REQUIRED_FIELDS_MESSAGE);
       return;
     }
 
@@ -182,9 +184,7 @@ export class ToppingsPageComponent implements OnInit {
     return topping.id;
   }
 
-  formatCurrency(value?: number): string {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value || 0);
-  }
+  readonly formatCurrency = formatCurrency;
 
   private loadToppings(page = 0): void {
     this.loading = true;

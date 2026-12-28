@@ -123,3 +123,9 @@ export interface Order {
   autoRejected?: boolean;
 }
 
+export interface OrderSearchFilters {
+  status?: OrderStatus | 'ALL';
+  keyword?: string;
+  /** Ngày đặt theo dạng yyyy-MM-dd. */
+  orderDate?: string;
+}

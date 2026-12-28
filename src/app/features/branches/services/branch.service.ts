@@ -10,6 +10,7 @@ import { loadAllPages } from '../../../shared/utils/load-all-pages';
 import { BranchCreateRequest, BranchUpdateRequest } from '../models/branch-request.model';
 import { BranchHours, BranchHoursRequest } from '../models/branch-hours.model';
 import { Branch } from '../models/branch.model';
+import { SKIP_LOADING } from '../../../core/constants/app.constants';
 
 @Injectable({ providedIn: 'root' })
 export class BranchService {
@@ -32,7 +33,7 @@ export class BranchService {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http
       .get<BaseResponse<PageResponse<Branch> | Branch[]>>(`${this.apiUrl}/active`, {
-        params, headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
+        params, headers: showPageLoading ? undefined : SKIP_LOADING
       })
       .pipe(
         map((response) => {
@@ -96,7 +97,7 @@ export class BranchService {
   getBranchHours(branchId: string, showPageLoading = true): Observable<BranchHours[]> {
     return this.http
       .get<BaseResponse<BranchHours[]>>(`${this.apiUrl}/${branchId}/hours`, {
-        headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
+        headers: showPageLoading ? undefined : SKIP_LOADING
       })
       .pipe(map((response) => response.data || []));
   }

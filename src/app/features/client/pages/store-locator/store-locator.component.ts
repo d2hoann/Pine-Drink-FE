@@ -9,6 +9,7 @@ import { BranchService } from '../../../branches/services/branch.service';
 import { loadAllPages } from '../../../../shared/utils/load-all-pages';
 import { normalizeSearchText } from '../../../../shared/utils/normalize-search-text';
 import { getStoreArea } from './store-area';
+import { SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 type StoreService = '' | 'pickup' | 'delivery' | 'both';
 interface StoreFilters {
@@ -223,15 +224,15 @@ export class StoreLocatorComponent implements OnInit, OnDestroy {
       return;
     }
 
-    sessionStorage.setItem('selectedBranchId', branch.id);
-    sessionStorage.setItem('selectedBranchName', branch.name);
+    sessionStorage.setItem(SESSION_KEYS.branchId, branch.id);
+    sessionStorage.setItem(SESSION_KEYS.branchName, branch.name);
     this.router.navigate(['/menu']);
   }
 
   openBranchChat(branch: Branch, event: Event): void {
     event.stopPropagation();
-    sessionStorage.setItem('selectedBranchId', branch.id);
-    sessionStorage.setItem('selectedBranchName', branch.name);
+    sessionStorage.setItem(SESSION_KEYS.branchId, branch.id);
+    sessionStorage.setItem(SESSION_KEYS.branchName, branch.name);
     this.router.navigate(['/chat'], { queryParams: { branchId: branch.id } });
   }
 

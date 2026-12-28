@@ -4,7 +4,6 @@
 .product-cell small { color: var(--ui-text-muted); }
 .thumb { width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: var(--ui-radius-sm); background: var(--ui-th-bg); color: var(--ui-text-muted); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
-.empty-inline, .compact-empty, .empty-state, .pt-empty { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 16px; }
 .ui-table { min-width: 650px; }
 .product-row { cursor: pointer; }
 .origin-price { display: block; color: var(--ui-text-muted); }

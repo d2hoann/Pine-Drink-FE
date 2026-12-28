@@ -6,6 +6,7 @@ import { HR_PERMISSIONS } from './features/attendance-payroll/hr-navigation';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { ClientLayoutComponent } from './layout/client-layout/client-layout.component';
+import { ADMIN_ROLES, STAFF_ROLES } from './core/constants/app.constants';
 /**
  * Định nghĩa cấu hình route cho ứng dụng.
  */
@@ -49,7 +50,7 @@ const routes: Routes = [
       },
       {
         path: 'products',
-        data: { roles: ['ADMIN', 'MANAGER'] },
+        data: { roles: ADMIN_ROLES },
         loadChildren: () => import('./features/products/products.module').then((m) => m.ProductsModule)
       },
       {
@@ -59,22 +60,22 @@ const routes: Routes = [
       },
       {
         path: 'categories',
-        data: { roles: ['ADMIN', 'MANAGER'] },
+        data: { roles: ADMIN_ROLES },
         loadChildren: () => import('./features/categories/categories.module').then((m) => m.CategoriesModule)
       },
       {
         path: 'toppings',
-        data: { roles: ['ADMIN', 'MANAGER'] },
+        data: { roles: ADMIN_ROLES },
         loadChildren: () => import('./features/toppings/toppings.module').then((m) => m.ToppingsModule)
       },
       {
         path: 'orders',
-        data: { roles: ['ADMIN', 'MANAGER', 'DELIVERY'] },
+        data: { roles: STAFF_ROLES },
         loadChildren: () => import('./features/orders/orders.module').then((m) => m.OrdersModule)
       },
       {
         path: 'customers',
-        data: { roles: ['ADMIN', 'MANAGER'] },
+        data: { roles: ADMIN_ROLES },
         loadChildren: () => import('./features/customers/customers.module').then((m) => m.CustomersModule)
       },
       {
@@ -89,12 +90,12 @@ const routes: Routes = [
       },
       {
         path: 'vouchers',
-        data: { roles: ['ADMIN', 'MANAGER'] },
+        data: { roles: ADMIN_ROLES },
         loadChildren: () => import('./features/vouchers/vouchers.module').then((m) => m.VouchersModule)
       },
       {
         path: 'chat-realtime',
-        data: { roles: ['ADMIN', 'MANAGER', 'DELIVERY'] },
+        data: { roles: STAFF_ROLES },
         loadChildren: () => import('./features/chat-realtime/chat-realtime.module').then((m) => m.ChatRealtimeModule)
       },
       { path: 'attendance-payroll', pathMatch: 'full', redirectTo: 'hr' },

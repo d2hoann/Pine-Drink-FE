@@ -3,6 +3,7 @@ import { AccountService, AccountListItemResponse } from 'src/app/features/accoun
 import { finalize } from 'rxjs';
 import { ToastNotificationService } from 'src/app/core/services/toast.service';
 import { ConfirmDialogService } from 'src/app/shared/components/confirm-dialog/confirm-dialog.service';
+import { APP_LOCALE, TABLE_PAGE_SIZES } from '../../../../core/constants/app.constants';
 
 interface CustomerRow extends AccountListItemResponse {
   displayName: string;
@@ -33,7 +34,7 @@ export class CustomersPageComponent implements OnInit {
   pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pageSizeOptions = [5, 10, 20, 50];
+  pageSizeOptions = TABLE_PAGE_SIZES;
 
   readonly statuses = ['All', 'ACTIVE', 'PENDING', 'LOCKED', 'INACTIVE'];
 
@@ -158,7 +159,7 @@ export class CustomersPageComponent implements OnInit {
     let formattedLastLogin = 'Chưa đăng nhập';
     if (customer.lastLoginAt) {
       try {
-        formattedLastLogin = new Intl.DateTimeFormat('vi-VN', {
+        formattedLastLogin = new Intl.DateTimeFormat(APP_LOCALE, {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric',

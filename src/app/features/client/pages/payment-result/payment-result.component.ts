@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { formatPrice } from '../../../../shared/utils/format-money';
 
 @Component({
   selector: 'app-payment-result',
@@ -71,9 +72,7 @@ export class PaymentResultComponent implements OnInit {
     return this.message || 'Thanh toán không thành công. Vui lòng thử lại hoặc chọn phương thức thanh toán khác.';
   }
 
-  formatPrice(price: number): string {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-  }
+  readonly formatPrice = formatPrice;
 
   goToOrderTracking(): void {
     if (this.orderCode) {

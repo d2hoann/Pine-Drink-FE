@@ -1,18 +1,18 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Subscription, of } from 'rxjs';
-import { catchError, finalize } from 'rxjs/operators';
+import { Subject, Subscription, forkJoin } from 'rxjs';
+import { debounceTime, finalize } from 'rxjs/operators';
 
-import { PageResponse } from '../../../../shared/models/page-response.model';
 import { Order, OrderStatus, PaymentMethod, TimelineStatus } from '../../models/order.model';
 import { OrderRealtimeEnvelope } from '../../models/order-realtime.model';
 import { OrderRealtimeService } from '../../services/order-realtime.service';
 import { OrderService } from '../../services/order.service';
+import { ApiErrorMessageService } from '../../../../core/services/api-error-message.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PromptDialogService } from '../../../../shared/components/prompt-dialog/prompt-dialog.service';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { PaymentService } from '../../services/payment.service';
-import { normalizeSearchText } from '../../../../shared/utils/normalize-search-text';
+import { APP_LOCALE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-order-list',
@@ -21,7 +21,6 @@ import { normalizeSearchText } from '../../../../shared/utils/normalize-search-t
   // We can write the custom CSS directly in order-list.component.scss
 })
 export class OrderListComponent implements OnInit, OnDestroy {
-  viewMode: 'table' | 'kanban' = 'table'; // Kept for compatibility, though we don't use it anymore
   isDrawerOpen = false; // Kept for compatibility
   isLoading = false;
   loadError = '';
@@ -35,21 +34,25 @@ export class OrderListComponent implements OnInit, OnDestroy {
   private readonly subscriptions = new Subscription();
   private readonly subscribedBranchIds = new Set<string>();
   private readonly STORAGE_KEY = 'pine_drink_read_orders';
-  
+  private readonly READ_SINCE_KEY = 'pine_drink_read_orders_since';
+  private readonly searchChanges = new Subject<void>();
+  private readonly realtimeChanges = new Subject<void>();
+  private listRequest?: Subscription;
+  private readSince = 0;
+
   readOrderIds = new Set<string>();
-  stats: any[] = []; // Replaced by simpler stats representation if needed
+  /** Đơn của trang đang xem. */
   orders: Order[] = [];
-  paginatedOrders: Order[] = [];
-  allOrders: Order[] = [];
+  totalOrders = 0;
   currentPage = 1;
-  pageSize = 8;
-  
-  pageData: PageResponse<Order> = {
-    content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true
-  };
+  readonly pageSize = 8;
 
   get totalPages(): number {
-    return Math.ceil(this.orders.length / this.pageSize) || 1;
+    return Math.ceil(this.totalOrders / this.pageSize) || 1;
+  }
+
+  get hasFilters(): boolean {
+    return !!this.searchQuery || !!this.selectedDate || this.activeTab !== 'ALL';
   }
 
   readonly tabs: { label: string; value: OrderStatus | 'ALL'; count: number }[] = [
@@ -71,11 +74,14 @@ export class OrderListComponent implements OnInit, OnDestroy {
     private readonly authService: AuthService,
     private readonly promptDialog: PromptDialogService,
     private readonly paymentService: PaymentService,
-    private readonly confirmDialog: ConfirmDialogService
+    private readonly confirmDialog: ConfirmDialogService,
+    private readonly apiErrorMessage: ApiErrorMessageService
   ) {}
 
   ngOnInit(): void {
     this.loadReadOrders();
+    this.subscriptions.add(this.searchChanges.pipe(debounceTime(300)).subscribe(() => this.loadOrders(1)));
+    this.subscriptions.add(this.realtimeChanges.pipe(debounceTime(500)).subscribe(() => this.loadOrders(this.currentPage, true)));
     this.listenOrderRealtime();
     this.subscribeStaffBranches();
     this.refreshData();
@@ -83,12 +89,18 @@ export class OrderListComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    this.listRequest?.unsubscribe();
     this.subscribedBranchIds.forEach(branchId => this.orderRealtimeService.unsubscribeBranchOrders(branchId));
     this.subscribedBranchIds.clear();
   }
 
   loadReadOrders(): void {
     try {
+      // Đơn đặt trước lần đầu mở trang này được coi là đã xem.
+      const since = localStorage.getItem(this.READ_SINCE_KEY) || new Date().toISOString();
+      localStorage.setItem(this.READ_SINCE_KEY, since);
+      this.readSince = new Date(since).getTime();
+
       const data = localStorage.getItem(this.STORAGE_KEY);
       if (data) {
         this.readOrderIds = new Set<string>(JSON.parse(data));
@@ -113,148 +125,93 @@ export class OrderListComponent implements OnInit, OnDestroy {
     }
   }
 
+  isNewOrder(order: Order): boolean {
+    return !this.readOrderIds.has(order.id) && new Date(order.createdAt).getTime() > this.readSince;
+  }
+
   refreshData(): void {
-    this.isLoading = true;
+    this.loadOrders(this.currentPage);
+  }
+
+  /** Tải một trang đơn cùng số đơn theo trạng thái từ server. */
+  private loadOrders(page: number, silent = false): void {
+    this.listRequest?.unsubscribe();
+    if (!silent) {
+      this.isLoading = true;
+    }
     this.loadError = '';
-    // Fetch all orders (page 0, size 200) to filter locally and keep counts accurate
-    this.orderService.getOrders(0, 200, 'ALL').pipe(
-      finalize(() => this.isLoading = false)
-    ).subscribe({
-      next: (response) => {
-        this.pageData = response;
-        this.allOrders = (response.content ?? [])
-          .map(o => this.normalizeOrder(o))
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const filters = { status: this.activeTab, keyword: this.searchQuery.trim(), orderDate: this.selectedDate };
 
-        // Initialize readOrderIds on first load so old orders aren't all highlighted
-        if (this.readOrderIds.size === 0 && this.allOrders.length) {
-          this.allOrders.forEach(o => this.readOrderIds.add(o.id));
-          this.saveReadOrders();
+    this.listRequest = forkJoin({
+      result: this.orderService.searchOrders(page - 1, this.pageSize, filters),
+      counts: this.orderService.getStatusCounts(filters)
+    }).pipe(finalize(() => this.isLoading = false)).subscribe({
+      next: ({ result, counts }) => {
+        // Trang cuối có thể trống sau khi đơn đổi trạng thái.
+        if (!result.content.length && page > 1) {
+          this.loadOrders(Math.max(1, Math.min(page - 1, result.totalPages)), silent);
+          return;
         }
-
-        this.applyLocalFilters();
+        this.orders = result.content.map(order => this.normalizeOrder(order));
+        this.totalOrders = result.totalElements;
+        this.currentPage = page;
+        this.updateTabCounts(counts);
         this.subscribeLoadedBranches();
-        this.updateStats();
-
-        // Keep selectedOrder in sync with refreshed data
-        if (this.selectedOrder) {
-          const fresh = this.allOrders.find(o => o.id === this.selectedOrder!.id);
-          if (fresh) {
-            this.selectedOrder = fresh;
-          }
-        }
       },
       error: (error) => {
         console.error('Load orders failed', error);
-        this.allOrders = [];
-        this.applyLocalFilters();
+        if (silent) {
+          return;
+        }
+        this.orders = [];
+        this.totalOrders = 0;
+        this.updateTabCounts({});
         this.loadError = 'Không tải được danh sách đơn hàng. Vui lòng thử lại.';
         this.toastService.error('Không tải được danh sách đơn hàng');
       }
     });
   }
 
-  toggleView(mode: 'table' | 'kanban'): void {
-    this.viewMode = mode;
+  private updateTabCounts(counts: Partial<Record<OrderStatus, number>>): void {
+    const total = Object.values(counts).reduce((sum, count) => sum + (count || 0), 0);
+    this.tabs.forEach(tab => tab.count = tab.value === 'ALL' ? total : counts[tab.value] || 0);
   }
 
   onTabChange(tab: OrderStatus | 'ALL'): void {
     this.activeTab = tab;
-    this.applyLocalFilters();
+    this.loadOrders(1);
   }
 
   onSearch(event: Event): void {
     this.searchQuery = (event.target as HTMLInputElement).value;
-    this.applyLocalFilters();
-  }
-
-  onFilterChange(filters: any): void {
-    this.searchQuery = (filters?.keyword ?? filters?.search ?? '').toString();
-    this.applyLocalFilters();
+    this.searchChanges.next();
   }
 
   onDateFilterChange(event: Event): void {
     this.selectedDate = (event.target as HTMLInputElement).value;
-    this.applyLocalFilters();
+    this.loadOrders(1);
   }
 
   filterToday(): void {
     this.selectedDate = this.toDateInputValue(new Date());
-    this.applyLocalFilters();
+    this.loadOrders(1);
   }
 
   resetFilters(): void {
     this.searchQuery = '';
     this.selectedDate = '';
     this.activeTab = 'ALL';
-    this.applyLocalFilters();
-  }
-
-  applyLocalFilters(): void {
-    let filtered = this.allOrders;
-
-    const keyword = normalizeSearchText(this.searchQuery.trim());
-    if (keyword) {
-      filtered = filtered.filter(o =>
-        [o.orderCode, o.customerName, o.customerPhone, o.branchName]
-          .filter(Boolean)
-          .some(val => normalizeSearchText(val!).includes(keyword))
-      );
-    }
-
-    if (this.selectedDate) {
-      filtered = filtered.filter(o => this.toDateInputValue(o.createdAt) === this.selectedDate);
-    }
-
-    this.tabs.forEach(tab => {
-      tab.count = tab.value === 'ALL' ? filtered.length : filtered.filter(o => o.status === tab.value).length;
-    });
-    if (this.activeTab !== 'ALL') {
-      filtered = filtered.filter(o => o.status === this.activeTab);
-    }
-
-    this.orders = filtered;
-    this.currentPage = 1;
-    this.updatePaginatedOrders();
-  }
-
-  updatePaginatedOrders(): void {
-    const start = (this.currentPage - 1) * this.pageSize;
-    this.paginatedOrders = this.orders.slice(start, start + this.pageSize);
+    this.loadOrders(1);
   }
 
   goToOrderPage(page: number): void {
     const nextPage = page + 1;
     if (nextPage >= 1 && nextPage <= this.totalPages && nextPage !== this.currentPage) {
-      this.currentPage = nextPage;
-      this.updatePaginatedOrders();
+      this.loadOrders(nextPage);
     }
   }
 
-  nextPage(): void {
-    if (this.currentPage < this.totalPages) {
-      this.currentPage++;
-      this.updatePaginatedOrders();
-    }
-  }
-
-  prevPage(): void {
-    if (this.currentPage > 1) {
-      this.currentPage--;
-      this.updatePaginatedOrders();
-    }
-  }
-
-  private toDateInputValue(value: string | Date | null | undefined): string {
-    if (!value) {
-      return '';
-    }
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return '';
-    }
-
+  private toDateInputValue(date: Date): string {
     const year = date.getFullYear();
     const month = `${date.getMonth() + 1}`.padStart(2, '0');
     const day = `${date.getDate()}`.padStart(2, '0');
@@ -300,21 +257,18 @@ export class OrderListComponent implements OnInit, OnDestroy {
 
     this.orderService.updateOrderStatus(order.id, status, reason, paymentMethod).subscribe({
       next: (updatedOrder) => {
-        const existingOrder = this.allOrders.find(o => o.id === order.id) ?? order;
-        const normalized = this.isOrderPaid(existingOrder)
-          ? this.markOrderAsPaid(this.normalizeOrder(updatedOrder), existingOrder.paymentMethod)
+        const normalized = this.isOrderPaid(order)
+          ? this.markOrderAsPaid(this.normalizeOrder(updatedOrder), order.paymentMethod)
           : this.normalizeOrder(updatedOrder);
-        this.allOrders = this.allOrders.map(o => o.id === order.id ? normalized : o);
-        this.applyLocalFilters();
+        this.loadOrders(this.currentPage, true);
         if (this.selectedOrder?.id === order.id) {
           this.selectedOrder = normalized;
         }
-        this.updateStats();
         this.toastService.success(`Đã cập nhật trạng thái đơn sang ${status}`);
       },
       error: (error) => {
         console.error('Update order status failed', error);
-        this.toastService.error('Không thể cập nhật trạng thái đơn hàng');
+        this.toastService.error(this.apiErrorMessage.resolve(error, 'Không thể cập nhật trạng thái đơn hàng'));
       }
     });
   }
@@ -329,7 +283,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
     if (nextStatus === 'COMPLETED' && this.isCashOnDelivery(order) && !this.isOrderPaid(order)) {
       this.confirmDialog.confirm({
         title: 'Xác nhận đã giao hàng và thu tiền?',
-        message: `Chỉ hoàn tất đơn ${order.orderCode || order.id} sau khi đã thu đủ ${Number(order.totalAmount || 0).toLocaleString('vi-VN')} đ từ khách.`,
+        message: `Chỉ hoàn tất đơn ${order.orderCode || order.id} sau khi đã thu đủ ${Number(order.totalAmount || 0).toLocaleString(APP_LOCALE)} đ từ khách.`,
         confirmText: 'Đã giao và thu đủ tiền',
         cancelText: 'Chưa thu tiền'
       }).subscribe(confirmed => {
@@ -394,11 +348,10 @@ export class OrderListComponent implements OnInit, OnDestroy {
       next: (transaction) => {
         const normalized = this.markOrderAsPaid(order, transaction.paymentMethod || method);
 
-        this.allOrders = this.allOrders.map(o => o.id === order.id ? normalized : o);
-        this.applyLocalFilters();
+        this.loadOrders(this.currentPage, true);
         this.selectedOrder = normalized;
 
-        this.toastService.success(`Đã xác nhận thanh toán ${Number(transaction.amount || normalized.totalAmount || 0).toLocaleString('vi-VN')} đ qua ${this.getPaymentMethodLabel(normalized.paymentMethod)}`);
+        this.toastService.success(`Đã xác nhận thanh toán ${Number(transaction.amount || normalized.totalAmount || 0).toLocaleString(APP_LOCALE)} đ qua ${this.getPaymentMethodLabel(normalized.paymentMethod)}`);
       },
       error: (error) => {
         console.error('Record offline payment failed', error);
@@ -598,7 +551,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
     if (diffMins < 60) return `${diffMins} phút trước`;
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `${diffHours} giờ trước`;
-    return new Date(createdAt).toLocaleDateString('vi-VN');
+    return new Date(createdAt).toLocaleDateString(APP_LOCALE);
   }
 
   copyToClipboard(text: string): void {
@@ -626,7 +579,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
     const itemsHtml = order.items.map(item => `
       <tr>
         <td>${item.name} x${item.quantity}</td>
-        <td style="text-align: right;">${item.totalPrice.toLocaleString('vi-VN')} đ</td>
+        <td style="text-align: right;">${item.totalPrice.toLocaleString(APP_LOCALE)} đ</td>
       </tr>
       ${item.toppings.length ? `
         <tr>
@@ -665,10 +618,10 @@ export class OrderListComponent implements OnInit, OnDestroy {
         </table>
         <div class="divider"></div>
         <table>
-          <tr><td>Tạm tính:</td><td style="text-align: right;">${(order.subtotal || 0).toLocaleString('vi-VN')} đ</td></tr>
-          <tr><td>Giảm giá:</td><td style="text-align: right;">-${(order.discount || 0).toLocaleString('vi-VN')} đ</td></tr>
-          ${order.deliveryFee ? `<tr><td>Phí giao hàng:</td><td style="text-align: right;">${(order.deliveryFee || 0).toLocaleString('vi-VN')} đ</td></tr>` : ''}
-          <tr class="bold"><td>Tổng cộng:</td><td style="text-align: right;">${(order.totalAmount || 0).toLocaleString('vi-VN')} đ</td></tr>
+          <tr><td>Tạm tính:</td><td style="text-align: right;">${(order.subtotal || 0).toLocaleString(APP_LOCALE)} đ</td></tr>
+          <tr><td>Giảm giá:</td><td style="text-align: right;">-${(order.discount || 0).toLocaleString(APP_LOCALE)} đ</td></tr>
+          ${order.deliveryFee ? `<tr><td>Phí giao hàng:</td><td style="text-align: right;">${(order.deliveryFee || 0).toLocaleString(APP_LOCALE)} đ</td></tr>` : ''}
+          <tr class="bold"><td>Tổng cộng:</td><td style="text-align: right;">${(order.totalAmount || 0).toLocaleString(APP_LOCALE)} đ</td></tr>
         </table>
         <div class="divider"></div>
         <div class="center">
@@ -697,7 +650,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
   }
 
   private subscribeLoadedBranches(): void {
-    this.allOrders
+    this.orders
       .map(order => order.branchId)
       .filter((branchId): branchId is string => !!branchId)
       .forEach(branchId => this.subscribeBranchTopic(branchId));
@@ -724,56 +677,20 @@ export class OrderListComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.orderService.getOrderById(incomingId).pipe(
-      catchError(error => {
-        console.warn('[Order realtime] hydrate failed', error);
-        return of({ ...incoming, id: incomingId } as Order);
-      })
-    ).subscribe(order => this.upsertRealtimeOrder(event, order));
-  }
-
-  private upsertRealtimeOrder(event: OrderRealtimeEnvelope, incomingOrder: Order): void {
-    const incomingId = incomingOrder.id || event.orderId || event.targetId;
-    if (!incomingId) {
-      return;
+    if ((event.type || event.eventType) === 'ORDER_CREATED') {
+      this.toastService.success(`Đơn mới ${incoming.orderCode || ''}`.trim());
     }
-
-    const eventType = event.type || event.eventType;
-    const existing = this.allOrders.find(order => order.id === incomingId);
-    const normalized = this.normalizeOrder({ ...(existing ?? {}), ...incomingOrder } as Order);
-
-    this.allOrders = [normalized, ...this.allOrders.filter(order => order.id !== incomingId)];
-
     if (this.selectedOrder?.id === incomingId) {
-      this.selectedOrder = normalized;
+      this.orderService.getOrderById(incomingId).subscribe({
+        next: order => {
+          if (this.selectedOrder?.id === incomingId) {
+            this.selectedOrder = this.normalizeOrder(order);
+          }
+        },
+        error: error => console.warn('[Order realtime] hydrate failed', error)
+      });
     }
-
-    if (!existing && eventType === 'ORDER_CREATED') {
-      this.toastService.success(`Đơn mới ${normalized.orderCode || ''}`.trim());
-    }
-
-    if (normalized.branchId) {
-      this.subscribeBranchTopic(normalized.branchId);
-    }
-
-    this.applyLocalFilters();
-    this.updateStats();
-  }
-
-  private updateStats(): void {
-    // Maintained for backward compatibility structure
-    const pending = this.allOrders.filter(o => o.status === 'PENDING').length;
-    const preparing = this.allOrders.filter(o => o.status === 'PREPARING').length;
-    const revenue = this.allOrders
-      .filter(o => o.status === 'COMPLETED')
-      .reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
-
-    this.stats = [
-      { label: 'Đơn chờ xử lý', value: pending },
-      { label: 'Đang pha chế', value: preparing },
-      { label: 'Doanh thu đơn hoàn tất', value: revenue },
-      { label: 'Tổng đơn hàng', value: this.allOrders.length }
-    ];
+    this.realtimeChanges.next();
   }
 
   private normalizeOrder(order: Order): Order {

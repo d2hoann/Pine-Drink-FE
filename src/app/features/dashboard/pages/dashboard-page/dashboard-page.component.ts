@@ -12,6 +12,8 @@ import {
   TopProductResponse
 } from '../../models/dashboard-analytics.model';
 import { DashboardAnalyticsService } from '../../services/dashboard-analytics.service';
+import { formatCurrency } from '../../../../shared/utils/format-money';
+import { APP_LOCALE } from '../../../../core/constants/app.constants';
 
 interface MetricCard {
   title: string;
@@ -244,9 +246,7 @@ export class DashboardPageComponent implements OnInit {
     this.loadDashboard();
   }
 
-  formatCurrency(value: number): string {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value || 0);
-  }
+  readonly formatCurrency = formatCurrency;
 
   formatCurrencyShort(value: number): string {
     const amount = value || 0;
@@ -263,7 +263,7 @@ export class DashboardPageComponent implements OnInit {
   }
 
   formatNumber(value: number): string {
-    return new Intl.NumberFormat('vi-VN').format(value || 0);
+    return new Intl.NumberFormat(APP_LOCALE).format(value || 0);
   }
 
   getRevenueHeight(item: RevenueTrendResponse): number {
@@ -346,7 +346,7 @@ export class DashboardPageComponent implements OnInit {
   }
 
   private formatDateLabel(date: string): string {
-    return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(new Date(date));
+    return new Intl.DateTimeFormat(APP_LOCALE, { day: '2-digit', month: '2-digit' }).format(new Date(date));
   }
 
   private getRevenueChartCoordinates(): Array<{ x: number; y: number; item: RevenueTrendResponse }> {

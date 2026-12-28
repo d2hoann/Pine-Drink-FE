@@ -239,7 +239,12 @@ export class ChatRealtimeService implements OnDestroy {
 
   private subscribeUserQueue(): void {
     this.userSubscription?.unsubscribe();
-    this.userSubscription = this.client?.subscribe('/user/queue/chat', (message) => this.handleRealtime(message));
+    // Mỗi phiên tạo một hàng đợi riêng trên RabbitMQ, cần tự xóa khi ngắt kết nối.
+    this.userSubscription = this.client?.subscribe(
+      '/user/queue/chat',
+      (message) => this.handleRealtime(message),
+      { durable: 'false', 'auto-delete': 'true' }
+    );
   }
 
   private handleRealtime(message: IMessage): void {

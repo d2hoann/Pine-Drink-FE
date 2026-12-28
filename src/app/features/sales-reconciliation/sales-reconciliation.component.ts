@@ -1,8 +1,13 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Observable, Subject, finalize, takeUntil } from 'rxjs';
 
+import { TABLE_PAGE_SIZES } from '../../core/constants/app.constants';
 import { AccessControlService } from '../../core/services/access-control.service';
+import { ApiErrorMessageService } from '../../core/services/api-error-message.service';
+import { ToastService } from '../../core/services/toast.service';
+import { downloadFile } from '../../shared/utils/download-file';
 import { ConfirmDialogService } from '../../shared/components/confirm-dialog/confirm-dialog.service';
+import { ApiError } from '../../shared/models/api-error.model';
 import { PageResponse } from '../../shared/models/page-response.model';
 import { SharedModule } from '../../shared/shared.module';
 import {
@@ -41,6 +46,7 @@ export class SalesReconciliationComponent implements OnInit, OnDestroy {
   daily: DailyReconciliation | null = null;
   payments: PageResponse<ReconciliationPayment> | null = null;
   history: PageResponse<CashClosing> | null = null;
+  readonly pageSizes = TABLE_PAGE_SIZES;
   paymentPageSize = 20;
   historyPageSize = 20;
   openingCash: number | null = 0;
@@ -50,12 +56,13 @@ export class SalesReconciliationComponent implements OnInit, OnDestroy {
   exporting = false;
   error = '';
   feedback = '';
-  exportQueued = false;
 
   constructor(
     private readonly service: SalesReconciliationService,
     private readonly confirmation: ConfirmDialogService,
-    private readonly accessControl: AccessControlService
+    private readonly accessControl: AccessControlService,
+    private readonly toastService: ToastService,
+    private readonly apiErrorMessage: ApiErrorMessageService
   ) {}
 
   ngOnInit(): void {
@@ -100,7 +107,6 @@ export class SalesReconciliationComponent implements OnInit, OnDestroy {
   reload(): void {
     if (!this.branchId || this.loading) return;
     this.feedback = '';
-    this.exportQueued = false;
     if (this.view === 'history') {
       this.loadHistory(0);
       return;
@@ -131,7 +137,6 @@ export class SalesReconciliationComponent implements OnInit, OnDestroy {
     this.request(this.service.history(this.branchId, this.fromDate, this.toDate, page, this.historyPageSize), rows => {
       this.history = rows;
       this.appliedRange = { branchId: this.branchId, fromDate: this.fromDate, toDate: this.toDate };
-      this.exportQueued = false;
     }, 'Không thể tải lịch sử chốt quỹ.');
   }
 
@@ -208,30 +213,27 @@ export class SalesReconciliationComponent implements OnInit, OnDestroy {
     const fromDate = isHistory ? this.fromDate : this.date;
     const toDate = isHistory ? this.toDate : this.date;
     this.error = '';
-    this.exportQueued = false;
     this.exporting = true;
     this.service.export(this.branchId, fromDate, toDate, format).pipe(
       takeUntil(this.destroyed), finalize(() => (this.exporting = false))
     ).subscribe({
       next: response => {
         if (response.status === 202) {
-          this.exportQueued = true;
+          this.toastService.exportQueued();
         } else if (response.body?.size) {
-          const link = document.createElement('a');
-          const url = URL.createObjectURL(response.body);
-          link.href = url;
-          link.download = `chot-quy-${fromDate}.${format.toLowerCase()}`;
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 0);
+          downloadFile(response.body, `chot-quy-${fromDate}.${format.toLowerCase()}`);
+          this.toastService.success('Đã tải báo cáo xuống');
         }
       },
-      error: async response => {
+      error: async (error: ApiError) => {
+        // Request tải tệp trả lỗi dưới dạng Blob nên phải đọc ra mới có câu báo lỗi.
+        let detail = {};
         try {
-          const body = response.error instanceof Blob ? JSON.parse(await response.error.text()) : response.error;
-          this.error = body?.message || 'Không thể xuất tệp chốt quỹ.';
+          detail = JSON.parse(await error.blob?.text() ?? '{}');
         } catch {
-          this.error = 'Không thể xuất tệp chốt quỹ.';
+          // Nội dung không phải JSON thì dùng câu báo theo mã HTTP.
         }
+        this.error = this.apiErrorMessage.resolve({ ...error, ...detail }, 'Không thể xuất tệp chốt quỹ.');
       }
     });
   }
@@ -255,7 +257,7 @@ export class SalesReconciliationComponent implements OnInit, OnDestroy {
         succeeded = true;
         onSuccess(result);
       },
-      error: response => (this.error = response.error?.message || errorMessage)
+      error: (error: ApiError) => (this.error = this.apiErrorMessage.resolve(error, errorMessage))
     });
   }
 

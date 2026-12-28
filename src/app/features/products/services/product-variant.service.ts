@@ -12,6 +12,7 @@ import {
   ProductVariantSummary,
   ProductVariantUpdateRequest
 } from '../models/product-variant.model';
+import { SKIP_LOADING } from '../../../core/constants/app.constants';
 
 @Injectable({ providedIn: 'root' })
 export class ProductVariantService {
@@ -29,7 +30,7 @@ export class ProductVariantService {
     return this.http
       .get<BaseResponse<PageResponse<ProductVariantSummary>>>(this.variantsUrl(productId), {
         params,
-        headers: { 'X-Skip-Loading': 'true' }
+        headers: SKIP_LOADING
       })
       .pipe(map((response) => this.normalizeSummaryPage(response.data, page, size)));
   }
@@ -38,7 +39,7 @@ export class ProductVariantService {
     if (!this.variantCache.has(productId)) {
       const request$ = this.http
         .get<BaseResponse<ProductVariantSummary[]>>(`${this.variantsUrl(productId)}/active`, {
-          headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
+          headers: showPageLoading ? undefined : SKIP_LOADING
         })
         .pipe(
           map((response) => (response.data || []).map((variant) => this.normalizeVariantSummary(variant))),

@@ -9,6 +9,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { AccessControlService } from '../../core/services/access-control.service';
 import { HR_PAGES, HR_ROOT } from '../../features/attendance-payroll/hr-navigation';
 import { AuthUser } from '../../shared/models/user.model';
+import { ADMIN_ROLES, STAFF_ROLES } from '../../core/constants/app.constants';
 
 interface NavItem {
   label: string;
@@ -42,7 +43,7 @@ export class AdminLayoutComponent implements AfterViewInit {
       title: 'Tổng quan',
       items: [
         { label: 'Bảng giao hàng', icon: 'local_shipping', route: '/admin/dashboard', roles: ['DELIVERY'] },
-        { label: 'Bảng điều khiển', icon: 'dashboard', route: '/admin/dashboard', roles: ['ADMIN', 'MANAGER'] }
+        { label: 'Bảng điều khiển', icon: 'dashboard', route: '/admin/dashboard', roles: ADMIN_ROLES }
       ]
     },
     {
@@ -50,30 +51,20 @@ export class AdminLayoutComponent implements AfterViewInit {
       title: 'Vận hành',
       icon: 'storefront',
       items: [
-        { label: 'Đơn hàng', icon: 'receipt_long', route: '/admin/orders', roles: ['ADMIN', 'MANAGER', 'DELIVERY'] },
-        { label: 'Trò chuyện trực tuyến', icon: 'forum', route: '/admin/chat-realtime', roles: ['ADMIN', 'MANAGER', 'DELIVERY'] },
+        { label: 'Đơn hàng', icon: 'receipt_long', route: '/admin/orders', roles: STAFF_ROLES },
+        { label: 'Trò chuyện trực tuyến', icon: 'forum', route: '/admin/chat-realtime', roles: STAFF_ROLES },
         { label: 'Chi nhánh', icon: 'storefront', route: '/admin/branches', permission: 'BRANCH_VIEW' }
       ]
     },
-    {
-      id: 'hr',
-      title: 'Nhân sự và tiền lương',
-      icon: 'badge',
-      items: Object.values(HR_PAGES).map(item => ({
-        label: item.label,
-        icon: item.icon,
-        permissions: item.permissions,
-        route: HR_ROOT + '/' + item.path,
-        keepHrContext: true
-      }))
-    },
+    { id: 'attendance', title: 'Chấm công', icon: 'calendar_month', items: this.hrItems('attendance') },
+    { id: 'payroll', title: 'Tiền lương', icon: 'payments', items: this.hrItems('payroll') },
     {
       id: 'menu',
       title: 'Thực đơn',
       icon: 'restaurant_menu',
       items: [
-        { label: 'Sản phẩm', icon: 'local_cafe', route: '/admin/products', roles: ['ADMIN', 'MANAGER'] },
-        { label: 'Danh mục sản phẩm', icon: 'category', route: '/admin/categories', roles: ['ADMIN', 'MANAGER'] }
+        { label: 'Sản phẩm', icon: 'local_cafe', route: '/admin/products', roles: ADMIN_ROLES },
+        { label: 'Danh mục sản phẩm', icon: 'category', route: '/admin/categories', roles: ADMIN_ROLES }
       ]
     },
     {
@@ -81,10 +72,10 @@ export class AdminLayoutComponent implements AfterViewInit {
       title: 'Cấu hình sản phẩm',
       icon: 'tune',
       items: [
-        { label: 'Biến thể sản phẩm', icon: 'tune', route: '/admin/products/variants', roles: ['ADMIN', 'MANAGER'] },
-        { label: 'Tồn kho theo ngày', icon: 'inventory_2', route: '/admin/products/daily-stocks', roles: ['ADMIN', 'MANAGER'] },
-        { label: 'Phần thêm theo sản phẩm', icon: 'icecream', route: '/admin/products/toppings', roles: ['ADMIN', 'MANAGER'] },
-        { label: 'Danh mục phần thêm', icon: 'bakery_dining', route: '/admin/toppings', roles: ['ADMIN', 'MANAGER'] }
+        { label: 'Biến thể sản phẩm', icon: 'tune', route: '/admin/products/variants', roles: ADMIN_ROLES },
+        { label: 'Tồn kho theo ngày', icon: 'inventory_2', route: '/admin/products/daily-stocks', roles: ADMIN_ROLES },
+        { label: 'Phần thêm theo sản phẩm', icon: 'icecream', route: '/admin/products/toppings', roles: ADMIN_ROLES },
+        { label: 'Danh mục phần thêm', icon: 'bakery_dining', route: '/admin/toppings', roles: ADMIN_ROLES }
       ]
     },
     {
@@ -92,7 +83,7 @@ export class AdminLayoutComponent implements AfterViewInit {
       title: 'Người dùng và quyền',
       icon: 'manage_accounts',
       items: [
-        { label: 'Khách hàng', icon: 'groups', route: '/admin/customers', roles: ['ADMIN', 'MANAGER'] },
+        { label: 'Khách hàng', icon: 'groups', route: '/admin/customers', roles: ADMIN_ROLES },
         { label: 'Tài khoản', icon: 'admin_panel_settings', route: '/admin/accounts', permission: 'ACCOUNT_VIEW' },
         { label: 'Phân quyền', icon: 'verified_user', route: '/admin/permissions', permission: 'ROLE_PERMISSION_VIEW' }
       ]
@@ -100,11 +91,21 @@ export class AdminLayoutComponent implements AfterViewInit {
     {
       id: 'business',
       title: 'Kinh doanh',
+      icon: 'point_of_sale',
+      items: [
+        { label: 'Mã giảm giá', icon: 'confirmation_number', route: '/admin/vouchers', roles: ADMIN_ROLES },
+        { label: 'Đối soát và chốt quỹ', icon: 'point_of_sale', route: '/admin/sales-reconciliation', permission: 'RECONCILIATION_VIEW' }
+      ]
+    },
+    {
+      id: 'reports',
+      title: 'Quản lý báo cáo',
       icon: 'monitoring',
       items: [
-        { label: 'Mã giảm giá', icon: 'confirmation_number', route: '/admin/vouchers', roles: ['ADMIN', 'MANAGER'] },
-        { label: 'Đối soát và chốt quỹ', icon: 'point_of_sale', route: '/admin/sales-reconciliation', permission: 'RECONCILIATION_VIEW' },
-        { label: 'Báo cáo bán hàng', icon: 'monitoring', route: '/admin/reports', permission: 'REPORT_VIEW' },
+        { label: 'Báo cáo bán hàng', icon: 'receipt_long', route: '/admin/reports/sales', permission: 'REPORT_VIEW' },
+        { label: 'Doanh thu theo chi nhánh', icon: 'storefront', route: '/admin/reports/revenue', permission: 'REPORT_VIEW' },
+        { label: 'Sản phẩm bán chạy', icon: 'trending_up', route: '/admin/reports/best-sellers', permission: 'REPORT_VIEW' },
+        { label: 'Báo cáo sản phẩm', icon: 'local_cafe', route: '/admin/reports/products', permission: 'REPORT_VIEW' },
         { label: 'Tiến trình báo cáo', icon: 'schedule', route: '/admin/reports/processes', permission: 'REPORT_VIEW' }
       ]
     }
@@ -148,7 +149,7 @@ export class AdminLayoutComponent implements AfterViewInit {
   }
 
   get isDeliveryOnly(): boolean {
-    return this.accessControl.hasAnyRole(['DELIVERY']) && !this.accessControl.hasAnyRole(['ADMIN', 'MANAGER']);
+    return this.accessControl.hasAnyRole(['DELIVERY']) && !this.accessControl.hasAnyRole(ADMIN_ROLES);
   }
 
   getAvatarUrl(): string {
@@ -198,6 +199,18 @@ export class AdminLayoutComponent implements AfterViewInit {
     this.activeRoute = active?.route;
     this.activeSectionId = active?.section.id ?? null;
     this.expandedSectionId = active?.section.icon ? active.section.id : null;
+  }
+
+  private hrItems(module: string): NavItem[] {
+    return Object.values(HR_PAGES)
+      .filter(page => page.module === module)
+      .map(page => ({
+        label: page.label,
+        icon: page.icon,
+        permissions: page.permissions,
+        route: HR_ROOT + '/' + page.path,
+        keepHrContext: true
+      }));
   }
 
   hrContextParams(targetRoute: string) {

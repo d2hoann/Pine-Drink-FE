@@ -6,6 +6,8 @@ import { ToastService } from 'src/app/core/services/toast.service';
 import { VoucherResponse } from '../../../vouchers/models/voucher.model';
 import { VoucherService } from '../../../vouchers/services/voucher.service';
 import { VoucherFilter } from '../../models/promotion.model';
+import { formatPrice } from '../../../../shared/utils/format-money';
+import { APP_LOCALE, SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-promotions',
@@ -59,7 +61,7 @@ export class PromotionsComponent implements OnInit, OnChanges, OnDestroy {
   loadVouchers(): void {
     this.loading = true;
     this.errorMessage = '';
-    const branchId = this.branchId || sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = this.branchId || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     this.hasBranch = !!branchId;
     if (!branchId) {
       this.loading = false;
@@ -138,13 +140,11 @@ export class PromotionsComponent implements OnInit, OnChanges, OnDestroy {
     }).catch(() => this.toast.error('Hãy chọn và sao chép mã trên thẻ ưu đãi.'));
   }
 
-  formatPrice(price?: number | null): string {
-    return new Intl.NumberFormat('vi-VN').format(price || 0) + 'đ';
-  }
+  readonly formatPrice = formatPrice;
 
   formatDate(dateString: string): string {
     const date = new Date(dateString);
-    return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    return date.toLocaleDateString(APP_LOCALE, { day: '2-digit', month: '2-digit' });
   }
 
   getDiscountText(voucher: VoucherResponse): string {

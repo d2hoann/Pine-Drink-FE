@@ -1,0 +1,149 @@
+<section class="ui-page">
+  <app-card [flush]="true">
+    <app-page-header [title]="title"></app-page-header>
+    <form toolbar [formGroup]="filterForm" (ngSubmit)="applyFilter()" class="ui-toolbar ui-toolbar--fields report-filters">
+      <div class="ui-field">
+        <label for="statisticsBranch">Chi nhánh</label>
+        <app-combobox inputId="statisticsBranch" formControlName="branchId" label="Chi nhánh" placeholder="Tất cả chi nhánh">
+          <ng-template comboOption value="" label="Tất cả chi nhánh"></ng-template>
+          <ng-template comboOption *ngFor="let branch of branches" [value]="branch.id" [label]="branch.code + ' - ' + branch.name"></ng-template>
+        </app-combobox>
+      </div>
+
+      <div class="ui-field">
+        <label for="statisticsFromDate">Từ ngày <span>*</span></label>
+        <input id="statisticsFromDate" class="ui-input" type="date" formControlName="fromDate" [max]="filterForm.value.toDate || today">
+      </div>
+
+      <div class="ui-field">
+        <label for="statisticsToDate">Đến ngày <span>*</span></label>
+        <input id="statisticsToDate" class="ui-input" type="date" formControlName="toDate" [min]="filterForm.value.fromDate" [max]="today">
+      </div>
+
+      <div class="ui-field" *ngIf="kind === 'revenue'">
+        <label for="statisticsGroup">Gộp theo</label>
+        <app-combobox inputId="statisticsGroup" formControlName="groupBy" label="Gộp theo" placeholder="Gộp theo">
+          <ng-template comboOption value="DAY" label="Ngày"></ng-template>
+          <ng-template comboOption value="MONTH" label="Tháng"></ng-template>
+        </app-combobox>
+      </div>
+
+      <ng-container *ngIf="kind === 'best-sellers'">
+        <div class="ui-field">
+          <label for="statisticsSort">Xếp hạng theo</label>
+          <app-combobox inputId="statisticsSort" formControlName="sortBy" label="Xếp hạng theo" placeholder="Xếp hạng theo">
+            <ng-template comboOption value="QUANTITY" label="Số lượng bán"></ng-template>
+            <ng-template comboOption value="REVENUE" label="Tiền hàng"></ng-template>
+          </app-combobox>
+        </div>
+        <div class="ui-field">
+          <label for="statisticsLimit">Số sản phẩm</label>
+          <app-combobox inputId="statisticsLimit" formControlName="limit" label="Số sản phẩm" placeholder="Số sản phẩm">
+            <ng-template comboOption *ngFor="let limit of [10, 20, 50, 100]" [value]="limit" [label]="'Top ' + limit"></ng-template>
+          </app-combobox>
+        </div>
+      </ng-container>
+
+      <div class="filter-actions">
+        <button appAdminAction="reset" type="button" (click)="resetFilter()" title="Đặt lại bộ lọc">Đặt lại</button>
+        <button appAdminAction="filter" type="submit" [disabled]="isLoading" title="Xem báo cáo">Xem báo cáo</button>
+      </div>
+    </form>
+
+    <p class="ui-summary" *ngIf="revenue">
+      Số đơn: {{ revenue.total.orders | number }} · Tiền hàng: {{ revenue.total.goodsAmount | number:'1.0-0' }} đ ·
+      Giảm giá: {{ revenue.total.discountAmount | number:'1.0-0' }} đ · Phí giao: {{ revenue.total.deliveryFee | number:'1.0-0' }} đ ·
+      <strong>Doanh thu: {{ revenue.total.revenue | number:'1.0-0' }} đ</strong>
+    </p>
+    <p class="ui-summary" *ngIf="bestSellers">
+      Tổng số lượng bán: {{ bestSellers.totalQuantity | number }} · <strong>Tổng tiền hàng: {{ bestSellers.totalRevenue | number:'1.0-0' }} đ</strong>
+    </p>
+
+    <section class="ui-toolbar report-export" *ngIf="canCreateReport">
+      <div class="report-actions" role="group" aria-label="Định dạng báo cáo">
+        <button type="button" class="ui-btn" [class.ui-btn--primary]="selectedFormat === 'PDF'" [attr.aria-pressed]="selectedFormat === 'PDF'"
+          [disabled]="isExporting" (click)="selectedFormat = 'PDF'" title="PDF">PDF</button>
+        <button type="button" class="ui-btn" [class.ui-btn--primary]="selectedFormat === 'XLSX'" [attr.aria-pressed]="selectedFormat === 'XLSX'"
+          [disabled]="isExporting" (click)="selectedFormat = 'XLSX'" title="Excel">Excel</button>
+      </div>
+      <button appAdminAction="export" type="button" [disabled]="isExporting || isLoading || !rowCount" (click)="exportReport()" title="Kết xuất báo cáo">{{ isExporting ? 'Đang kết xuất…' : 'Kết xuất' }}</button>
+    </section>
+
+    <div class="ui-summary" role="status" *ngIf="isLoading">Đang tải dữ liệu...</div>
+
+    <div class="ui-alert--error" role="alert" *ngIf="loadError">
+      <span class="material-symbols-outlined" aria-hidden="true">error_outline</span>
+      <strong>{{ loadError }}</strong>
+    </div>
+
+    <div class="ui-table-wrap" *ngIf="!isLoading && revenue?.rows?.length">
+      <table class="ui-table report-table--compact">
+        <thead>
+          <tr>
+            <th>{{ applied?.groupBy === 'MONTH' ? 'Tháng' : 'Ngày' }}</th>
+            <th>Chi nhánh</th>
+            <th class="ui-td--numeric">Số đơn</th>
+            <th class="ui-td--numeric">Tiền hàng</th>
+            <th class="ui-td--numeric">Giảm giá</th>
+            <th class="ui-td--numeric">Phí giao</th>
+            <th class="ui-td--numeric">Doanh thu</th>
+            <th class="ui-td--numeric">TB mỗi đơn</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of revenueRows">
+            <td>{{ row.period }}</td>
+            <td><strong>{{ row.branchCode }}</strong><small>{{ row.branchName }}</small></td>
+            <td class="ui-td--numeric">{{ row.orders | number }}</td>
+            <td class="ui-td--numeric">{{ row.goodsAmount | number:'1.0-0' }}</td>
+            <td class="ui-td--numeric">{{ row.discountAmount | number:'1.0-0' }}</td>
+            <td class="ui-td--numeric">{{ row.deliveryFee | number:'1.0-0' }}</td>
+            <td class="ui-td--numeric"><strong>{{ row.revenue | number:'1.0-0' }}</strong></td>
+            <td class="ui-td--numeric">{{ row.averageOrderValue | number:'1.0-0' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ui-table-wrap" *ngIf="!isLoading && bestSellers?.rows?.length">
+      <table class="ui-table report-table--compact">
+        <thead>
+          <tr>
+            <th>Hạng</th>
+            <th>Sản phẩm</th>
+            <th>Danh mục</th>
+            <th class="ui-td--numeric">Số đơn</th>
+            <th class="ui-td--numeric">Số lượng</th>
+            <th class="ui-td--numeric">Tiền hàng</th>
+            <th class="ui-td--numeric">Tỷ trọng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of bestSellerRows">
+            <td>{{ row.rank }}</td>
+            <td><strong>{{ row.productName }}</strong><small>{{ row.productCode }}</small></td>
+            <td>{{ row.categoryName || '—' }}</td>
+            <td class="ui-td--numeric">{{ row.orders | number }}</td>
+            <td class="ui-td--numeric">{{ row.quantity | number }}</td>
+            <td class="ui-td--numeric">{{ row.revenue | number:'1.0-0' }}</td>
+            <td class="ui-td--numeric">{{ row.revenueShare | number:'1.1-1' }}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-empty-state *ngIf="!isLoading && !loadError && !rowCount" icon="monitoring" title="Chưa có đơn hoàn tất" description="Hãy thay đổi chi nhánh hoặc khoảng ngày."></app-empty-state>
+
+    <app-admin-pagination
+      *ngIf="!isLoading && rowCount > 0"
+      [page]="page"
+      [totalPages]="totalPages"
+      [totalItems]="rowCount"
+      [pageSize]="size"
+      [pageSizeOptions]="pageSizes"
+      itemLabel="dòng"
+      (pageChange)="page = $event"
+      (pageSizeChange)="changePageSize($event)">
+    </app-admin-pagination>
+  </app-card>
+</section>

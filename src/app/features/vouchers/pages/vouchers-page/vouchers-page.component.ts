@@ -8,6 +8,7 @@ import { Branch } from '../../../branches/models/branch.model';
 import { BranchService } from '../../../branches/services/branch.service';
 import { VoucherPayload, VoucherResponse } from '../../models/voucher.model';
 import { VoucherService } from '../../services/voucher.service';
+import { APP_LOCALE, CARD_PAGE_SIZES, REQUIRED_FIELDS_MESSAGE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-vouchers-page',
@@ -29,7 +30,7 @@ export class VouchersPageComponent implements OnInit {
   discountType = '';
   page = 0;
   size = 12;
-  readonly pageSizeOptions = [6, 12, 24, 48];
+  readonly pageSizeOptions = CARD_PAGE_SIZES;
   totalPages = 0;
   totalElements = 0;
 
@@ -134,7 +135,7 @@ export class VouchersPageComponent implements OnInit {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toast.error('Vui lòng điền đầy đủ thông tin bắt buộc.');
+      this.toast.error(REQUIRED_FIELDS_MESSAGE);
       return;
     }
 
@@ -202,7 +203,7 @@ export class VouchersPageComponent implements OnInit {
   formatDiscount(voucher: VoucherResponse): string {
     return voucher.discountType === 'PERCENTAGE'
       ? `${voucher.discountValue}%`
-      : `${Number(voucher.discountValue).toLocaleString('vi-VN')}đ`;
+      : `${Number(voucher.discountValue).toLocaleString(APP_LOCALE)}đ`;
   }
 
   clearBranchScope(): void {

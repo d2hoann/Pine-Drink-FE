@@ -88,6 +88,7 @@ export class ApiErrorMessageService {
     TOPPING_005: 'Phần thêm của sản phẩm đã tồn tại.',
     TOPPING_006: 'Phần thêm của sản phẩm đã ngừng hoạt động.',
     TOPPING_007: 'Phần thêm này không thuộc sản phẩm đã chọn.',
+    TOPPING_008: 'Phần thêm hiện không bán tại chi nhánh đã chọn.',
     PRODUCT_001: 'Không tìm thấy sản phẩm.',
     PRODUCT_002: 'Mã sản phẩm đã tồn tại.',
     PRODUCT_003: 'Không tìm thấy phạm vi sản phẩm.',
@@ -98,6 +99,7 @@ export class ApiErrorMessageService {
     PRODUCT_008: 'Mã biến thể sản phẩm đã tồn tại.',
     PRODUCT_009: 'Biến thể sản phẩm đã ngừng hoạt động.',
     PRODUCT_010: 'Biến thể này không thuộc sản phẩm đã chọn.',
+    PRODUCT_011: 'Sản phẩm hiện không bán tại chi nhánh đã chọn.',
     DAILY_STOCK_001: 'Không tìm thấy tồn kho trong ngày.',
     DAILY_STOCK_002: 'Số lượng tồn trong ngày không hợp lệ.',
     DAILY_STOCK_003: 'Số lượng tồn trong ngày không đủ.',
@@ -105,6 +107,7 @@ export class ApiErrorMessageService {
     ORDER_001: 'Không tìm thấy đơn hàng.',
     ORDER_002: 'Đơn hàng đã hết hạn và bị tự động từ chối.',
     ORDER_003: 'Đơn hàng không còn ở trạng thái chờ xác nhận.',
+    ORDER_004: 'Giá món vừa thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt.',
     PAYMENT_001: 'Cổng thanh toán đang tạm thời không khả dụng.',
     VOUCHER_001: 'Không tìm thấy voucher.',
     VOUCHER_002: 'Mã giảm giá đã tồn tại.',
@@ -149,7 +152,8 @@ export class ApiErrorMessageService {
         errors: payload.errors ?? undefined,
         retryAfter: payload.retryAfter ?? undefined,
         traceId: payload.traceId ?? undefined,
-        timestamp: payload.timestamp ?? undefined
+        timestamp: payload.timestamp ?? undefined,
+        blob: error.error instanceof Blob ? error.error : undefined
       };
     }
     if (this.isApiError(error)) return { ...error, fieldErrors: error.fieldErrors ?? error.errors ?? [] };

@@ -54,7 +54,10 @@ export const API_ENDPOINTS = {
     jobDetail: (id: string) => `/reports/jobs/${id}`,
     jobDownload: (id: string) => `/reports/jobs/${id}/download`,
     options: '/reports/jobs/options',
-    salesDetail: '/reports/sales-detail'
+    salesDetail: '/reports/sales-detail',
+    products: '/reports/products',
+    revenue: '/reports/revenue',
+    'best-sellers': '/reports/best-sellers'
   },
   salesReconciliation: '/sales-reconciliation',
   dashboard: {

@@ -4,7 +4,6 @@ export interface SizeOption {
   id: string;
   label: string;
   priceModifier: number;
-  finalPrice?: number;
   variant?: ProductVariant;
 }
 

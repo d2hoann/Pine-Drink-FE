@@ -13,8 +13,10 @@
   font-size: var(--ui-fs-sm);
 }
 
+.admin-pagination.is-compact { justify-content: flex-end; padding: 0; border: 0; background: transparent; }
+
 .admin-pagination__actions, .admin-pagination__size { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.admin-pagination__size app-combobox { width: 76px; }
+.admin-pagination__size app-combobox { width: 76px; --admin-combobox-height: 28px; }
 .admin-pagination__actions button {
   display: grid;
   place-items: center;

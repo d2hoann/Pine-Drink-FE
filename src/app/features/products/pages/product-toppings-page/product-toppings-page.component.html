@@ -37,18 +37,11 @@
       Không tải được danh sách sản phẩm.
     </div>
 
-    <div class="pt-empty" *ngIf="!loading && selectedProductId && !productToppings.length">
-      <span class="material-symbols-outlined">icecream</span>
-      <strong>Sản phẩm chưa có phần thêm</strong>
-      <p>Thêm phần đang bán từ danh mục để khách có thêm lựa chọn.</p>
+    <app-empty-state *ngIf="!loading && selectedProductId && !productToppings.length" icon="icecream" title="Sản phẩm chưa có phần thêm" description="Thêm phần đang bán từ danh mục để khách có thêm lựa chọn.">
       <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Gắn phần thêm">Gắn phần thêm</button>
-    </div>
+    </app-empty-state>
 
-    <div class="pt-empty" *ngIf="productPicker.emptyCatalog">
-      <span class="material-symbols-outlined">local_cafe</span>
-      <strong>Chưa có sản phẩm</strong>
-      <p>Cần tạo sản phẩm trước khi cấu hình phần thêm.</p>
-    </div>
+    <app-empty-state *ngIf="productPicker.emptyCatalog" icon="local_cafe" title="Chưa có sản phẩm" description="Cần tạo sản phẩm trước khi cấu hình phần thêm."></app-empty-state>
 
     <div class="topping-links-table" *ngIf="visibleProductToppings.length">
       <div class="ui-table-wrap">

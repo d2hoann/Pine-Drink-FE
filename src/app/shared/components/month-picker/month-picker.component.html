@@ -1,0 +1,25 @@
+<div (keydown.escape)="onEscape($event)" (focusout)="onFocusOut($event)">
+  <button #field type="button" class="month-field" [id]="inputId" [disabled]="isDisabled" aria-haspopup="dialog"
+    [attr.aria-expanded]="open" [attr.aria-label]="label + ': ' + (displayValue || 'chưa chọn')" (click)="toggle()">
+    <span [class.month-placeholder]="!value">{{ displayValue || placeholder }}</span>
+    <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+  </button>
+
+  <div #popup popover="manual" class="month-popup" hidden role="dialog" [attr.aria-label]="label" (click)="$event.preventDefault()">
+    <div class="month-year">
+      <button type="button" title="Năm trước" aria-label="Năm trước" [disabled]="!canShowYear(year - 1)" (click)="year = year - 1">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+      </button>
+      <strong aria-live="polite">Năm {{ year }}</strong>
+      <button type="button" title="Năm sau" aria-label="Năm sau" [disabled]="!canShowYear(year + 1)" (click)="year = year + 1">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </button>
+    </div>
+    <div class="month-grid">
+      <button *ngFor="let month of months" type="button" [class.is-selected]="monthValue(month) === value"
+        [attr.aria-pressed]="monthValue(month) === value" [disabled]="!isAllowed(monthValue(month))"
+        (click)="select(monthValue(month))">Tháng {{ month }}</button>
+    </div>
+    <button *ngIf="clearable && value" type="button" class="month-clear" (click)="select('')">Bỏ chọn</button>
+  </div>
+</div>

@@ -14,6 +14,7 @@ export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
+  refreshToken?: string | null;
 }
 
 export interface SetPasswordRequest {

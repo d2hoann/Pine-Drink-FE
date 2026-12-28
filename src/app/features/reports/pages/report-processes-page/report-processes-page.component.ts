@@ -4,8 +4,10 @@ import { Subscription, finalize, timer } from 'rxjs';
 
 import { AccessControlService } from '../../../../core/services/access-control.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { downloadFile } from '../../../../shared/utils/download-file';
 import { ReportJobFilters, ReportJobResponse, ReportJobStatsResponse } from '../../models/report.model';
 import { ReportService } from '../../services/report.service';
+import { APP_LOCALE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-report-processes-page',
@@ -100,7 +102,7 @@ export class ReportProcessesPageComponent implements OnInit, OnDestroy {
             SALES_DETAIL: 'bang-ke-chi-tiet-ban-hang',
             CASH_CLOSING: 'chot-quy'
           } as Record<string, string>)[job.reportType] || 'danh-muc-san-pham';
-          this.saveBlob(blob, `${prefix}-${job.id}.${job.fileFormat.toLowerCase()}`);
+          downloadFile(blob, `${prefix}-${job.id}.${job.fileFormat.toLowerCase()}`);
         },
         error: () => this.toastService.error('Không thể tải tệp báo cáo')
       });
@@ -147,14 +149,14 @@ export class ReportProcessesPageComponent implements OnInit, OnDestroy {
 
   reportTypeLabel(type: string): string {
     return ({
-      SALES_DETAIL: 'Bảng kê chi tiết bán hàng',
+      SALES_DETAIL: 'Báo cáo bán hàng',
       CASH_CLOSING: 'Biên bản chốt quỹ',
-      PRODUCT_CATALOG: 'Danh mục sản phẩm'
+      PRODUCT_CATALOG: 'Báo cáo sản phẩm'
     } as Record<string, string>)[type] || type;
   }
 
   formatDate(value?: string | null): string {
-    return value ? new Date(value).toLocaleString('vi-VN') : '—';
+    return value ? new Date(value).toLocaleString(APP_LOCALE) : '—';
   }
 
   private loadHistory(page: number, silent = false): void {
@@ -182,14 +184,5 @@ export class ReportProcessesPageComponent implements OnInit, OnDestroy {
     this.reportService.getJobStats().subscribe({
       next: (stats) => (this.stats = stats)
     });
-  }
-
-  private saveBlob(blob: Blob, filename: string): void {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 }

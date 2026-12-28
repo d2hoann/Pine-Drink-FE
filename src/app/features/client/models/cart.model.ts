@@ -23,6 +23,9 @@ export interface CartItem {
   unitPrice: number;
   toppingAmount: number;
   totalPrice: number;
+  /** Chi nhánh còn bán món này hay không. */
+  available?: boolean;
+  unavailableReason?: string | null;
   toppings: CartItemTopping[];
 }
 

@@ -9,6 +9,7 @@ import { ApiErrorMessageService } from '../services/api-error-message.service';
 import { LoadingService } from '../services/loading.service';
 import { ToastService } from '../services/toast.service';
 import { TokenService } from '../services/token.service';
+import { SKIP_ERROR_TOAST_HEADER, SKIP_LOADING_HEADER } from '../constants/app.constants';
 
 @Injectable()
 export class ErrorInterceptor implements HttpInterceptor {
@@ -36,12 +37,12 @@ export class ErrorInterceptor implements HttpInterceptor {
   ) {}
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
-    const skipLoading = request.headers.has('X-Skip-Loading');
-    const skipErrorToast = request.headers.has('X-Skip-Error-Toast');
+    const skipLoading = request.headers.has(SKIP_LOADING_HEADER);
+    const skipErrorToast = request.headers.has(SKIP_ERROR_TOAST_HEADER);
     const handledRequest = request.clone({
       headers: request.headers
-        .delete('X-Skip-Loading')
-        .delete('X-Skip-Error-Toast')
+        .delete(SKIP_LOADING_HEADER)
+        .delete(SKIP_ERROR_TOAST_HEADER)
     });
 
     if (!skipLoading) {

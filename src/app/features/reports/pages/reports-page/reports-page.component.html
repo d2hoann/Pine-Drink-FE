@@ -1,6 +1,6 @@
 <section class="ui-page">
   <app-card [flush]="true">
-    <app-page-header title="Bảng kê chi tiết bán hàng">
+    <app-page-header title="Báo cáo bán hàng">
       <a actions class="ui-btn ui-btn--default" routerLink="/admin/reports/processes" title="Tiến trình xuất báo cáo">
         <span class="material-symbols-outlined">schedule</span>
       Tiến trình xuất báo cáo
@@ -37,15 +37,10 @@
     </form>
 
     <p class="ui-summary" *ngIf="!previewError">
-  Số dòng: {{ totalElements | number }} · Tổng tiền hàng: {{ reportTotal | number }} đ · Khoảng báo cáo: {{ filterForm.value.fromDate | date:"dd/MM/yyyy" }} – {{ filterForm.value.toDate | date:"dd/MM/yyyy" }}
+  Số dòng: {{ totalElements | number }} · Tổng tiền hàng: {{ reportTotal | number }} đ<ng-container *ngIf="rows[0]?.netTotal != null"> · Giảm giá: {{ rows[0].discountTotal | number }} đ · Phí giao: {{ rows[0].deliveryTotal | number }} đ · Thực thu: {{ rows[0].netTotal | number }} đ</ng-container> · Khoảng báo cáo: {{ filterForm.value.fromDate | date:"dd/MM/yyyy" }} – {{ filterForm.value.toDate | date:"dd/MM/yyyy" }}
     </p>
 
     <section class="ui-toolbar report-export" *ngIf="canCreateReport">
-      <div *ngIf="exportQueued">
-        <p *ngIf="exportQueued" role="status">
-        Báo cáo đã vào hàng đợi. <a routerLink="/admin/reports/processes">Xem tiến trình</a>
-        </p>
-      </div>
       <div class="report-actions">
         <div class="report-actions" role="group" aria-label="Định dạng báo cáo">
           <button type="button" class="ui-btn" [class.ui-btn--primary]="selectedFormat === 'PDF'" [attr.aria-pressed]="selectedFormat === 'PDF'"
@@ -107,7 +102,7 @@
       [totalPages]="totalPages"
       [totalItems]="totalElements"
       [pageSize]="size"
-      [pageSizeOptions]="[10, 20, 50, 100]"
+      [pageSizeOptions]="pageSizes"
       itemLabel="dòng"
       [disabled]="isLoadingPreview"
       (pageChange)="goToPage($event)"

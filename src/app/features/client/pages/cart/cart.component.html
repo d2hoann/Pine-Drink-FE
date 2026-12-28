@@ -68,7 +68,7 @@
             <div class="item-details">
               <div class="title-row">
                 <h3>{{ item.productName }}</h3>
-                <span *ngIf="isItemOutOfStock(item)" class="out-of-stock-badge">Hết hàng / Quá SL</span>
+                <span *ngIf="isItemOutOfStock(item)" class="out-of-stock-badge">{{ item.unavailableReason || 'Hết hàng / Quá SL' }}</span>
               </div>
               <div class="item-options">
                 <span *ngIf="item.variantName" class="option-tag size-variant">{{ item.variantName }}</span>
@@ -92,7 +92,7 @@
                 <button 
                   type="button" 
                   (click)="updateQuantity(item, -1)"
-                  [disabled]="item.quantity <= 1"
+                  [disabled]="item.quantity <= 1 || !!updatingItemId"
                   aria-label="Giảm số lượng"
                 >
                   <span class="material-symbols-outlined">remove</span>
@@ -101,7 +101,7 @@
                 <button 
                   type="button" 
                   (click)="updateQuantity(item, 1)" 
-                  [disabled]="isItemOutOfStock(item)"
+                  [disabled]="isItemOutOfStock(item) || !!updatingItemId"
                   aria-label="Tăng số lượng"
                 >
                   <span class="material-symbols-outlined">add</span>
@@ -360,7 +360,7 @@
           </div>
         </div>
 
-        <button class="checkout-button" (click)="proceedToCheckout()" [disabled]="checkingOut || !!deliveryError || hasOutOfStockItems">
+        <button class="checkout-button" (click)="proceedToCheckout()" [disabled]="checkingOut || !!updatingItemId || !!deliveryError || hasOutOfStockItems">
           <span *ngIf="checkingOut" class="inline-spinner"></span>
           <span>{{ checkingOut ? 'Đang tạo đơn...' : (hasOutOfStockItems ? 'Có sản phẩm hết hàng' : 'Xác nhận đặt hàng') }}</span>
         </button>

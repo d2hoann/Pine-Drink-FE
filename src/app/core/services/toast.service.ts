@@ -8,6 +8,8 @@ export interface ToastMessage {
   type: ToastType;
   message: string;
   title?: string;
+  /** Trang được mở khi bấm vào thông báo. */
+  link?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -17,12 +19,13 @@ export class ToastNotificationService {
 
   readonly toasts$ = this.toastsSubject.asObservable();
 
-  show(message: string, type: ToastType = 'info', title?: string, duration = 3500): void {
+  show(message: string, type: ToastType = 'info', title?: string, duration = 3500, link?: string): void {
     const toast: ToastMessage = {
       id: ++this.sequence,
       type,
       message,
-      title
+      title,
+      link
     };
 
     this.toastsSubject.next([toast]);
@@ -76,6 +79,14 @@ export class ToastService {
 
   info(message: string, title?: string): void {
     this.notifications.info(message, title);
+  }
+
+  /** Báo tệp đang được kết xuất nền, bấm vào để mở trang tiến trình. */
+  exportQueued(): void {
+    this.notifications.show(
+      'Quá trình kết xuất đã được đưa vào tiến trình nền. Bấm vào đây để xem Tiến trình báo cáo.',
+      'info', 'Đang kết xuất báo cáo', 7000, '/admin/reports/processes'
+    );
   }
 
   dismiss(id: number): void {

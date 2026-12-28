@@ -1,0 +1,87 @@
+<section class="ui-page">
+  <app-card [flush]="true">
+    <app-page-header title="Báo cáo sản phẩm">
+      <a actions class="ui-btn ui-btn--default" routerLink="/admin/reports/processes" title="Tiến trình xuất báo cáo">
+        <span class="material-symbols-outlined">schedule</span>
+        Tiến trình xuất báo cáo
+      </a>
+    </app-page-header>
+    <form toolbar [formGroup]="filterForm" (ngSubmit)="applyFilter()" class="ui-toolbar ui-toolbar--fields report-filters">
+      <div class="ui-field">
+        <label for="productReportCategory">Danh mục</label>
+        <app-combobox inputId="productReportCategory" formControlName="categoryId" label="Danh mục" placeholder="Tất cả danh mục">
+          <ng-template comboOption value="" label="Tất cả danh mục"></ng-template>
+          <ng-template comboOption *ngFor="let category of categories" [value]="category.id" [label]="category.name"></ng-template>
+        </app-combobox>
+      </div>
+
+      <div class="ui-field">
+        <label for="productReportStatus">Trạng thái</label>
+        <app-combobox inputId="productReportStatus" formControlName="status" label="Trạng thái" placeholder="Tất cả trạng thái">
+          <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
+          <ng-template comboOption *ngFor="let status of ['ACTIVE', 'INACTIVE', 'OUT_OF_STOCK']" [value]="status" [label]="status | businessLabel:'product'"></ng-template>
+        </app-combobox>
+      </div>
+
+      <div class="filter-actions">
+        <button appAdminAction="reset" type="button" (click)="resetFilter()" title="Đặt lại bộ lọc">Đặt lại</button>
+        <button appAdminAction="filter" type="submit" [disabled]="isLoadingPreview" title="Xem báo cáo">Xem báo cáo</button>
+      </div>
+    </form>
+
+    <p class="ui-summary" *ngIf="!previewError">Số sản phẩm: {{ totalElements | number }}</p>
+
+    <section class="ui-toolbar report-export" *ngIf="canCreateReport">
+      <button appAdminAction="export" type="button" [disabled]="isExporting || !totalElements" (click)="exportReport()" title="Kết xuất PDF">{{ isExporting ? 'Đang kết xuất…' : 'Kết xuất PDF' }}</button>
+    </section>
+
+    <div class="ui-summary" role="status" *ngIf="isLoadingPreview">Đang tải dữ liệu...</div>
+
+    <div class="ui-alert--error" role="alert" *ngIf="previewError">
+      <span class="material-symbols-outlined" aria-hidden="true">error_outline</span>
+      <strong>{{ previewError }}</strong>
+    </div>
+
+    <div class="ui-table-wrap" *ngIf="!isLoadingPreview && rows.length">
+      <table class="ui-table report-table--compact">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Mã sản phẩm</th>
+            <th>Tên sản phẩm</th>
+            <th>Danh mục</th>
+            <th class="ui-td--numeric">Giá gốc</th>
+            <th class="ui-td--numeric">Phút pha chế</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows; let index = index">
+            <td>{{ page * size + index + 1 }}</td>
+            <td class="code">{{ row.code }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.categoryName || '—' }}</td>
+            <td class="ui-td--numeric">{{ row.price | number:'1.0-0' }}</td>
+            <td class="ui-td--numeric">{{ row.preparationMinutes ?? '—' }}</td>
+            <td>{{ row.status | businessLabel:'product' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-empty-state *ngIf="!isLoadingPreview && !previewError && !rows.length" icon="local_cafe" title="Không có sản phẩm phù hợp" description="Hãy thay đổi danh mục hoặc trạng thái."></app-empty-state>
+
+    <app-admin-pagination
+      *ngIf="totalElements > 0"
+      [page]="page"
+      [totalPages]="totalPages"
+      [totalItems]="totalElements"
+      [pageSize]="size"
+      [pageSizeOptions]="pageSizes"
+      itemLabel="sản phẩm"
+      [disabled]="isLoadingPreview"
+      (pageChange)="goToPage($event)"
+      (pageSizeChange)="changePageSize($event)">
+    </app-admin-pagination>
+  </app-card>
+</section>

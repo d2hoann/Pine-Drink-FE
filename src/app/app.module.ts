@@ -13,8 +13,9 @@ import { AppComponent } from './app.component';
 import { CoreModule } from './core/core.module';
 import { LayoutModule } from './layout/layout.module';
 import { SharedModule } from './shared/shared.module';
+import { APP_LOCALE } from './core/constants/app.constants';
 
-registerLocaleData(localeVi, 'vi-VN');
+registerLocaleData(localeVi, APP_LOCALE);
 
 // HttpLoader factory for ngx-translate
 export function HttpLoaderFactory(http: HttpClient) {
@@ -40,7 +41,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     LayoutModule,
     AppRoutingModule
   ],
-  providers: [{ provide: LOCALE_ID, useValue: 'vi-VN' }],
+  providers: [{ provide: LOCALE_ID, useValue: APP_LOCALE }],
   bootstrap: [AppComponent]
 })
 export class AppModule {}

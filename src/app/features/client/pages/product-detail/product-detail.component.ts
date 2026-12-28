@@ -18,6 +18,9 @@ import { ProductToppingService } from '../../../products/services/product-toppin
 import { ProductVariantService } from '../../../products/services/product-variant.service';
 import { ToastNotificationService } from '../../../../core/services/toast.service';
 import { LevelOption, SizeOption } from '../../models/product-detail.model';
+import { formatPrice } from '../../../../shared/utils/format-money';
+import { OrderMode, toOrderMode } from '../../../../shared/utils/order-mode';
+import { SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-product-detail',
@@ -33,7 +36,7 @@ export class ProductDetailComponent implements OnInit {
   branches: Branch[] = [];
   selectedBranchId = '';
   selectedBranchName = '';
-  orderMode: 'PICKUP' | 'DELIVERY' = 'PICKUP';
+  orderMode: OrderMode = 'PICKUP';
   branchProductAvailability: BranchProductAvailability | null = null;
   branchToppingAvailabilities: BranchToppingAvailability[] = [];
   dailyStocks: DailyStock[] = [];
@@ -87,10 +90,10 @@ export class ProductDetailComponent implements OnInit {
     const routeBranchId = this.route.snapshot.queryParamMap.get('branchId') || '';
     const routeOrderMode = this.route.snapshot.queryParamMap.get('mode');
     if (routeBranchId) {
-      sessionStorage.setItem('selectedBranchId', routeBranchId);
+      sessionStorage.setItem(SESSION_KEYS.branchId, routeBranchId);
     }
-    this.orderMode = this.normalizeOrderMode(routeOrderMode || sessionStorage.getItem('selectedOrderMode'));
-    sessionStorage.setItem('selectedOrderMode', this.orderMode);
+    this.orderMode = toOrderMode(routeOrderMode || sessionStorage.getItem(SESSION_KEYS.orderMode));
+    sessionStorage.setItem(SESSION_KEYS.orderMode, this.orderMode);
 
     this.loadBranches();
     this.route.params.subscribe(params => {
@@ -141,9 +144,9 @@ export class ProductDetailComponent implements OnInit {
     if (this.selectedBranchId === branchId) { return; }
     this.selectedBranchId = branchId;
     this.selectedBranchName = this.branches.find(branch => branch.id === branchId)?.name || this.selectedBranchName;
-    sessionStorage.setItem('selectedBranchId', this.selectedBranchId);
-    sessionStorage.setItem('selectedBranchName', this.selectedBranchName);
-    sessionStorage.setItem('selectedOrderMode', this.orderMode);
+    sessionStorage.setItem(SESSION_KEYS.branchId, this.selectedBranchId);
+    sessionStorage.setItem(SESSION_KEYS.branchName, this.selectedBranchName);
+    sessionStorage.setItem(SESSION_KEYS.orderMode, this.orderMode);
     this.refreshAvailability();
   }
 
@@ -213,17 +216,10 @@ export class ProductDetailComponent implements OnInit {
 
   get basePrice(): number {
     if (!this.product) { return 0; }
-    if (this.selectedVariant?.finalPrice !== undefined) {
-      return this.selectedVariant.finalPrice;
-    }
-
-    const branchPrice = this.branchProductAvailability?.salePrice;
-    if (branchPrice !== null && branchPrice !== undefined && Number(branchPrice) > 0) {
-      return Number(branchPrice);
-    }
-
+    // Cùng cách tính với giỏ hàng: giá riêng của chi nhánh (hoặc giá gốc) cộng phụ thu theo cỡ.
+    const branchPrice = Number(this.branchProductAvailability?.salePrice) || this.product.price;
     const sizeOption = this.sizeOptions.find(s => s.id === this.selectedSize);
-    return this.product.price + (sizeOption?.priceModifier || 0);
+    return branchPrice + (sizeOption?.priceModifier || 0);
   }
 
   get toppingsPrice(): number {
@@ -344,9 +340,7 @@ export class ProductDetailComponent implements OnInit {
     this.location.back();
   }
 
-  formatPrice(price: number): string {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-  }
+  readonly formatPrice = formatPrice;
 
   getToppingsByCategory(category: string): Topping[] {
     return this.availableToppings.filter(t => t.category === category);
@@ -407,7 +401,6 @@ export class ProductDetailComponent implements OnInit {
         id: variant.id,
         label: variant.sizeLabel || variant.variantName,
         priceModifier: Number(variant.priceDelta) || 0,
-        finalPrice: Number(variant.finalPrice) || undefined,
         variant
       }));
   }
@@ -446,23 +439,23 @@ export class ProductDetailComponent implements OnInit {
       next: page => {
         this.branches = page.content || [];
         const routeBranchId = this.route.snapshot.queryParamMap.get('branchId') || '';
-        const storedBranchId = routeBranchId || sessionStorage.getItem('selectedBranchId') || '';
-        const storedBranchName = sessionStorage.getItem('selectedBranchName') || '';
+        const storedBranchId = routeBranchId || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
+        const storedBranchName = sessionStorage.getItem(SESSION_KEYS.branchName) || '';
         const storedBranch = this.branches.find(branch => branch.id === storedBranchId);
         const fallbackBranch = this.branches[0];
 
         this.selectedBranchId = storedBranch?.id || fallbackBranch?.id || '';
         this.selectedBranchName = storedBranch?.name || storedBranchName || fallbackBranch?.name || '';
         if (this.selectedBranchId) {
-          sessionStorage.setItem('selectedBranchId', this.selectedBranchId);
-          sessionStorage.setItem('selectedBranchName', this.selectedBranchName);
+          sessionStorage.setItem(SESSION_KEYS.branchId, this.selectedBranchId);
+          sessionStorage.setItem(SESSION_KEYS.branchName, this.selectedBranchName);
         }
         this.refreshAvailability();
       },
       error: () => {
         this.branches = [];
-        this.selectedBranchId = this.route.snapshot.queryParamMap.get('branchId') || sessionStorage.getItem('selectedBranchId') || '';
-        this.selectedBranchName = sessionStorage.getItem('selectedBranchName') || '';
+        this.selectedBranchId = this.route.snapshot.queryParamMap.get('branchId') || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
+        this.selectedBranchName = sessionStorage.getItem(SESSION_KEYS.branchName) || '';
       }
     });
   }
@@ -567,9 +560,5 @@ export class ProductDetailComponent implements OnInit {
     const to = availability.availableTo ? new Date(availability.availableTo).getTime() : null;
 
     return (!from || now >= from) && (!to || now <= to);
-  }
-
-  private normalizeOrderMode(value: string | null): 'PICKUP' | 'DELIVERY' {
-    return value === 'DELIVERY' ? 'DELIVERY' : 'PICKUP';
   }
 }

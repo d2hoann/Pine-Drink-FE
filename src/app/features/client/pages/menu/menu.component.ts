@@ -15,6 +15,9 @@ import { CartService } from '../../services/cart.service';
 import { CartItem } from '../../models/cart.model';
 import { ClientCategoryTab } from '../../models/menu.model';
 import { AuthService } from '../../../../core/services/auth.service';
+import { formatPrice } from '../../../../shared/utils/format-money';
+import { OrderMode, toOrderMode } from '../../../../shared/utils/order-mode';
+import { SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 type MenuSort = 'best-seller' | 'newest' | 'price-low' | 'price-high' | 'name-asc' | 'name-desc';
 
@@ -30,7 +33,7 @@ export class MenuComponent implements OnInit, OnDestroy {
   selectedBranch: Branch | null = null;
   productAvailabilityMap = new Map<string, BranchProductAvailability>();
   cartItems: CartItem[] = [];
-  orderMode: 'PICKUP' | 'DELIVERY' = 'PICKUP';
+  orderMode: OrderMode = 'PICKUP';
 
   selectedCategoryId = 'all';
   searchQuery = '';
@@ -56,11 +59,11 @@ export class MenuComponent implements OnInit, OnDestroy {
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
       const branchId = params['branchId'];
       if (branchId) {
-        sessionStorage.setItem('selectedBranchId', branchId);
+        sessionStorage.setItem(SESSION_KEYS.branchId, branchId);
       }
       if (params['mode']) {
-        this.orderMode = this.normalizeOrderMode(params['mode']);
-        sessionStorage.setItem('selectedOrderMode', this.orderMode);
+        this.orderMode = toOrderMode(params['mode']);
+        sessionStorage.setItem(SESSION_KEYS.orderMode, this.orderMode);
       }
       this.searchQuery = params['q'] || '';
       this.selectedCategoryId = params['category'] || 'all';
@@ -102,7 +105,7 @@ export class MenuComponent implements OnInit, OnDestroy {
   }
 
   loadCartData(): void {
-    const branchId = this.selectedBranch?.id || sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = this.selectedBranch?.id || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (!branchId || !this.authService.isAuthenticated()) {
       this.cartItems = [];
       return;
@@ -225,11 +228,11 @@ export class MenuComponent implements OnInit, OnDestroy {
 
   addToCart(product: ProductSummary): void {
     if (this.isProductSoldOut(product)) { return; }
-    const branchId = this.selectedBranch?.id || sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = this.selectedBranch?.id || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (branchId && this.selectedBranch?.name) {
-      sessionStorage.setItem('selectedBranchId', branchId);
-      sessionStorage.setItem('selectedBranchName', this.selectedBranch.name);
-      sessionStorage.setItem('selectedOrderMode', this.orderMode);
+      sessionStorage.setItem(SESSION_KEYS.branchId, branchId);
+      sessionStorage.setItem(SESSION_KEYS.branchName, this.selectedBranch.name);
+      sessionStorage.setItem(SESSION_KEYS.orderMode, this.orderMode);
     }
     this.router.navigate(['/product', product.id], {
       queryParams: branchId ? { branchId, mode: this.orderMode } : { mode: this.orderMode }
@@ -244,9 +247,7 @@ export class MenuComponent implements OnInit, OnDestroy {
     this.router.navigate(['/stores']);
   }
 
-  formatPrice(price: number): string {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-  }
+  readonly formatPrice = formatPrice;
 
   productImage(product: ProductSummary): string {
     return product.imageUrl || 'assets/images/product-placeholder.svg';
@@ -266,7 +267,7 @@ export class MenuComponent implements OnInit, OnDestroy {
 
   productDisplayPrice(product: ProductSummary): number {
     const availability = this.productAvailabilityMap.get(product.id);
-    return availability?.salePrice ?? product.price;
+    return Number(availability?.salePrice) || product.price;
   }
 
   get cartCount(): number {
@@ -321,9 +322,9 @@ export class MenuComponent implements OnInit, OnDestroy {
   }
 
   private loadSelectedBranch(): void {
-    const storedBranchId = sessionStorage.getItem('selectedBranchId') || '';
-    const storedBranchName = sessionStorage.getItem('selectedBranchName') || '';
-    this.orderMode = this.normalizeOrderMode(sessionStorage.getItem('selectedOrderMode'));
+    const storedBranchId = sessionStorage.getItem(SESSION_KEYS.branchId) || '';
+    const storedBranchName = sessionStorage.getItem(SESSION_KEYS.branchName) || '';
+    this.orderMode = toOrderMode(sessionStorage.getItem(SESSION_KEYS.orderMode));
 
     this.branchService.getActiveBranches(0, 100).subscribe({
       next: page => {
@@ -333,8 +334,8 @@ export class MenuComponent implements OnInit, OnDestroy {
         this.selectedBranch = storedBranch || fallbackBranch;
 
         if (this.selectedBranch) {
-          sessionStorage.setItem('selectedBranchId', this.selectedBranch.id);
-          sessionStorage.setItem('selectedBranchName', this.selectedBranch.name);
+          sessionStorage.setItem(SESSION_KEYS.branchId, this.selectedBranch.id);
+          sessionStorage.setItem(SESSION_KEYS.branchName, this.selectedBranch.name);
           this.loadProductAvailabilities(this.selectedBranch.id);
           this.loadCartData();
         }
@@ -369,8 +370,4 @@ export class MenuComponent implements OnInit, OnDestroy {
         this.filterProducts();
       }
     });
-  }
-  private normalizeOrderMode(value: string | null): 'PICKUP' | 'DELIVERY' {
-    return value === 'DELIVERY' ? 'DELIVERY' : 'PICKUP';
-  }
-}
+  }}

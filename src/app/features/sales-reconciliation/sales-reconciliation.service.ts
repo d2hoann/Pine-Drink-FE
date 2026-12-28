@@ -4,6 +4,7 @@ import { map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { API_ENDPOINTS } from '../../core/constants/api-endpoints';
+import { SKIP_ERROR_TOAST } from '../../core/constants/app.constants';
 import { BaseResponse } from '../../shared/models/base-response.model';
 import { PageResponse } from '../../shared/models/page-response.model';
 
@@ -115,7 +116,7 @@ export class SalesReconciliationService {
 
   export(branchId: string, fromDate: string, toDate: string, fileFormat: ClosingFileFormat) {
     return this.http.post(`${this.base}/export`, { branchId, fromDate, toDate, fileFormat }, {
-      observe: 'response', responseType: 'blob'
+      headers: SKIP_ERROR_TOAST, observe: 'response', responseType: 'blob'
     });
   }
 

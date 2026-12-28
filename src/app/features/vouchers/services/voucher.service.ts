@@ -13,6 +13,7 @@ import {
   VoucherResponse,
   VoucherSearchParams
 } from '../models/voucher.model';
+import { SKIP_LOADING } from '../../../core/constants/app.constants';
 
 @Injectable({ providedIn: 'root' })
 export class VoucherService {
@@ -36,7 +37,7 @@ export class VoucherService {
 
     return this.http.get<BaseResponse<PageResponse<VoucherResponse>>>(url, {
       params: httpParams,
-      headers: showPageLoading ? undefined : { 'X-Skip-Loading': 'true' }
+      headers: showPageLoading ? undefined : SKIP_LOADING
     });
   }
 

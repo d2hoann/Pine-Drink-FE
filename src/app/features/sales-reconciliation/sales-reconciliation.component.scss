@@ -23,7 +23,7 @@
 }
 
 .branch-filter { min-width: min(100%, 260px); }
-.export-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.export-actions { display: flex; flex-wrap: wrap; gap: var(--ui-gap); margin-inline-start: auto; }
 .closing-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 12px; }
 .closing-table { min-width: 640px; }
 .closing-table tbody th { font-weight: 600; }

@@ -5,6 +5,8 @@ import { filter, fromEvent, Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { AccessControlService } from '../../core/services/access-control.service';
 import { CartService } from '../../features/client/services/cart.service';
+import { formatPrice } from '../../shared/utils/format-money';
+import { SESSION_KEYS } from '../../core/constants/app.constants';
 
 @Component({
   selector: 'app-client-layout',
@@ -65,7 +67,7 @@ export class ClientLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(total => this.cartTotal = total);
 
-    const branchId = sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (branchId && this.isLoggedIn) {
       this.cartService.getActiveCart(branchId).subscribe({ error: () => this.cartService.clearCart() });
     }
@@ -105,7 +107,7 @@ export class ClientLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get chatQueryParams(): { branchId?: string } {
-    const branchId = sessionStorage.getItem('selectedBranchId') || undefined;
+    const branchId = sessionStorage.getItem(SESSION_KEYS.branchId) || undefined;
     return branchId ? { branchId } : {};
   }
 
@@ -146,9 +148,7 @@ export class ClientLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
     this.headerQuery = this.router.parseUrl(this.router.url).queryParams['q'] || '';
   }
 
-  formatPrice(price: number): string {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-  }
+  readonly formatPrice = formatPrice;
 
   goToCart(): void {
     this.closeMobileNav();

@@ -14,8 +14,10 @@ import {
   AttendanceMode, AttendancePayrollService, AttendanceSymbol, BranchOption, Employee, Entry, EntryInput, ImportResult,
   MonthView, PayrollLine, Setup, Shift, ShiftInput
 } from './attendance-payroll.service';
-import { HR_PAGES, HR_ROOT, HrPage } from './hr-navigation';
+import { HR_PAGES, HR_ROOT, hrDetailPath, HrPage } from './hr-navigation';
 import { PayrollPaymentsComponent } from './payroll-payments.component';
+import { APP_LOCALE, DEFAULT_TIMEZONE, MAX_EXCEL_BYTES, TABLE_PAGE_SIZES } from '../../core/constants/app.constants';
+import { downloadFile } from '../../shared/utils/download-file';
 
 type AttendancePanel = 'entry' | 'day' | 'import';
 type SettingsTab = 'employees' | 'shifts' | 'symbols' | 'rates';
@@ -66,7 +68,7 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
   @ViewChild('settingsDialogHeading') private settingsDialogHeading?: ElementRef<HTMLElement>;
 
   readonly page: HrPage;
-  private readonly money = new Intl.NumberFormat('vi-VN');
+  private readonly money = new Intl.NumberFormat(APP_LOCALE);
 
   branches: BranchOption[] = [];
   branchId = '';
@@ -83,7 +85,8 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
   settingsTab: SettingsTab = 'employees';
   tablePage = 0;
   tablePageSize = 10;
-  readonly tablePageSizes = [5, 10, 20, 50];
+  readonly tablePageSizes = TABLE_PAGE_SIZES;
+  readonly defaultTimezone = DEFAULT_TIMEZONE;
   activeSettingsEditor: SettingsTab | null = null;
   settingsEditorTitle = '';
   editingSettings = false;
@@ -132,6 +135,9 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
   }
 
   get title(): string { return HR_PAGES[this.page].label; }
+  /** Trang danh mục thiết lập, không phụ thuộc kỳ công. */
+  get isSetupPage(): boolean { return this.page === 'settings' || this.page === 'rates'; }
+  get listPath(): string { return HR_ROOT + '/' + HR_PAGES[this.page].path; }
   get contextParams() { return { branchId: this.branchId, month: this.month }; }
 
   get canEditAttendance(): boolean { return this.has('ATTENDANCE_MANAGE'); }
@@ -140,7 +146,7 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
   get canViewPayroll(): boolean { return this.has('PAYROLL_VIEW') || this.canEditPayroll; }
 
   get settingsSections() {
-    return SETTINGS_SECTIONS.filter(section => section.id === 'rates' ? this.canViewPayroll : this.canViewAttendance);
+    return SETTINGS_SECTIONS.filter(section => (section.id === 'rates') === (this.page === 'rates'));
   }
 
   get selectedSettingsSection(): (typeof SETTINGS_SECTIONS)[number] | undefined {
@@ -185,7 +191,7 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
   }
 
   pagePath(page: HrPage): string {
-    return HR_ROOT + '/' + HR_PAGES[page].path;
+    return hrDetailPath(page);
   }
 
   get visibleDays(): AttendanceDay[] {
@@ -466,7 +472,7 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
     this.preview = null;
     this.importErrorsOnly = false;
     input.value = '';
-    if (this.file && (!this.file.name.toLowerCase().endsWith('.xlsx') || !this.file.size || this.file.size > 3 * 1024 * 1024)) {
+    if (this.file && (!this.file.name.toLowerCase().endsWith('.xlsx') || !this.file.size || this.file.size > MAX_EXCEL_BYTES)) {
       this.error = 'Chọn tệp Excel .xlsx có dữ liệu, dung lượng tối đa 3 MB.';
       this.file = null;
     }
@@ -494,12 +500,7 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
   downloadTemplate(): Promise<void> {
     return this.run(async () => {
       const { blob, filename } = await firstValueFrom(this.api.importTemplate(this.attendanceMode));
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadFile(blob, filename);
     });
   }
 
@@ -777,7 +778,7 @@ export class AttendancePayrollComponent implements OnInit, OnDestroy {
     this.rateDraft = { employeeId: '', month: this.month, hourlyRate: null };
   }
 
-  private currentMonth(zone = 'Asia/Ho_Chi_Minh'): string {
+  private currentMonth(zone = DEFAULT_TIMEZONE): string {
     const values = new Intl.DateTimeFormat('en', { timeZone: zone, year: 'numeric', month: '2-digit' }).formatToParts(new Date());
     return values.find(part => part.type === 'year')!.value + '-' + values.find(part => part.type === 'month')!.value;
   }

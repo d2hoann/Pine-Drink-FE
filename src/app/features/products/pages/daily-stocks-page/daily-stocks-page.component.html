@@ -94,7 +94,8 @@
         <p *ngIf="isPastDate">Không có hạn mức đã lưu cho lựa chọn này.</p>
       </div>
 
-      <table class="stock-table" *ngIf="visibleRows.length" aria-label="Hạn mức bán theo biến thể">
+      <div class="ui-table-wrap" *ngIf="visibleRows.length">
+      <table class="stock-table" aria-label="Hạn mức bán theo biến thể">
         <thead><tr>
           <th scope="col">Sản phẩm / Biến thể</th>
           <th scope="col">Hạn mức bán</th>
@@ -138,6 +139,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <app-admin-pagination *ngIf="totalPages > 1" [page]="page" [totalPages]="totalPages"
         [totalItems]="count" [pageSize]="pageSize" [showPageSize]="false" itemLabel="biến thể"

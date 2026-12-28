@@ -37,6 +37,15 @@ p {
   line-height: 1.45;
 }
 
+.toast-link {
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.toast-link p { text-decoration: underline; text-underline-offset: 3px; }
+.toast-link:hover p { color: #0284c7; }
+
 button {
   flex-shrink: 0;
   width: 2rem;

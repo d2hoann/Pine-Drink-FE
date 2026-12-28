@@ -10,6 +10,8 @@ import { catchError, of } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
 import { ApiErrorMessageService } from '../../../../core/services/api-error-message.service';
 import { Order, UserProfile } from '../../models/profile.model';
+import { formatPrice } from '../../../../shared/utils/format-money';
+import { APP_LOCALE, MAX_IMAGE_BYTES, PATTERNS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-profile',
@@ -104,7 +106,7 @@ export class ProfileComponent implements OnInit {
           [
             Validators.required,
             Validators.minLength(8),
-            Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/)
+            Validators.pattern(PATTERNS.password)
           ]
         ],
         confirmPassword: ['', Validators.required]
@@ -114,7 +116,7 @@ export class ProfileComponent implements OnInit {
 
     this.editProfileForm = this.fb.group({
       fullName: ['', Validators.required],
-      phone: ['', [Validators.required, Validators.pattern(/^[0-9]{10,20}$/)]],
+      phone: ['', [Validators.required, Validators.pattern(PATTERNS.phone)]],
       dateOfBirth: [''],
       gender: ['OTHER']
     });
@@ -203,9 +205,7 @@ export class ProfileComponent implements OnInit {
     this.activeTab = tab;
   }
 
-  formatPrice(price: number): string {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-  }
+  readonly formatPrice = formatPrice;
 
   formatDate(dateValue: string | number[] | null | undefined): string {
     if (!dateValue) {
@@ -227,7 +227,7 @@ export class ProfileComponent implements OnInit {
       return 'Chưa có dữ liệu';
     }
 
-    return date.toLocaleDateString('vi-VN');
+    return date.toLocaleDateString(APP_LOCALE);
   }
 
   getStatusText(status: string): string {
@@ -407,7 +407,7 @@ export class ProfileComponent implements OnInit {
     }
 
     // Validate file size (5MB)
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_IMAGE_BYTES) {
       console.error('[Avatar Upload] File too large:', file.size);
       this.errorMessage = 'Kích thước tệp không được vượt quá 5MB.';
       return;

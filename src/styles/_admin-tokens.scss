@@ -10,8 +10,12 @@
   --ui-fs-title: 18px;
   --ui-text: #1f2937;
   --ui-text-muted: #616b79;
-  --ui-primary: #166534;
+  // Người dùng chọn màu này trên thanh đầu trang (ThemeColorService).
+  --ui-primary: var(--admin-primary, #1f5f99);
   --ui-primary-hover-bg: color-mix(in srgb, var(--ui-primary) 15%, white);
+  // Các thành phần dùng chung với trang khách vẫn đọc --pine-primary.
+  --pine-primary: var(--ui-primary);
+  --pine-primary-hover: color-mix(in srgb, var(--ui-primary) 80%, black);
   --ui-success: #1bc943;
   --ui-warning: #f4772e;
   --ui-danger: #f83245;
@@ -25,14 +29,15 @@
   --ui-header-h: 45px;
   --ui-sidebar-w: 240px;
   --ui-sidebar-w-collapsed: 65px;
-  --ui-sidebar-bg: #14341f;
-  --ui-sidebar-item-hover: rgb(0 0 0 / 15%);
-  --ui-sidebar-muted: #b2c4b7;
+  --ui-sidebar-bg: #2c3e50;
+  --ui-sidebar-item-hover: rgb(0 0 0 / 20%);
+  --ui-sidebar-muted: #b8c4d0;
+  --ui-sidebar-accent: #f37021;
   --ui-radius: 8px;
   --ui-radius-sm: 4px;
   --ui-shadow: 0 1px 2px rgb(15 23 42 / 6%);
   --ui-gap: 8px;
-  --ui-focus: 0 0 0 2px rgb(22 101 52 / 35%);
+  --ui-focus: 0 0 0 2px color-mix(in srgb, var(--ui-primary) 35%, transparent);
   --ui-overlay: rgb(0 0 0 / 40%);
 
   // Dùng sắc độ đậm hơn để chữ trắng trên nút đạt tương phản AA.

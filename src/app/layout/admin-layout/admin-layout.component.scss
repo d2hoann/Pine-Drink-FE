@@ -15,7 +15,7 @@
 
 .admin-shell.sidebar-collapsed { grid-template-columns: var(--ui-sidebar-w-collapsed) minmax(0, 1fr); }
 .admin-sidebar, .admin-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.admin-sidebar { background: var(--ui-sidebar-bg); color: var(--ui-surface); }
+.admin-sidebar { --nav-motion: 220ms cubic-bezier(.2, .8, .2, 1); background: var(--ui-sidebar-bg); color: var(--ui-surface); }
 .admin-content { flex: 1; min-height: 0; padding: 16px; overflow: auto; }
 
 .brand-card { border-bottom: 1px solid var(--ui-sidebar-item-hover); }
@@ -32,7 +32,14 @@
 .brand-logo small, .delivery-status-card small { color: var(--ui-sidebar-muted); font-size: var(--ui-fs-sm); }
 .brand-logo__short { display: none; font-weight: var(--ui-fw-bold); }
 
-.module-nav { flex: 1; min-height: 0; overflow: auto; padding: 8px 4px; }
+.module-nav { flex: 1; min-height: 0; overflow: hidden auto; padding: 8px 4px 8px 6px; }
+.module-nav::-webkit-scrollbar { width: 8px; }
+.module-nav::-webkit-scrollbar-track { background: var(--ui-sidebar-item-hover); }
+.module-nav::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--ui-sidebar-accent); }
+// Firefox không hỗ trợ ::-webkit-scrollbar.
+@supports not selector(::-webkit-scrollbar) {
+  .module-nav { scrollbar-width: thin; scrollbar-color: var(--ui-sidebar-accent) transparent; }
+}
 .module-group + .module-group { margin-top: 4px; }
 .module-group__title {
   padding: 4px 12px;
@@ -44,28 +51,45 @@
 }
 
 .module-link, .logout-button {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--ui-gap);
   width: 100%;
   min-height: 36px;
-  padding: 4px 8px;
+  padding: 4px 8px 4px 12px;
   border: 0;
-  border-inline-start: 3px solid transparent;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
+  transition: width var(--nav-motion), padding var(--nav-motion), background-color var(--nav-motion);
+}
+// Mục menu chừa 10px bên phải; khi rê chuột thì thò ra hết phần này. Vùng bắt chuột chỉ rộng thêm nên không bị giật.
+.module-link { width: calc(100% - 10px); }
+.module-link::before {
+  content: "";
+  position: absolute;
+  inset-block: 7px;
+  inset-inline-start: 3px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ui-sidebar-accent);
+  transform: scaleY(0);
+  transition: transform var(--nav-motion);
 }
 
 .module-link:is(:hover, .is-current, .is-active), .logout-button:hover {
   background: var(--ui-sidebar-item-hover);
   color: var(--ui-surface);
 }
-.module-link.is-active { border-inline-start-color: var(--ui-success); font-weight: var(--ui-fw-bold); }
+.module-link:is(:hover, :focus-visible) { width: 100%; }
+:is(.module-link, .logout-button):is(:hover, :focus-visible) { padding-inline-start: 18px; }
+.module-link:is(:hover, :focus-visible, .is-active)::before { transform: none; }
+.module-link.is-active { font-weight: var(--ui-fw-bold); }
 .module-link__icon, .logout-button .material-symbols-outlined { flex: 0 0 auto; font-size: 20px; }
 .module-trigger__label {
   flex: 1;
@@ -75,12 +99,21 @@
   line-height: 1.35;
   text-transform: uppercase;
 }
-.module-trigger__chevron { margin-inline-start: auto; font-size: 18px; }
+.module-trigger__chevron { margin-inline-start: auto; font-size: 18px; transition: transform var(--nav-motion); }
 .module-trigger[aria-expanded="true"] .module-trigger__chevron { transform: rotate(90deg); }
 .module-link__badge { margin-inline-start: auto; font-size: var(--ui-fs-sm); }
 .module-submenu { padding-inline-start: 28px; }
-.module-submenu .module-link { min-height: 32px; }
-.module-group__items[hidden] { display: none; }
+.module-submenu .module-link { min-height: 32px; margin-top: 3px; }
+// Mở và đóng nhóm bằng chiều cao hàng lưới; visibility giữ cho mục đang ẩn không nhận phím Tab.
+.module-group__items {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition: grid-template-rows var(--nav-motion), opacity var(--nav-motion), visibility var(--nav-motion);
+}
+.module-group__items.is-open { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.module-group__list { min-height: 0; overflow: hidden; }
 .logout-button { width: auto; margin: 4px; }
 
 .delivery-status-card {
@@ -158,6 +191,12 @@
       .logout-button > span:not(.material-symbols-outlined), .delivery-status-card div) { display: none; }
   .sidebar-collapsed :is(.brand-logo, .module-link, .logout-button, .delivery-status-card) { justify-content: center; }
   .sidebar-collapsed .brand-logo__short { display: block; }
+  .sidebar-collapsed .module-link { width: 100%; }
+  .sidebar-collapsed :is(.module-link, .logout-button) { padding-inline: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar { --nav-motion: 0s; }
 }
 
 @media (max-width: 991px) {

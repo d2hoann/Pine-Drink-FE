@@ -5,6 +5,8 @@ import { map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { API_ENDPOINTS } from '../../core/constants/api-endpoints';
 import { BaseResponse } from '../../shared/models/base-response.model';
+import { PageResponse } from '../../shared/models/page-response.model';
+import { SKIP_ERROR_TOAST, SKIP_LOADING } from '../../core/constants/app.constants';
 
 export type EntryStatus = 'WORKED' | 'ABSENT';
 export type AttendanceMode = 'HOUR' | 'SESSION';
@@ -61,6 +63,42 @@ export interface Period {
   status: 'OPEN' | 'CLOSED';
   closedAt: string | null;
   closedBy: string | null;
+}
+
+export type PeriodListType = 'ATTENDANCE' | 'PAYROLL' | 'PAYMENT' | 'PAYROLL_PENDING';
+
+export interface PeriodFilter {
+  branchId: string;
+  from: string;
+  to: string;
+  status: string;
+  page: number;
+  size: number;
+}
+
+/** Một dòng trong danh sách bảng theo tháng. */
+export interface PeriodOverview extends Period {
+  branchId: string;
+  branchCode: string;
+  branchName: string;
+  month: string;
+  attendance: {
+    employees: number;
+    shifts: number;
+    absentShifts: number;
+    workMinutes: number;
+    paidMinutes: number;
+    overtimeMinutes: number;
+  } | null;
+  payroll: {
+    id: string;
+    status: 'DRAFT' | 'CONFIRMED';
+    confirmedAt: string | null;
+    confirmedBy: string | null;
+    employees: number;
+    total: number;
+    paid: number;
+  } | null;
 }
 
 export interface EntryInput {
@@ -183,7 +221,7 @@ export interface ImportResult {
 @Injectable({ providedIn: 'root' })
 export class AttendancePayrollService {
   private readonly api = environment.apiBaseUrl + API_ENDPOINTS.attendancePayroll;
-  private readonly options = { headers: { 'X-Skip-Error-Toast': 'true' } };
+  private readonly options = { headers: SKIP_ERROR_TOAST };
 
   constructor(private readonly http: HttpClient) {}
 
@@ -195,8 +233,15 @@ export class AttendancePayrollService {
     return this.get<Setup>('/setup', { branchId });
   }
 
-  month(branchId: string, month: string) {
-    return this.get<MonthView>('/month', { branchId, month });
+  periods(type: PeriodListType, filter: PeriodFilter) {
+    return this.get<PageResponse<PeriodOverview>>('/periods', {
+      type, branchId: filter.branchId, from: filter.from, to: filter.to, status: filter.status,
+      page: String(filter.page), size: String(filter.size)
+    });
+  }
+
+  month(branchId: string, month: string, showPageLoading = true) {
+    return this.get<MonthView>('/month', { branchId, month }, showPageLoading);
   }
 
   saveEmployee(branchId: string, input: { accountId: string; externalCode: string }) {
@@ -262,7 +307,7 @@ export class AttendancePayrollService {
 
   payments(payrollId: string) {
     return this.http.get<BaseResponse<PayrollPayment[]> | null>(this.api + '/payroll/' + payrollId + '/payments', {
-      headers: { ...this.options.headers, 'X-Skip-Loading': 'true' }
+      headers: { ...this.options.headers, ...SKIP_LOADING }
     }).pipe(map(response => {
       if (response?.success !== true || !Array.isArray(response.data)) {
         throw new Error('Backend chưa trả được lịch sử thanh toán lương. Vui lòng tải lại.');
@@ -281,8 +326,10 @@ export class AttendancePayrollService {
     }));
   }
 
-  private get<T>(path: string, params?: Record<string, string>) {
-    return this.http.get<BaseResponse<T>>(this.api + path, { ...this.options, params }).pipe(map(response => response.data));
+  private get<T>(path: string, params?: Record<string, string>, showPageLoading = true) {
+    const headers: Record<string, string> = showPageLoading
+      ? this.options.headers : { ...this.options.headers, ...SKIP_LOADING };
+    return this.http.get<BaseResponse<T>>(this.api + path, { headers, params }).pipe(map(response => response.data));
   }
 
   private withSeconds(time: string | null): string | null {

@@ -55,6 +55,10 @@ export interface SalesDetailReportRow {
   customerName: string;
   totalRows: number;
   reportTotal: number;
+  /** Chỉ có khi không lọc theo sản phẩm. */
+  discountTotal?: number | null;
+  deliveryTotal?: number | null;
+  netTotal?: number | null;
 }
 
 export interface ReportJobStatsResponse {
@@ -72,4 +76,48 @@ export interface ReportOptionsResponse {
     imageUrl?: string;
   }>;
   stats: ReportJobStatsResponse;
+}
+
+export type StatisticsReportKind = 'revenue' | 'best-sellers';
+
+export interface StatisticsReportRequest {
+  branchId?: string | null;
+  fromDate: string;
+  toDate: string;
+  groupBy?: 'DAY' | 'MONTH';
+  sortBy?: 'QUANTITY' | 'REVENUE';
+  limit?: number;
+  fileFormat: 'PDF' | 'XLSX';
+}
+
+export interface RevenueReportRow {
+  period: string;
+  branchCode?: string | null;
+  branchName?: string | null;
+  orders: number;
+  goodsAmount: number;
+  discountAmount: number;
+  deliveryFee: number;
+  revenue: number;
+  averageOrderValue: number;
+}
+
+export interface RevenueReport {
+  rows: RevenueReportRow[];
+  total: RevenueReportRow;
+}
+
+export interface BestSellerReport {
+  rows: {
+    rank: number;
+    productCode: string;
+    productName: string;
+    categoryName?: string | null;
+    orders: number;
+    quantity: number;
+    revenue: number;
+    revenueShare: number;
+  }[];
+  totalQuantity: number;
+  totalRevenue: number;
 }

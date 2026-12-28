@@ -15,6 +15,7 @@ import { BranchProductAvailability, BranchProductAvailabilityRequest } from '../
 import { Branch } from '../../../branches/models/branch.model';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { PromptDialogService } from '../../../../shared/components/prompt-dialog/prompt-dialog.service';
+import { CARD_PAGE_SIZES } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-product-list',
@@ -23,7 +24,7 @@ import { PromptDialogService } from '../../../../shared/components/prompt-dialog
 })
 export class ProductListComponent implements OnInit {
   pageSize = 12;
-  readonly pageSizeOptions = [6, 12, 24, 48];
+  readonly pageSizeOptions = CARD_PAGE_SIZES;
 
   readonly filterForm = this.formBuilder.nonNullable.group({
     keyword: [''],

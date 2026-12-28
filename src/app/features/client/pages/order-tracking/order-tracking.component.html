@@ -330,6 +330,9 @@
                         {{ getPaymentStatusLabel(currentOrder.paymentStatus) }}
                       </span>
                     </div>
+                    <button *ngIf="canPayAgain" type="button" class="tracking-button" [disabled]="payingAgain" (click)="payAgain()">
+                      {{ payingAgain ? 'Đang mở MoMo...' : 'Thanh toán lại qua MoMo' }}
+                    </button>
                   </div>
                 </div>
 

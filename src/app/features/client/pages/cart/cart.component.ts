@@ -17,10 +17,13 @@ import { DailyStockService } from '../../../products/services/daily-stock.servic
 import { BranchProductAvailability } from '../../../branches/models/branch-availability.model';
 import { DailyStock } from '../../../products/models/daily-stock.model';
 import { forkJoin, of } from 'rxjs';
-import { catchError, switchMap, tap } from 'rxjs/operators';
+import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
 import { ToastNotificationService } from '../../../../core/services/toast.service';
 import { ApiErrorMessageService } from '../../../../core/services/api-error-message.service';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
+import { formatPrice } from '../../../../shared/utils/format-money';
+import { OrderMode, toOrderMode } from '../../../../shared/utils/order-mode';
+import { SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-cart',
@@ -35,7 +38,7 @@ export class CartComponent implements OnInit {
   addresses: CustomerAddress[] = [];
   selectedAddressId = '';
   selectedBranch: Branch | null = null;
-  orderType: 'DELIVERY' | 'PICKUP' = this.normalizeOrderMode(sessionStorage.getItem('selectedOrderMode'));
+  orderType: OrderMode = toOrderMode(sessionStorage.getItem(SESSION_KEYS.orderMode));
   paymentMethod: 'COD' | 'CASH' | 'MOMO' = this.orderType === 'DELIVERY' ? 'COD' : 'CASH';
   note = '';
   loading = false;
@@ -46,6 +49,7 @@ export class CartComponent implements OnInit {
   dailyStocks: DailyStock[] = [];
   branchProductAvailabilities: BranchProductAvailability[] = [];
   checkingAvailability = false;
+  updatingItemId = '';
 
   subtotal: number = 0;
   shippingFee: number = 15000;
@@ -75,7 +79,7 @@ export class CartComponent implements OnInit {
   }
 
   loadCart(): void {
-    const branchId = sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (!branchId) {
       this.cartItems = [];
       this.errorMessage = 'Vui lòng chọn chi nhánh trước khi xem giỏ hàng.';
@@ -129,7 +133,7 @@ export class CartComponent implements OnInit {
   }
 
   loadVouchers(): void {
-    const branchId = sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (!branchId) {
       this.availableVouchers = [];
       return;
@@ -146,7 +150,7 @@ export class CartComponent implements OnInit {
   }
 
   loadBranch(): void {
-    const branchId = sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (!branchId) return;
 
     this.branchService.getBranchById(branchId).subscribe({
@@ -170,7 +174,7 @@ export class CartComponent implements OnInit {
   }
 
   onOrderTypeChange(): void {
-    sessionStorage.setItem('selectedOrderMode', this.orderType);
+    sessionStorage.setItem(SESSION_KEYS.orderMode, this.orderType);
     // Keep current payment method if it's MOMO, otherwise use default
     if (this.paymentMethod !== 'MOMO') {
       this.paymentMethod = this.orderType === 'DELIVERY' ? 'COD' : 'CASH';
@@ -253,6 +257,8 @@ export class CartComponent implements OnInit {
   }
 
   updateQuantity(item: CartItem, change: number): void {
+    if (this.updatingItemId) return;
+
     if (change > 0) {
       const stock = this.dailyStocks.find(s => s.variantId === item.variantId);
       if (stock) {
@@ -266,14 +272,25 @@ export class CartComponent implements OnInit {
       }
     }
 
-    item.quantity += change;
-    if (item.quantity < 1) {
+    const quantity = item.quantity + change;
+    if (quantity < 1) {
       this.removeItem(item);
       return;
     }
-    item.totalPrice = (item.unitPrice + item.toppingAmount) * item.quantity;
-    this.calculateTotal();
-    this.cartService.syncCart(this.cartItems);
+
+    // Đơn được tạo từ giỏ trên server nên chỉ đổi số lượng hiển thị sau khi server đã lưu.
+    this.updatingItemId = item.id;
+    this.cartService.updateItemQuantity(item.id, quantity)
+      .pipe(finalize(() => this.updatingItemId = ''))
+      .subscribe({
+        next: cart => {
+          this.cartItems = cart.items || [];
+          this.calculateTotal();
+        },
+        error: err => {
+          this.toast.error(this.apiErrorMessage.resolve(err, 'Không thể đổi số lượng. Vui lòng thử lại.'));
+        }
+      });
   }
 
   removeItem(item: CartItem): void {
@@ -337,6 +354,7 @@ export class CartComponent implements OnInit {
   }
 
   isItemOutOfStock(item: CartItem): boolean {
+    if (item.available === false) return true;
     if (!item.productId || !item.variantId) return false;
 
     // Check branch availability
@@ -360,6 +378,8 @@ export class CartComponent implements OnInit {
   }
 
   proceedToCheckout(): void {
+    if (this.updatingItemId) return;
+
     if (this.cartItems.length === 0) {
       this.toast.warning('Giỏ hàng trống');
       return;
@@ -370,7 +390,7 @@ export class CartComponent implements OnInit {
       return;
     }
 
-    const branchId = sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (!branchId) {
       this.toast.warning('Vui lòng chọn chi nhánh trước khi đặt hàng');
       return;
@@ -432,6 +452,8 @@ export class CartComponent implements OnInit {
       error: err => {
         this.checkingOut = false;
         this.toast.error(this.apiErrorMessage.resolve(err, 'Không thể tạo đơn hàng. Vui lòng thử lại.'));
+        // Giá hoặc món bán tại chi nhánh có thể vừa đổi, tải lại để khách thấy đúng giỏ hiện tại.
+        this.loadCart();
       }
     });
   }
@@ -466,11 +488,5 @@ export class CartComponent implements OnInit {
     });
   }
 
-  formatPrice(price: number): string {
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-  }
-
-  private normalizeOrderMode(value: string | null): 'DELIVERY' | 'PICKUP' {
-    return value === 'DELIVERY' ? 'DELIVERY' : 'PICKUP';
-  }
+  readonly formatPrice = formatPrice;
 }

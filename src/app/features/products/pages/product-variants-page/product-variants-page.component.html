@@ -9,8 +9,8 @@
 
     <div toolbar class="ui-toolbar ui-toolbar--fields">
       <button appAdminAction="refresh" id="refresh-variants-btn" type="button" (click)="refresh()" [disabled]="loading || productPicker.loading" title="Làm mới">Làm mới</button>
-      <button appAdminAction="add" id="create-default-sizes-btn" type="button" (click)="createDefaultSizeSet()" [disabled]="!selectedProductId || saving || loading" title="Tạo các kích cỡ M, L và XL">Tạo các kích cỡ M, L và XL</button>
       <button appAdminAction="add" id="open-create-variant-btn" type="button" (click)="openCreateDrawer()" [disabled]="!selectedProductId" title="Thêm biến thể">Thêm biến thể</button>
+      <button appAdminAction="add" id="create-default-sizes-btn" type="button" (click)="createDefaultSizeSet()" [disabled]="!selectedProductId || saving || loading" title="Tạo các kích cỡ M, L và XL">Tạo các kích cỡ M, L và XL</button>
       <label class="ui-field admin-product-picker" for="variant-product-select">
         <span>Sản phẩm</span>
         <app-product-picker #productPicker inputId="variant-product-select"
@@ -22,31 +22,21 @@
       Không tải được danh sách sản phẩm.
     </div>
 
-    <section class="empty-inline" *ngIf="productPicker.emptyCatalog">
-      <span class="material-symbols-outlined">local_cafe</span>
-      <div>
-        <h2>Chưa có sản phẩm</h2>
-        <p>Bạn cần tạo sản phẩm trước khi cấu hình biến thể.</p>
-      </div>
+    <app-empty-state *ngIf="productPicker.emptyCatalog" icon="local_cafe" title="Chưa có sản phẩm" description="Bạn cần tạo sản phẩm trước khi cấu hình biến thể.">
       <a class="ui-btn ui-btn--add" routerLink="/admin/products" title="Đi tới trang sản phẩm">
         <span class="material-symbols-outlined">arrow_forward</span>
-      Đi tới trang sản phẩm
+        Đi tới trang sản phẩm
       </a>
-    </section>
+    </app-empty-state>
 
     <p class="ui-summary">Tổng: {{ pageData.totalElements }} · Trang này: {{ activeCount }} đang bật, {{ inactiveCount }} đang ẩn</p>
 
     <section class="variants-card" [class.is-loading]="loading">
       <p class="ui-summary" *ngIf="loading || (!selectedProductId && productPicker.loading)" role="status">Đang tải…</p>
-      <div class="compact-empty" *ngIf="!loading && selectedProductId && !variants.length">
-        <span class="material-symbols-outlined">tune</span>
-        <h3>Chưa có biến thể</h3>
-        <p>Thêm kích cỡ hoặc biến thể để khách hàng lựa chọn khi đặt món.</p>
-        <div>
-          <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Thêm biến thể">Thêm biến thể</button>
-          <button appAdminAction="add" type="button" (click)="createDefaultSizeSet()" [disabled]="saving" title="Tạo các kích cỡ M, L và XL">Tạo các kích cỡ M, L và XL</button>
-        </div>
-      </div>
+      <app-empty-state *ngIf="!loading && selectedProductId && !variants.length" icon="tune" title="Chưa có biến thể" description="Thêm kích cỡ hoặc biến thể để khách hàng lựa chọn khi đặt món.">
+        <button appAdminAction="add" type="button" (click)="openCreateDrawer()" title="Thêm biến thể">Thêm biến thể</button>
+        <button appAdminAction="add" type="button" (click)="createDefaultSizeSet()" [disabled]="saving" title="Tạo các kích cỡ M, L và XL">Tạo các kích cỡ M, L và XL</button>
+      </app-empty-state>
 
       <div class="ui-table-wrap" *ngIf="variants.length">
         <table class="ui-table variants-table">

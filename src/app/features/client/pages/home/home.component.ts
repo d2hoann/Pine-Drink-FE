@@ -10,6 +10,8 @@ import { BranchHours } from '../../../branches/models/branch-hours.model';
 import { BranchService } from '../../../branches/services/branch.service';
 import { VoucherResponse } from '../../../vouchers/models/voucher.model';
 import { VoucherService } from '../../../vouchers/services/voucher.service';
+import { OrderMode, toOrderMode } from '../../../../shared/utils/order-mode';
+import { APP_LOCALE, SESSION_KEYS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-home',
@@ -29,7 +31,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   productError = false;
   branchError = false;
   branchHoursByBranchId: Record<string, BranchHours[]> = {};
-  orderMode: 'PICKUP' | 'DELIVERY' = 'PICKUP';
+  orderMode: OrderMode = 'PICKUP';
   readonly failedProductImages = new Set<string>();
   private readonly requests = new Subscription();
   private revealObserver?: IntersectionObserver;
@@ -191,7 +193,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   formatPrice(price: number): string {
-    return new Intl.NumberFormat(this.translate.currentLang === 'en' ? 'en' : 'vi-VN', {
+    return new Intl.NumberFormat(this.translate.currentLang === 'en' ? 'en' : APP_LOCALE, {
       style: 'currency', currency: 'VND'
     }).format(price);
   }
@@ -218,13 +220,13 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.navigateToMenu();
   }
 
-  selectOrderMode(mode: 'PICKUP' | 'DELIVERY'): void {
+  selectOrderMode(mode: OrderMode): void {
     if (!this.canUseOrderMode(mode)) { return; }
     this.orderMode = mode;
     this.persistOrderContext();
   }
 
-  canUseOrderMode(mode: 'PICKUP' | 'DELIVERY', branch: Branch | null = this.selectedBranch): boolean {
+  canUseOrderMode(mode: OrderMode, branch: Branch | null = this.selectedBranch): boolean {
     if (!branch) { return false; }
     return mode === 'PICKUP' ? branch.supportsPickup !== false : branch.supportsDelivery === true;
   }
@@ -235,7 +237,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private loadVouchers(): void {
-    const branchId = this.selectedBranch?.id || sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = this.selectedBranch?.id || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     if (!branchId) {
       this.vouchers = [];
       return;
@@ -249,7 +251,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   openProduct(product: ProductSummary): void {
     this.persistOrderContext();
-    const branchId = this.selectedBranch?.id || sessionStorage.getItem('selectedBranchId') || '';
+    const branchId = this.selectedBranch?.id || sessionStorage.getItem(SESSION_KEYS.branchId) || '';
     this.router.navigate(['/product', product.id], {
       queryParams: branchId ? { branchId, mode: this.orderMode } : { mode: this.orderMode }
     });
@@ -270,10 +272,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       next: page => {
         this.loadingBranches = false;
         this.nearbyBranches = page.content || [];
-        const storedBranchId = sessionStorage.getItem('selectedBranchId') || '';
+        const storedBranchId = sessionStorage.getItem(SESSION_KEYS.branchId) || '';
         const storedBranch = this.nearbyBranches.find(branch => branch.id === storedBranchId);
         this.selectedBranch = storedBranch || this.nearbyBranches[0] || null;
-        this.orderMode = this.normalizeOrderMode(sessionStorage.getItem('selectedOrderMode'));
+        this.orderMode = toOrderMode(sessionStorage.getItem(SESSION_KEYS.orderMode));
         this.ensureSupportedOrderMode();
         this.persistOrderContext();
         this.loadVouchers();
@@ -351,13 +353,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private persistOrderContext(): void {
     if (this.selectedBranch) {
-      sessionStorage.setItem('selectedBranchId', this.selectedBranch.id);
-      sessionStorage.setItem('selectedBranchName', this.selectedBranch.name);
+      sessionStorage.setItem(SESSION_KEYS.branchId, this.selectedBranch.id);
+      sessionStorage.setItem(SESSION_KEYS.branchName, this.selectedBranch.name);
     }
-    sessionStorage.setItem('selectedOrderMode', this.orderMode);
-  }
-
-  private normalizeOrderMode(value: string | null): 'PICKUP' | 'DELIVERY' {
-    return value === 'DELIVERY' ? 'DELIVERY' : 'PICKUP';
+    sessionStorage.setItem(SESSION_KEYS.orderMode, this.orderMode);
   }
 }

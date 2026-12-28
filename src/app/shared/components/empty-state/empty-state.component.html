@@ -2,5 +2,5 @@
   <span class="material-symbols-outlined" aria-hidden="true">{{ icon || 'inventory_2' }}</span>
   <h3 *ngIf="title">{{ title }}</h3>
   <p *ngIf="description">{{ description }}</p>
-  <ng-content></ng-content>
+  <div class="empty-state__actions"><ng-content></ng-content></div>
 </div>

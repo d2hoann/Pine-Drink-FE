@@ -11,6 +11,7 @@ import { BranchService } from '../../services/branch.service';
 import { MapPickerResult } from '../../../client/models/map-picker.model';
 import { AccessControlService } from '../../../../core/services/access-control.service';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
+import { DEFAULT_TIMEZONE, TABLE_PAGE_SIZES } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-branches-page',
@@ -73,7 +74,7 @@ export class BranchesPageComponent implements OnInit {
   loadingHours = false;
   savingHours = false;
   branchHoursByBranchId: Record<string, BranchHours[]> = {};
-  pageSizeOptions = [5, 10, 20, 50];
+  pageSizeOptions = TABLE_PAGE_SIZES;
   pageData: PageResponse<Branch> = {
     content: [],
     page: 0,
@@ -520,7 +521,7 @@ export class BranchesPageComponent implements OnInit {
       email: value.email.trim() || undefined,
       latitude: value.latitude,
       longitude: value.longitude,
-      timezone: 'Asia/Ho_Chi_Minh',
+      timezone: DEFAULT_TIMEZONE,
       supportsPickup: value.supportsPickup,
       supportsDelivery: value.supportsDelivery,
       averagePreparationMinutes: value.averagePreparationMinutes

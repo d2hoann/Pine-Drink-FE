@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { CARD_PAGE_SIZES } from '../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-admin-pagination',
@@ -10,10 +11,12 @@ export class AdminPaginationComponent {
   @Input() totalPages = 0;
   @Input() totalItems = 0;
   @Input() pageSize = 12;
-  @Input() pageSizeOptions: number[] = [6, 12, 24, 48];
+  @Input() pageSizeOptions: number[] = CARD_PAGE_SIZES;
   @Input() itemLabel = 'dữ liệu';
   @Input() showPageSize = true;
   @Input() disabled = false;
+  /** Kiểu gọn nằm bên phải, chỉ có tổng số, số dòng và các nút chuyển trang. */
+  @Input() compact = false;
 
   @Output() pageChange = new EventEmitter<number>();
   @Output() pageSizeChange = new EventEmitter<number>();
@@ -30,6 +33,8 @@ export class AdminPaginationComponent {
     if (!this.totalItems) {
       return 'Không có dữ liệu';
     }
+
+    if (this.compact) return `Tổng số: ${this.totalItems}`;
 
     return `Trang ${this.displayPage} / ${this.safeTotalPages} · ${this.totalItems} ${this.itemLabel}`;
   }

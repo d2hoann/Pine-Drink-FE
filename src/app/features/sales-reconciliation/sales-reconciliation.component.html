@@ -58,9 +58,6 @@
     <p *ngIf="exporting" class="ui-summary" role="status">Đang kết xuất…</p>
     <p class="ui-alert--error" *ngIf="error" role="alert">{{ error }}</p>
     <p class="closing-notice" *ngIf="feedback" role="status">{{ feedback }}</p>
-    <p class="closing-notice" *ngIf="exportQueued" role="status">
-      Báo cáo đã vào hàng đợi. <a routerLink="/admin/reports/processes">Xem tiến trình</a>
-    </p>
     <p *ngIf="!branches.length && !loading && !error" class="ui-summary">Tài khoản chưa được cấp quyền đối soát tại chi nhánh.</p>
 
     <ng-container *ngIf="daily && view !== 'history'">
@@ -126,7 +123,7 @@
           </table>
         </div>
         <app-admin-pagination [page]="result.page" [totalPages]="result.totalPages" [totalItems]="result.totalElements"
-                              [pageSize]="result.size" [disabled]="loading" itemLabel="giao dịch"
+                              [pageSize]="result.size" [pageSizeOptions]="pageSizes" [disabled]="loading" itemLabel="giao dịch"
                               (pageChange)="loadPayments($event)" (pageSizeChange)="paymentPageSize = +$event; loadPayments(0)">
         </app-admin-pagination>
       </ng-container>
@@ -217,7 +214,7 @@
         </table>
       </div>
       <app-admin-pagination *ngIf="result.totalElements" [page]="result.page" [totalPages]="result.totalPages"
-                            [totalItems]="result.totalElements" [pageSize]="result.size" [disabled]="loading || exporting"
+                            [totalItems]="result.totalElements" [pageSize]="result.size" [pageSizeOptions]="pageSizes" [disabled]="loading || exporting"
                             itemLabel="phiếu" (pageChange)="loadHistory($event)"
                             (pageSizeChange)="historyPageSize = +$event; loadHistory(0)">
       </app-admin-pagination>

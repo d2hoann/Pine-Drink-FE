@@ -1,0 +1,18 @@
+<button type="button" class="picker-trigger" aria-label="Đổi màu giao diện" title="Đổi màu giao diện"
+  aria-controls="theme-color-panel" [attr.aria-expanded]="open" (click)="open = !open">
+  <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+</button>
+<div *ngIf="open" id="theme-color-panel" class="picker-panel" role="group" aria-label="Màu giao diện">
+  <strong>Màu giao diện</strong>
+  <div class="picker-presets">
+    <button *ngFor="let preset of theme.presets" type="button" class="picker-swatch" [style.background]="preset.value"
+      [attr.aria-label]="preset.name" [title]="preset.name" [attr.aria-pressed]="theme.color === preset.value"
+      (click)="theme.setColor(preset.value)">
+      <span *ngIf="theme.color === preset.value" class="material-symbols-outlined" aria-hidden="true">check</span>
+    </button>
+  </div>
+  <label class="picker-custom">
+    Tự chọn màu
+    <input type="color" [value]="theme.color" (change)="pickCustom($event)">
+  </label>
+</div>

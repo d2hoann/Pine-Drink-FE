@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
+import { PATTERNS } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-forgot-password-page',
@@ -32,7 +33,7 @@ export class ForgotPasswordPageComponent implements OnInit {
     });
 
     this.otpForm = this.fb.group({
-      otp: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]]
+      otp: ['', [Validators.required, Validators.pattern(PATTERNS.otp)]]
     });
   }
 

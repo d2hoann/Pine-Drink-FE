@@ -7,9 +7,9 @@ $text-secondary: #64748b;
 $text-muted: #94a3b8;
 
 // Brand Color
-$pine-green: #16a34a; // Accent brand green
-$pine-dark: #14532d;
-$pine-light: #dcfce7;
+$pine-green: var(--ui-primary);
+$pine-dark: color-mix(in srgb, var(--ui-primary) 80%, black);
+$pine-light: var(--ui-primary-hover-bg);
 
 // Order Type Colors
 $type-dine-in: #7C5CFC; // Purple
@@ -107,7 +107,7 @@ $color-rejected: $status-rejected;
 .chip-count { font-variant-numeric: tabular-nums; opacity: .8; }
 .order-list-summary { margin: 0; padding: 8px 12px; color: var(--ui-text-muted); font-size: var(--ui-fs-sm); }
 .inbox-list { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
-.inbox-list > .ui-table-wrap { overflow: visible; }
+.inbox-list > .ui-table-wrap { overflow: visible; max-height: none; }
 .order-inbox-table { min-width: 0; width: 100%; }
 .order-inbox-table td { vertical-align: top; padding: 10px 12px; }
 .order-inbox-table th { top: 0; }
@@ -136,7 +136,7 @@ $color-rejected: $status-rejected;
 .spinner {
   width: 24px;
   height: 24px;
-  border: 2px solid rgba($pine-green, 0.1);
+  border: 2px solid color-mix(in srgb, #{$pine-green} 10%, transparent);
   border-top-color: $pine-green;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -335,7 +335,7 @@ $color-rejected: $status-rejected;
     .stage-dot {
       background-color: #ffffff;
       border-color: $pine-green;
-      box-shadow: 0 0 0 4px rgba($pine-green, 0.15);
+      box-shadow: 0 0 0 4px color-mix(in srgb, #{$pine-green} 15%, transparent);
       animation: pulse-border 1.5s infinite;
     }
 
@@ -348,15 +348,15 @@ $color-rejected: $status-rejected;
 
 @keyframes pulse-border {
   0% {
-    box-shadow: 0 0 0 0 rgba($pine-green, 0.3);
+    box-shadow: 0 0 0 0 color-mix(in srgb, #{$pine-green} 30%, transparent);
   }
 
   70% {
-    box-shadow: 0 0 0 6px rgba($pine-green, 0);
+    box-shadow: 0 0 0 6px color-mix(in srgb, #{$pine-green} 0%, transparent);
   }
 
   100% {
-    box-shadow: 0 0 0 0 rgba($pine-green, 0);
+    box-shadow: 0 0 0 0 color-mix(in srgb, #{$pine-green} 0%, transparent);
   }
 }
 
@@ -691,13 +691,13 @@ $color-rejected: $status-rejected;
   }
 
   &.paid {
-    background: linear-gradient(135deg, rgba($pine-green, 0.12), rgba($pine-green, 0.04));
-    border-color: rgba($pine-green, 0.22);
+    background: linear-gradient(135deg, color-mix(in srgb, #{$pine-green} 12%, transparent), color-mix(in srgb, #{$pine-green} 4%, transparent));
+    border-color: color-mix(in srgb, #{$pine-green} 22%, transparent);
 
     .payment-status-icon {
       background-color: $pine-green;
       color: #fff;
-      box-shadow: 0 8px 18px rgba($pine-green, 0.22);
+      box-shadow: 0 8px 18px color-mix(in srgb, #{$pine-green} 22%, transparent);
     }
 
     strong {
@@ -808,7 +808,7 @@ $color-rejected: $status-rejected;
 
   &.digital {
     color: $pine-green;
-    border-color: rgba($pine-green, 0.28);
+    border-color: color-mix(in srgb, #{$pine-green} 28%, transparent);
 
     &:hover:not(:disabled) {
       background-color: $pine-light;

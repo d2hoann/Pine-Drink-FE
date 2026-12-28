@@ -203,7 +203,11 @@ export class AuthService {
 
   changePassword(request: ChangePasswordRequest): Observable<void> {
     return this.http
-      .put<BaseResponse<void>>(this.getUrl(API_ENDPOINTS.profile.password), request)
+      .put<BaseResponse<void>>(this.getUrl(API_ENDPOINTS.profile.password), {
+        ...request,
+        // Giữ phiên của thiết bị này, các thiết bị khác bị đăng xuất.
+        refreshToken: this.tokenService.getRefreshToken()
+      })
       .pipe(map((response) => response.data));
   }
 

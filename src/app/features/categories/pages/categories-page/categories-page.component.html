@@ -31,7 +31,7 @@
       {{ loadingDetail ? 'Đang tải chi tiết…' : 'Đang tải…' }}
     </p>
 
-    <div class="ui-table-wrap category-table-wrap" *ngIf="filteredCategories.length" [attr.aria-busy]="loading || loadingDetail">
+    <div class="ui-table-wrap" *ngIf="filteredCategories.length" [attr.aria-busy]="loading || loadingDetail">
       <table class="ui-table category-table">
         <thead>
           <tr>

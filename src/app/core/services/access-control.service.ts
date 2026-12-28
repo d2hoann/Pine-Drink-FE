@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { AuthService } from './auth.service';
+import { STAFF_ROLES } from '../constants/app.constants';
 
 /**
  * Service kiểm tra quyền ở frontend.
@@ -93,7 +94,7 @@ export class AccessControlService {
    * User được phép vào admin console nếu thuộc nhóm vận hành.
    */
   isAdminConsoleUser(): boolean {
-    return this.hasAnyRole(['ADMIN', 'MANAGER', 'DELIVERY']);
+    return this.hasAnyRole(STAFF_ROLES);
   }
 
   /**

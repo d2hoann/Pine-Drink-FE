@@ -7,6 +7,7 @@ import { ConfirmDialogService } from '../../../../shared/components/confirm-dial
 import { ToastNotificationService } from '../../../../core/services/toast.service';
 import { Category } from '../../models/category.model';
 import { CategoryService } from '../../services/category.service';
+import { CARD_PAGE_SIZES, REQUIRED_FIELDS_MESSAGE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-categories-page',
@@ -15,7 +16,7 @@ import { CategoryService } from '../../services/category.service';
 })
 export class CategoriesPageComponent implements OnInit {
   pageSize = 12;
-  readonly pageSizeOptions = [6, 12, 24, 48];
+  readonly pageSizeOptions = CARD_PAGE_SIZES;
 
   readonly form = this.formBuilder.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
@@ -127,7 +128,7 @@ export class CategoriesPageComponent implements OnInit {
   saveCategory(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toast.error('Vui lòng điền đầy đủ thông tin bắt buộc.');
+      this.toast.error(REQUIRED_FIELDS_MESSAGE);
       return;
     }
 

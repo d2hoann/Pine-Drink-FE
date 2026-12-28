@@ -23,7 +23,6 @@
 .category-status-filter { color: var(--ui-text-muted); }
 .category-status-filter app-combobox { width: 144px; }
 
-.category-table-wrap { max-height: max(240px, calc(100dvh - 236px)); }
 .category-table { min-width: 528px; }
 .category-row { cursor: pointer; }
 .actions-col { width: 80px; }
@@ -52,5 +51,4 @@
 @media (max-width: 575px) {
   .category-search { width: 100%; }
   .category-form-row { grid-template-columns: minmax(0, 1fr); }
-  .category-table-wrap { max-height: max(240px, calc(100dvh - 320px)); }
 }

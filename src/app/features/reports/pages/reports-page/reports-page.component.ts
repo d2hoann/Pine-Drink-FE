@@ -4,10 +4,12 @@ import { Subscription, finalize } from 'rxjs';
 
 import { AccessControlService } from '../../../../core/services/access-control.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { downloadFile } from '../../../../shared/utils/download-file';
 import { Branch } from '../../../branches/models/branch.model';
 import { BranchService } from '../../../branches/services/branch.service';
 import { SalesDetailReportRequest, SalesDetailReportRow } from '../../models/report.model';
 import { ReportService } from '../../services/report.service';
+import { APP_LOCALE, REPORT_PAGE_SIZES } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-reports-page',
@@ -15,6 +17,7 @@ import { ReportService } from '../../services/report.service';
   styleUrls: ['./sales-detail-report.layout.scss']
 })
 export class ReportsPageComponent implements OnInit, OnDestroy {
+  readonly pageSizes = REPORT_PAGE_SIZES;
   readonly today = this.toDateInput(new Date());
   readonly filterForm: FormGroup;
 
@@ -30,7 +33,6 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
   isLoadingPreview = false;
   previewError: string | null = null;
   isExporting = false;
-  exportQueued = false;
 
   private branchesRequest?: Subscription;
   private previewRequest?: Subscription;
@@ -111,16 +113,15 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
     if (!request || this.isExporting) return;
 
     this.isExporting = true;
-    this.exportQueued = false;
     this.reportService.exportSalesDetail(request)
       .pipe(finalize(() => (this.isExporting = false)))
       .subscribe({
         next: (response) => {
           if (response.status === 202) {
-            this.exportQueued = true;
+            this.toastService.exportQueued();
           } else if (response.body?.size) {
-            this.download(response.body, `bang-ke-chi-tiet-ban-hang.${request.fileFormat.toLowerCase()}`);
-            this.toastService.success('Đã tạo và tải báo cáo');
+            downloadFile(response.body, `bang-ke-chi-tiet-ban-hang.${request.fileFormat.toLowerCase()}`);
+            this.toastService.success('Đã tải báo cáo xuống');
           }
         },
         error: (error) => this.toastService.error(this.errorMessage(error, 'Không thể kết xuất báo cáo'))
@@ -128,7 +129,7 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
   }
 
   formatDate(value: string): string {
-    return value ? new Date(value).toLocaleString('vi-VN') : '—';
+    return value ? new Date(value).toLocaleString(APP_LOCALE) : '—';
   }
 
   orderTypeLabel(value: string): string {
@@ -180,15 +181,6 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
       productId: value.productId || null,
       fileFormat: this.selectedFormat
     };
-  }
-
-  private download(blob: Blob, filename: string): void {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   private toDateInput(date: Date): string {

@@ -14,12 +14,13 @@ import {
   SetDailyStockQuotaRequest,
   UpdateDailyStockQuotaRequest
 } from '../models/daily-stock.model';
+import { SKIP_LOADING } from '../../../core/constants/app.constants';
 
 @Injectable({ providedIn: 'root' })
 export class DailyStockService {
   private readonly apiUrl = `${environment.apiBaseUrl}${API_ENDPOINTS.dailyStocks.admin}`;
   private readonly publicApiUrl = `${environment.apiBaseUrl}${API_ENDPOINTS.branches}`;
-  private readonly adminOptions = { headers: { 'X-Skip-Loading': 'true' } };
+  private readonly adminOptions = { headers: SKIP_LOADING };
 
   constructor(private readonly http: HttpClient) {}
 

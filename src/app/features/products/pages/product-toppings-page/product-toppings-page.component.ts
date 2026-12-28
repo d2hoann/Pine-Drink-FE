@@ -10,6 +10,8 @@ import { ProductToppingSummary } from '../../models/product-topping.model';
 import { ProductToppingService } from '../../services/product-topping.service';
 import { ConfirmDialogService } from '../../../../shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { formatCurrency } from '../../../../shared/utils/format-money';
+import { CARD_PAGE_SIZES, REQUIRED_FIELDS_MESSAGE } from '../../../../core/constants/app.constants';
 
 @Component({
   selector: 'app-product-toppings-page',
@@ -20,7 +22,7 @@ export class ProductToppingsPageComponent implements OnInit, OnDestroy {
   @ViewChild(ProductPickerComponent) private productPicker!: ProductPickerComponent;
 
   pageSize = 12;
-  readonly pageSizeOptions = [6, 12, 24, 48];
+  readonly pageSizeOptions = CARD_PAGE_SIZES;
 
   readonly form = this.formBuilder.nonNullable.group({
     toppingId: ['', Validators.required],
@@ -138,7 +140,7 @@ export class ProductToppingsPageComponent implements OnInit, OnDestroy {
   saveProductTopping(): void {
     if (!this.selectedProductId || this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toast.error('Vui lòng điền đầy đủ thông tin bắt buộc.');
+      this.toast.error(REQUIRED_FIELDS_MESSAGE);
       return;
     }
 
@@ -221,9 +223,7 @@ export class ProductToppingsPageComponent implements OnInit, OnDestroy {
   trackTopping(_: number, topping: Topping): string { return topping.id; }
   trackProductTopping(_: number, item: ProductToppingSummary): string { return item.id; }
 
-  formatCurrency(value?: number): string {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value || 0);
-  }
+  readonly formatCurrency = formatCurrency;
 
   private loadToppings(): void {
     this.toppingLoading = true;
