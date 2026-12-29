@@ -1,0 +1,18 @@
+<div class="report-period" [formGroup]="form">
+  <div class="ui-field report-period__name">
+    <label for="reportPeriod">Kỳ báo cáo</label>
+    <app-combobox inputId="reportPeriod" formControlName="period" label="Kỳ báo cáo" placeholder="Chọn kỳ báo cáo" (selectionChange)="changePeriod()">
+      <ng-template comboOption *ngFor="let period of periods" [value]="period.value" [label]="period.label"></ng-template>
+    </app-combobox>
+  </div>
+
+  <div class="ui-field">
+    <label for="reportFromDate">Từ ngày <span>*</span></label>
+    <input id="reportFromDate" class="ui-input" type="date" formControlName="fromDate" [max]="form.value.toDate || today" (change)="changeDate()">
+  </div>
+
+  <div class="ui-field">
+    <label for="reportToDate">Đến ngày <span>*</span></label>
+    <input id="reportToDate" class="ui-input" type="date" formControlName="toDate" [min]="form.value.fromDate" [max]="today" (change)="changeDate()">
+  </div>
+</div>

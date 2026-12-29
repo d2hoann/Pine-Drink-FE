@@ -31,14 +31,15 @@ export class ProductPickerComponent implements OnInit, OnDestroy {
   @Input() inputId = 'product-picker';
   @Input() allowAll = false;
   @Input() selectedId = '';
+  @Input() selectedProduct?: ProductSummary;
   @Output() productChange = new EventEmitter<string>();
+  @Output() selectedProductChange = new EventEmitter<ProductSummary | null>();
 
   products: ProductSummary[] = [];
   loading = true;
   loadFailed = false;
   query = '';
 
-  selectedProduct?: ProductSummary;
   private nextPage: number | null = 0;
   private request?: Subscription;
 
@@ -94,6 +95,7 @@ export class ProductPickerComponent implements OnInit, OnDestroy {
     this.selectedProduct = product;
     this.selectedId = productId;
     this.productChange.emit(productId);
+    this.selectedProductChange.emit(product ?? null);
   }
 
   trackProduct(_: number, product: ProductSummary): string {

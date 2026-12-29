@@ -1,0 +1,16 @@
+<dialog appAdminDialog class="ui-modal admin-form-modal" [attr.aria-label]="'Tham số ' + title" (cancel)="$event.preventDefault(); closed.emit()">
+  <header class="ui-modal__head">
+    <h2>{{ title }}</h2>
+    <button appAdminAction="close" [iconOnly]="true" type="button" (click)="closed.emit()" title="Đóng"></button>
+  </header>
+
+  <div class="ui-modal__body report-params">
+    <p class="ui-alert--error" role="alert" *ngIf="error">{{ error }}</p>
+    <ng-content></ng-content>
+  </div>
+
+  <footer class="ui-modal__foot">
+    <button appAdminAction="cancel" type="button" (click)="closed.emit()" title="Đóng">Đóng</button>
+    <button appAdminAction="filter" type="submit" title="Xem báo cáo" autofocus>Xem báo cáo</button>
+  </footer>
+</dialog>

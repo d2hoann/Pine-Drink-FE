@@ -11,10 +11,11 @@ import { Category } from '../../../categories/models/category.model';
 import { CategoryService } from '../../../categories/services/category.service';
 import { ProductSummary } from '../../../products/models/product.model';
 import { ProductService } from '../../../products/services/product.service';
+import { ProductReportParams } from '../../models/report.model';
 import { ReportService } from '../../services/report.service';
 import { REPORT_PAGE_SIZES } from '../../../../core/constants/app.constants';
 
-/** Báo cáo danh mục sản phẩm: xem trước theo bộ lọc và xuất PDF. */
+/** Báo cáo danh mục sản phẩm: chọn tham số, xem trước rồi xuất PDF. */
 @Component({
   selector: 'app-product-report-page',
   templateUrl: './product-report-page.component.html',
@@ -22,7 +23,10 @@ import { REPORT_PAGE_SIZES } from '../../../../core/constants/app.constants';
 })
 export class ProductReportPageComponent implements OnInit, OnDestroy {
   readonly pageSizes = REPORT_PAGE_SIZES;
-  readonly filterForm: FormGroup;
+  readonly paramsForm: FormGroup;
+  /** Tham số của số liệu đang hiển thị, tệp xuất ra dùng đúng tham số này. */
+  params: ProductReportParams | null = null;
+  isChoosingParams = false;
   /** Gồm cả danh mục đã tắt, vì báo cáo có thể cần sản phẩm của các danh mục đó. */
   categories: Category[] = [];
   rows: ProductSummary[] = [];
@@ -35,8 +39,6 @@ export class ProductReportPageComponent implements OnInit, OnDestroy {
   isExporting = false;
   private categoriesRequest?: Subscription;
   private previewRequest?: Subscription;
-  /** Bộ lọc của dữ liệu đang hiển thị, tệp xuất ra dùng đúng bộ lọc này. */
-  private appliedFilters = { categoryId: '', status: '' };
 
   constructor(
     fb: FormBuilder,
@@ -47,15 +49,15 @@ export class ProductReportPageComponent implements OnInit, OnDestroy {
     private readonly toastService: ToastService,
     private readonly apiErrorMessage: ApiErrorMessageService
   ) {
-    this.filterForm = fb.group({ categoryId: [''], status: [''] });
+    this.paramsForm = fb.group({ categoryId: [''], status: [''] });
   }
 
   ngOnInit(): void {
+    this.openParams();
     this.categoriesRequest = loadAllPages(page => this.categoryService.getCategories(page, 100)).subscribe({
       next: categories => this.categories = categories,
       error: () => this.toastService.error('Không thể tải danh mục sản phẩm')
     });
-    this.applyFilter();
   }
 
   ngOnDestroy(): void {
@@ -67,15 +69,20 @@ export class ProductReportPageComponent implements OnInit, OnDestroy {
     return this.accessControl.can('REPORT_CREATE');
   }
 
-  applyFilter(): void {
-    const { categoryId, status } = this.filterForm.value;
-    this.appliedFilters = { categoryId: categoryId || '', status: status || '' };
-    this.loadPreview(0);
+  get categoryName(): string {
+    if (!this.params?.categoryId) return 'Tất cả danh mục';
+    return this.categories.find(category => category.id === this.params?.categoryId)?.name || '';
   }
 
-  resetFilter(): void {
-    this.filterForm.reset({ categoryId: '', status: '' });
-    this.applyFilter();
+  openParams(): void {
+    this.paramsForm.reset(this.params ?? { categoryId: '', status: '' });
+    this.isChoosingParams = true;
+  }
+
+  viewReport(): void {
+    this.params = this.paramsForm.value;
+    this.isChoosingParams = false;
+    this.loadPreview(0);
   }
 
   goToPage(page: number): void {
@@ -89,9 +96,9 @@ export class ProductReportPageComponent implements OnInit, OnDestroy {
   }
 
   exportReport(): void {
-    if (this.isExporting) return;
+    if (!this.params || this.isExporting) return;
     this.isExporting = true;
-    this.reportService.exportProducts(this.appliedFilters)
+    this.reportService.exportProducts(this.params)
       .pipe(finalize(() => this.isExporting = false)).subscribe({
       next: response => {
         if (response.status === 202) {
@@ -106,7 +113,8 @@ export class ProductReportPageComponent implements OnInit, OnDestroy {
   }
 
   private loadPreview(page: number): void {
-    const { categoryId, status } = this.appliedFilters;
+    if (!this.params) return;
+    const { categoryId, status } = this.params;
     this.previewRequest?.unsubscribe();
     this.previewError = null;
     this.isLoadingPreview = true;
@@ -123,7 +131,7 @@ export class ProductReportPageComponent implements OnInit, OnDestroy {
           this.rows = [];
           this.totalElements = 0;
           this.totalPages = 0;
-          this.previewError = this.apiErrorMessage.resolve(error, 'Không thể tải dữ liệu xem trước. Vui lòng thử lại.');
+          this.previewError = this.apiErrorMessage.resolve(error, 'Không thể tải số liệu. Vui lòng thử lại.');
         }
       });
   }

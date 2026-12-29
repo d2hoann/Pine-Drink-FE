@@ -1,0 +1,2 @@
+.report-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.report-period__name { grid-column: 1 / -1; }

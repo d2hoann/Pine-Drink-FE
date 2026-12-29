@@ -5,34 +5,15 @@
         <span class="material-symbols-outlined">schedule</span>
         Tiến trình xuất báo cáo
       </a>
+      <button actions appAdminAction="filter" type="button" (click)="openParams()" title="Chọn tham số">Chọn tham số</button>
     </app-page-header>
-    <form toolbar [formGroup]="filterForm" (ngSubmit)="applyFilter()" class="ui-toolbar ui-toolbar--fields report-filters">
-      <div class="ui-field">
-        <label for="productReportCategory">Danh mục</label>
-        <app-combobox inputId="productReportCategory" formControlName="categoryId" label="Danh mục" placeholder="Tất cả danh mục">
-          <ng-template comboOption value="" label="Tất cả danh mục"></ng-template>
-          <ng-template comboOption *ngFor="let category of categories" [value]="category.id" [label]="category.name"></ng-template>
-        </app-combobox>
-      </div>
 
-      <div class="ui-field">
-        <label for="productReportStatus">Trạng thái</label>
-        <app-combobox inputId="productReportStatus" formControlName="status" label="Trạng thái" placeholder="Tất cả trạng thái">
-          <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
-          <ng-template comboOption *ngFor="let status of ['ACTIVE', 'INACTIVE', 'OUT_OF_STOCK']" [value]="status" [label]="status | businessLabel:'product'"></ng-template>
-        </app-combobox>
-      </div>
-
-      <div class="filter-actions">
-        <button appAdminAction="reset" type="button" (click)="resetFilter()" title="Đặt lại bộ lọc">Đặt lại</button>
-        <button appAdminAction="filter" type="submit" [disabled]="isLoadingPreview" title="Xem báo cáo">Xem báo cáo</button>
-      </div>
-    </form>
-
-    <p class="ui-summary" *ngIf="!previewError">Số sản phẩm: {{ totalElements | number }}</p>
-
-    <section class="ui-toolbar report-export" *ngIf="canCreateReport">
-      <button appAdminAction="export" type="button" [disabled]="isExporting || !totalElements" (click)="exportReport()" title="Kết xuất PDF">{{ isExporting ? 'Đang kết xuất…' : 'Kết xuất PDF' }}</button>
+    <section class="ui-toolbar report-result" *ngIf="params">
+      <p>
+        <strong>{{ categoryName }}</strong> · {{ params.status ? (params.status | businessLabel:'product') : 'Tất cả trạng thái' }}
+        <ng-container *ngIf="!isLoadingPreview && !previewError"> · Số sản phẩm: {{ totalElements | number }}</ng-container>
+      </p>
+      <button *ngIf="canCreateReport" appAdminAction="export" type="button" [disabled]="isExporting || isLoadingPreview || !totalElements" (click)="exportReport()" title="Kết xuất PDF">{{ isExporting ? 'Đang kết xuất…' : 'Kết xuất PDF' }}</button>
     </section>
 
     <div class="ui-summary" role="status" *ngIf="isLoadingPreview">Đang tải dữ liệu...</div>
@@ -69,7 +50,8 @@
       </table>
     </div>
 
-    <app-empty-state *ngIf="!isLoadingPreview && !previewError && !rows.length" icon="local_cafe" title="Không có sản phẩm phù hợp" description="Hãy thay đổi danh mục hoặc trạng thái."></app-empty-state>
+    <app-empty-state *ngIf="!params" icon="local_cafe" title="Chưa xem báo cáo" description="Bấm “Chọn tham số” để chọn danh mục và trạng thái sản phẩm."></app-empty-state>
+    <app-empty-state *ngIf="params && !isLoadingPreview && !previewError && !rows.length" icon="local_cafe" title="Không có sản phẩm phù hợp" description="Bấm “Chọn tham số” để đổi danh mục hoặc trạng thái."></app-empty-state>
 
     <app-admin-pagination
       *ngIf="totalElements > 0"
@@ -85,3 +67,23 @@
     </app-admin-pagination>
   </app-card>
 </section>
+
+<form *ngIf="isChoosingParams" [formGroup]="paramsForm" (ngSubmit)="viewReport()">
+  <app-report-params-dialog title="Báo cáo sản phẩm" (closed)="isChoosingParams = false">
+    <div class="ui-field">
+      <label for="productReportCategory">Danh mục</label>
+      <app-combobox inputId="productReportCategory" formControlName="categoryId" label="Danh mục" placeholder="Tất cả danh mục">
+        <ng-template comboOption value="" label="Tất cả danh mục"></ng-template>
+        <ng-template comboOption *ngFor="let category of categories" [value]="category.id" [label]="category.name"></ng-template>
+      </app-combobox>
+    </div>
+
+    <div class="ui-field">
+      <label for="productReportStatus">Trạng thái</label>
+      <app-combobox inputId="productReportStatus" formControlName="status" label="Trạng thái" placeholder="Tất cả trạng thái">
+        <ng-template comboOption value="" label="Tất cả trạng thái"></ng-template>
+        <ng-template comboOption *ngFor="let status of ['ACTIVE', 'INACTIVE', 'OUT_OF_STOCK']" [value]="status" [label]="status | businessLabel:'product'"></ng-template>
+      </app-combobox>
+    </div>
+  </app-report-params-dialog>
+</form>

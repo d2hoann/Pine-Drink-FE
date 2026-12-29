@@ -9,6 +9,7 @@ import { PageResponse } from '../../../shared/models/page-response.model';
 import {
   BestSellerReport,
   CreateReportJobRequest,
+  ProductReportParams,
   ReportJobFilters,
   ReportJobResponse,
   ReportJobStatsResponse,
@@ -79,7 +80,7 @@ export class ReportService {
     return this.http.post(`${this.salesDetailUrl}/export`, request, { observe: 'response', responseType: 'blob' });
   }
 
-  exportProducts(filters: { categoryId: string; status: string }): Observable<HttpResponse<Blob>> {
+  exportProducts(filters: ProductReportParams): Observable<HttpResponse<Blob>> {
     const url = `${environment.apiBaseUrl}${API_ENDPOINTS.reports.products}/export`;
     return this.http.post(url, filters, { observe: 'response', responseType: 'blob' });
   }

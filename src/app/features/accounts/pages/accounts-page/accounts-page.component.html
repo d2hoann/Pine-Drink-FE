@@ -137,7 +137,7 @@
     <div>
       <small>Tài khoản nội bộ</small>
       <h2>Thêm nhân sự</h2>
-      <p>Tạo tài khoản quản trị viên, quản lý hoặc nhân viên giao hàng.</p>
+      <p>Tạo tài khoản quản trị viên, quản lý hoặc nhân viên.</p>
     </div>
     <button appAdminAction="close" [iconOnly]="true" type="button" (click)="closeCreateDrawer()" aria-label="Đóng biểu mẫu" title="Đóng biểu mẫu"></button>
   </div>
@@ -173,7 +173,7 @@
       <app-combobox name="roleCode" [ngModel]="createForm.roleCode" (ngModelChange)="onCreateRoleChange($event)" required label="Vai trò" placeholder="Vai trò">
         <ng-template comboOption value="ADMIN" label="Quản trị viên"></ng-template>
         <ng-template comboOption value="MANAGER" label="Quản lý"></ng-template>
-        <ng-template comboOption value="DELIVERY" label="Nhân viên giao hàng"></ng-template>
+        <ng-template comboOption value="DELIVERY" label="Nhân viên"></ng-template>
       </app-combobox>
     </label>
 
@@ -185,7 +185,7 @@
           <small>
             {{ createForm.scopeType === 'SYSTEM'
               ? 'Quản trị viên được quản lý mọi chi nhánh.'
-              : 'Quản lý và nhân viên giao hàng chỉ thao tác tại chi nhánh được giao.' }}
+              : 'Quản lý và nhân viên chỉ thao tác tại chi nhánh được giao.' }}
           </small>
         </div>
       </div>

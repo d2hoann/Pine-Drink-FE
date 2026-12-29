@@ -1,3 +1,5 @@
+import { ProductSummary } from '../../products/models/product.model';
+
 export type ReportType = 'PRODUCT_CATALOG' | 'SALES_DETAIL' | 'CASH_CLOSING' | string;
 export type ReportFileFormat = 'PDF' | 'XLSX' | string;
 export type ReportJobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | string;
@@ -29,6 +31,30 @@ export interface ReportJobFilters {
   reportType?: ReportType | null;
   fileFormat?: ReportFileFormat | null;
   status?: ReportJobStatus | null;
+}
+
+/** Kỳ báo cáo người dùng chọn trong popup. */
+export interface ReportPeriodParams {
+  period: string;
+  fromDate: string;
+  toDate: string;
+}
+
+export interface SalesReportParams extends ReportPeriodParams {
+  branchId: string;
+  product: ProductSummary | null;
+}
+
+export interface StatisticsReportParams extends ReportPeriodParams {
+  branchId: string;
+  groupBy?: 'DAY' | 'MONTH';
+  sortBy?: 'QUANTITY' | 'REVENUE';
+  limit?: number;
+}
+
+export interface ProductReportParams {
+  categoryId: string;
+  status: string;
 }
 
 export interface SalesDetailReportRequest {

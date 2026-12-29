@@ -11,6 +11,9 @@ export const TABLE_PAGE_SIZES = [5, 10, 20, 50];
 export const CARD_PAGE_SIZES = [6, 12, 24, 48];
 export const REPORT_PAGE_SIZES = [10, 20, 50, 100];
 
+/** Khoảng ngày dài nhất của một báo cáo, giống Constants.java của backend. */
+export const MAX_REPORT_RANGE_DAYS = 366;
+
 // Dung lượng tệp tải lên
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_EXCEL_BYTES = 3 * 1024 * 1024;

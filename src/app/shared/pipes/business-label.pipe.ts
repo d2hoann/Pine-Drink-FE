@@ -24,7 +24,7 @@ const labels: Record<string, Record<string, string>> = {
   },
   role: {
     ALL: 'Tất cả', ADMIN: 'Quản trị viên', MANAGER: 'Quản lý',
-    DELIVERY: 'Nhân viên giao hàng', STAFF: 'Nhân viên', CUSTOMER: 'Khách hàng'
+    DELIVERY: 'Nhân viên', STAFF: 'Nhân viên', CUSTOMER: 'Khách hàng'
   },
   account: {
     ALL: 'Tất cả', ACTIVE: 'Đang hoạt động', INACTIVE: 'Ngừng hoạt động',

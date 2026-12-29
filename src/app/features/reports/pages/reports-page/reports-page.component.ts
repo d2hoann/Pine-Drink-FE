@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { Subscription, finalize } from 'rxjs';
 
 import { AccessControlService } from '../../../../core/services/access-control.service';
@@ -7,8 +7,9 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { downloadFile } from '../../../../shared/utils/download-file';
 import { Branch } from '../../../branches/models/branch.model';
 import { BranchService } from '../../../branches/services/branch.service';
-import { SalesDetailReportRequest, SalesDetailReportRow } from '../../models/report.model';
+import { SalesDetailReportRequest, SalesDetailReportRow, SalesReportParams } from '../../models/report.model';
 import { ReportService } from '../../services/report.service';
+import { DEFAULT_REPORT_PERIOD, getReportPeriod, getReportPeriodError } from '../../utils/report-period';
 import { APP_LOCALE, REPORT_PAGE_SIZES } from '../../../../core/constants/app.constants';
 
 @Component({
@@ -18,8 +19,12 @@ import { APP_LOCALE, REPORT_PAGE_SIZES } from '../../../../core/constants/app.co
 })
 export class ReportsPageComponent implements OnInit, OnDestroy {
   readonly pageSizes = REPORT_PAGE_SIZES;
-  readonly today = this.toDateInput(new Date());
-  readonly filterForm: FormGroup;
+  readonly paramsForm: FormGroup;
+
+  /** Tham số của số liệu đang hiển thị, tệp xuất ra dùng đúng tham số này. */
+  params: SalesReportParams | null = null;
+  isChoosingParams = false;
+  paramsError: string | null = null;
 
   branches: Branch[] = [];
   rows: SalesDetailReportRow[] = [];
@@ -29,7 +34,6 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
   size = 20;
   totalElements = 0;
   totalPages = 0;
-  isLoadingOptions = false;
   isLoadingPreview = false;
   previewError: string | null = null;
   isExporting = false;
@@ -38,36 +42,24 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
   private previewRequest?: Subscription;
 
   constructor(
-    private readonly fb: FormBuilder,
+    fb: FormBuilder,
     private readonly reportService: ReportService,
     private readonly branchService: BranchService,
     private readonly accessControl: AccessControlService,
     private readonly toastService: ToastService
   ) {
-    const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-    this.filterForm = this.fb.group({
-      branchId: ['', Validators.required],
-      fromDate: [this.toDateInput(firstDay), Validators.required],
-      toDate: [this.today, Validators.required],
-      productId: ['']
-    });
+    this.paramsForm = fb.group({ branchId: [''], period: [''], fromDate: [''], toDate: [''], product: [null] });
   }
 
   ngOnInit(): void {
-    this.isLoadingOptions = true;
-    this.branchesRequest = this.branchService.getActiveBranchOptions()
-      .pipe(finalize(() => (this.isLoadingOptions = false)))
-      .subscribe({
-        next: (branches) => {
-          this.branches = branches;
-          if (branches.length > 0) {
-            this.filterForm.patchValue({ branchId: branches[0].id });
-            this.loadPreview(0);
-          }
-        },
-        error: () => this.toastService.error('Không thể tải danh sách chi nhánh')
-      });
+    this.openParams();
+    this.branchesRequest = this.branchService.getActiveBranchOptions().subscribe({
+      next: (branches) => {
+        this.branches = branches;
+        if (!this.paramsForm.value.branchId) this.paramsForm.patchValue({ branchId: branches[0]?.id || '' });
+      },
+      error: () => this.toastService.error('Không thể tải danh sách chi nhánh')
+    });
   }
 
   ngOnDestroy(): void {
@@ -83,19 +75,28 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
     return Number(this.rows[0]?.reportTotal || 0);
   }
 
-  applyFilter(): void {
-    this.loadPreview(0);
+  get branchName(): string {
+    return this.branches.find((branch) => branch.id === this.params?.branchId)?.name || '';
   }
 
-  resetFilter(): void {
-    const now = new Date();
-    this.filterForm.reset({
+  openParams(): void {
+    this.paramsForm.reset(this.params ?? {
       branchId: this.branches[0]?.id || '',
-      fromDate: this.toDateInput(new Date(now.getFullYear(), now.getMonth(), 1)),
-      toDate: this.today,
-      productId: ''
+      ...getReportPeriod(DEFAULT_REPORT_PERIOD),
+      product: null
     });
-    if (this.filterForm.value.branchId) this.loadPreview(0);
+    this.paramsError = null;
+    this.isChoosingParams = true;
+  }
+
+  viewReport(): void {
+    const params: SalesReportParams = this.paramsForm.value;
+    this.paramsError = params.branchId ? getReportPeriodError(params) : 'Vui lòng chọn chi nhánh.';
+    if (this.paramsError) return;
+
+    this.params = params;
+    this.isChoosingParams = false;
+    this.loadPreview(0);
   }
 
   goToPage(page: number): void {
@@ -109,9 +110,9 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
   }
 
   exportReport(): void {
-    const request = this.buildRequest();
-    if (!request || this.isExporting) return;
+    if (!this.params || this.isExporting) return;
 
+    const request = this.buildRequest(this.params);
     this.isExporting = true;
     this.reportService.exportSalesDetail(request)
       .pipe(finalize(() => (this.isExporting = false)))
@@ -137,13 +138,12 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
   }
 
   private loadPreview(page: number): void {
-    const request = this.buildRequest();
-    if (!request) return;
+    if (!this.params) return;
 
     this.previewRequest?.unsubscribe();
     this.previewError = null;
     this.isLoadingPreview = true;
-    this.previewRequest = this.reportService.previewSalesDetail(request, page, this.size)
+    this.previewRequest = this.reportService.previewSalesDetail(this.buildRequest(this.params), page, this.size)
       .pipe(finalize(() => (this.isLoadingPreview = false)))
       .subscribe({
         next: (result) => {
@@ -157,37 +157,19 @@ export class ReportsPageComponent implements OnInit, OnDestroy {
           this.rows = [];
           this.totalElements = 0;
           this.totalPages = 0;
-          this.previewError = this.errorMessage(error, 'Không thể tải dữ liệu xem trước. Vui lòng thử lại.');
+          this.previewError = this.errorMessage(error, 'Không thể tải số liệu. Vui lòng thử lại.');
         }
       });
   }
 
-  private buildRequest(): SalesDetailReportRequest | null {
-    this.filterForm.markAllAsTouched();
-    if (this.filterForm.invalid) {
-      this.toastService.warning('Vui lòng chọn chi nhánh và khoảng ngày');
-      return null;
-    }
-
-    const value = this.filterForm.value;
-    if (value.fromDate > value.toDate) {
-      this.toastService.warning('Từ ngày phải nhỏ hơn hoặc bằng đến ngày');
-      return null;
-    }
+  private buildRequest(params: SalesReportParams): SalesDetailReportRequest {
     return {
-      branchId: value.branchId,
-      fromDate: value.fromDate,
-      toDate: value.toDate,
-      productId: value.productId || null,
+      branchId: params.branchId,
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+      productId: params.product?.id || null,
       fileFormat: this.selectedFormat
     };
-  }
-
-  private toDateInput(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 
   private errorMessage(error: unknown, fallback: string): string {

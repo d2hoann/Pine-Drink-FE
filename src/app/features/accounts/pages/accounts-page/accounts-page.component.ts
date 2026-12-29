@@ -344,7 +344,7 @@ export class AccountsPageComponent implements OnInit {
     }
 
     if (payload.scopeType === 'BRANCH' && !payload.scopeBranchId) {
-      return 'Vui lòng chọn chi nhánh cho quản lý hoặc nhân viên giao hàng.';
+      return 'Vui lòng chọn chi nhánh cho quản lý hoặc nhân viên.';
     }
 
     return null;
@@ -511,7 +511,7 @@ export class AccountsPageComponent implements OnInit {
       roleClass: role.toLowerCase(),
       statusLabel: status,
       statusClass: status.toLowerCase(),
-      icon: role === 'DELIVERY' ? 'local_shipping' : 'admin_panel_settings'
+      icon: role === 'DELIVERY' ? 'badge' : 'admin_panel_settings'
     };
   }
 }

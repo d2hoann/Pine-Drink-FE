@@ -1,8 +1,6 @@
-.report-filters .ui-field { width: 144px; }
-.report-filters .ui-field:has(app-combobox, app-product-picker) { width: 224px; }
-.report-actions, .filter-actions { display: flex; flex-wrap: wrap; gap: var(--ui-gap); }
-.report-export { justify-content: flex-end; }
-.report-export p { margin: 0; }
+.report-actions { display: flex; flex-wrap: wrap; gap: var(--ui-gap); }
+.report-result { justify-content: space-between; }
+.report-result p { margin: 0; }
 .ui-table { min-width: 960px; }
 .ui-table.report-table--compact { min-width: 680px; }
 .ui-table small { display: block; color: var(--ui-text-muted); }
